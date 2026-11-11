@@ -1,0 +1,48 @@
+import { AuditLogEntry } from "@/types/audit";
+import { MOCK_AUDIT_LOGS } from "./mockData";
+
+export interface IAuditService {
+  getLogs(limit?: number): Promise<AuditLogEntry[]>;
+  logAction(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry>;
+}
+
+const STORAGE_KEY_AUDIT = "xmerg_audit_logs";
+
+function getStoredLogs(): AuditLogEntry[] {
+  if (typeof window === "undefined") return MOCK_AUDIT_LOGS;
+  const raw = localStorage.getItem(STORAGE_KEY_AUDIT);
+  if (!raw) {
+    localStorage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(MOCK_AUDIT_LOGS));
+    return MOCK_AUDIT_LOGS;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return MOCK_AUDIT_LOGS;
+  }
+}
+
+class MockAuditService implements IAuditService {
+  async getLogs(limit: number = 50): Promise<AuditLogEntry[]> {
+    const list = getStoredLogs();
+    return list.slice(0, limit);
+  }
+
+  async logAction(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry> {
+    const logs = getStoredLogs();
+    const newEntry: AuditLogEntry = {
+      ...entry,
+      id: `aud-${Date.now().toString(36)}`,
+      timestamp: new Date().toISOString(),
+      ipAddress: entry.ipAddress || "192.168.1.10",
+    };
+
+    logs.unshift(newEntry);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(logs));
+    }
+    return newEntry;
+  }
+}
+
+export const auditService: IAuditService = new MockAuditService();

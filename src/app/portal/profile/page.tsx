@@ -1,0 +1,405 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { useI18n } from "@/context/I18nContext";
+import { useAuth } from "@/context/AuthContext";
+import { authService } from "@/services/authService";
+import { DocumentType } from "@/types/user";
+import {
+  User,
+  ShieldCheck,
+  AlertTriangle,
+  Upload,
+  Save,
+  CheckCircle2,
+  FileText,
+  Lock,
+  Building,
+  Mail,
+  Phone,
+  Calendar,
+} from "lucide-react";
+
+export default function ProfilePage() {
+  const { isRtl, t } = useI18n();
+  const { user, refreshUser } = useAuth();
+
+  const [fullName, setFullName] = useState("");
+  const [fullNameArabic, setFullNameArabic] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [institution, setInstitution] = useState("");
+  const [department, setDepartment] = useState("");
+  const [position, setPosition] = useState("");
+  const [academicDegree, setAcademicDegree] = useState("");
+  const [orcid, setOrcid] = useState("");
+  const [linkedin, setLinkedin] = useState("");
+
+  // ID Document state
+  const [docType, setDocType] = useState<DocumentType>("national_id");
+  const [docNumber, setDocNumber] = useState("");
+  const [docExpiry, setDocExpiry] = useState("");
+  const [newFile, setNewFile] = useState<File | null>(null);
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setFullName(user.fullName || "");
+      setFullNameArabic(user.fullNameArabic || "");
+      setPhoneNumber(user.phoneNumber || "");
+      setInstitution(user.institution || "");
+      setDepartment(user.department || "");
+      setPosition(user.position || "");
+      setAcademicDegree(user.academicDegree || "Ph.D.");
+      setOrcid(user.orcid || "");
+      setLinkedin(user.linkedin || "");
+
+      if (user.idDocument) {
+        setDocType(user.idDocument.type);
+        setDocNumber(user.idDocument.documentNumber);
+        setDocExpiry(user.idDocument.expiryDate);
+      }
+    }
+  }, [user]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setIsSaving(true);
+    setSuccessBanner(null);
+
+    try {
+      // Check if ID document fields changed
+      const docChanged =
+        docType !== user.idDocument.type ||
+        docNumber !== user.idDocument.documentNumber ||
+        docExpiry !== user.idDocument.expiryDate ||
+        newFile !== null;
+
+      const updatedPayload: any = {
+        fullName,
+        fullNameArabic,
+        phoneNumber,
+        institution,
+        department,
+        position,
+        academicDegree,
+        orcid,
+        linkedin,
+      };
+
+      if (docChanged) {
+        updatedPayload.verificationStatus = "pending_verification";
+        updatedPayload.statusNotes = "Updated identification documents submitted. Currently awaiting re-verification by the credentials desk.";
+        updatedPayload.idDocument = {
+          ...user.idDocument,
+          type: docType,
+          documentNumber: docNumber,
+          expiryDate: docExpiry,
+          fileName: newFile ? newFile.name : user.idDocument.fileName,
+          uploadedAt: new Date().toISOString(),
+        };
+      }
+
+      await authService.updateCurrentUserProfile(updatedPayload);
+      await refreshUser();
+
+      setSuccessBanner(
+        docChanged
+          ? (isRtl ? "تم تحديث البيانات وإرسال الوثيقة للتدقيق الإداري مجدداً." : "Profile updated. Changed ID credentials submitted for re-verification.")
+          : (isRtl ? "تم حفظ التعديلات بنجاح!" : "Profile details saved successfully!")
+      );
+
+      setNewFile(null);
+    } catch (err: any) {
+      alert("Failed to save changes: " + err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="pb-4 border-b border-border">
+        <h1 className="text-2xl font-bold font-display text-foreground">
+          {isRtl ? "الملف الشخصي والتحقق من الهوية" : "Profile & Identity Credentials"}
+        </h1>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {isRtl ? "إدارة بيانات الباحث والوثائق الثبوتية الرسمية" : "Manage your verified profile, affiliations, and government ID scans"}
+        </p>
+      </div>
+
+      {successBanner && (
+        <div className="p-4 rounded-xl bg-brand-emerald/10 border border-brand-emerald/30 text-brand-emerald text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{successBanner}</span>
+        </div>
+      )}
+
+      {/* ID Verification Section with Re-verification Warning */}
+      <div className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-4">
+          <div>
+            <h3 className="text-base font-bold font-display text-foreground flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-brand-lime" />
+              <span>{isRtl ? "وثيقة إثبات الهوية الرسمية (مشفرة وآمنة)" : "Government Identity Verification (AES-256)"}</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {isRtl ? "مطلوبة لاعتماد الأهلية الأكاديمية وإصدار تأشيرات الدخول" : "Mandatory for author accreditation and official conference proceedings"}
+            </p>
+          </div>
+
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+              user?.verificationStatus === "approved"
+                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                : user?.verificationStatus === "needs_correction"
+                ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+            }`}
+          >
+            {user ? t(`status.${user.verificationStatus}`) : "Pending"}
+          </span>
+        </div>
+
+        {/* Warning if ID fields changed */}
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3 text-xs text-amber-400">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold">
+              {isRtl ? "تنبيه هام حول إعادة التحقق:" : "Notice on Document Modifications:"}
+            </span>
+            <p className="text-muted-foreground mt-0.5 leading-relaxed">
+              {isRtl
+                ? "أي تعديل في رقم الوثيقة أو تاريخ الانتهاء أو إعادة رفع صورة جديدة سينقل الحساب تلقائياً إلى حالة (قيد التدقيق) لحين مراجعتها من قِبل اللجنة."
+                : "Modifying your document number, expiry date, or re-uploading an ID file will automatically revert your status to 'Pending Verification' until re-authenticated by the credentials team."}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "نوع الوثيقة" : "Document Type"}
+            </label>
+            <select
+              value={docType}
+              onChange={(e) => setDocType(e.target.value as DocumentType)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            >
+              <option value="national_id">{isRtl ? "بطاقة الهوية الوطنية" : "National ID"}</option>
+              <option value="passport">{isRtl ? "جواز السفر" : "Passport"}</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "رقم الوثيقة" : "Document Number"}
+            </label>
+            <input
+              type="text"
+              value={docNumber}
+              onChange={(e) => setDocNumber(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs font-mono focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "تاريخ الانتهاء" : "Expiry Date"}
+            </label>
+            <input
+              type="date"
+              value={docExpiry}
+              onChange={(e) => setDocExpiry(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Current Document View & Re-upload */}
+        <div className="pt-2">
+          <label className="block text-xs font-semibold text-muted-foreground mb-2">
+            {isRtl ? "ملف الوثيقة الحالي / إعادة الرفع" : "Current Uploaded Document / Replace Scan"}
+          </label>
+
+          <div className="p-4 rounded-xl border border-border bg-ink-raised flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-brand-lime shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-foreground">
+                  {newFile ? newFile.name : (user?.idDocument?.fileName || "Identity_Document_Verified.pdf")}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {newFile
+                    ? (isRtl ? "ملف جديد جاهز للحفظ والإرسال" : "New replacement file selected")
+                    : (isRtl ? "تم الرفع والاعتماد المسبق" : "Verified file on record")}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="file"
+                id="doc-reupload"
+                accept=".jpg,.jpeg,.png,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    setNewFile(e.target.files[0]);
+                  }
+                }}
+              />
+              <label
+                htmlFor="doc-reupload"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-brand-lime hover:text-ink-void border border-border cursor-pointer transition-all flex items-center gap-1.5"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{isRtl ? "اختيار ملف بديل" : "Select Replacement Scan"}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Personal & Professional Info Form */}
+      <form onSubmit={handleSave} className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
+        <h3 className="text-base font-bold font-display text-foreground pb-3 border-b border-border flex items-center gap-2">
+          <User className="w-5 h-5 text-brand-emerald" />
+          <span>{isRtl ? "البيانات الشخصية والأكاديمية" : "Personal & Academic Information"}</span>
+        </h3>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "الاسم الكامل (بالإنجليزية)" : "Full Legal Name (EN) *"}
+            </label>
+            <input
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "الاسم الكامل (بالعربية)" : "Full Name in Arabic"}
+            </label>
+            <input
+              type="text"
+              dir="rtl"
+              value={fullNameArabic}
+              onChange={(e) => setFullNameArabic(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-arabic"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "رقم الهاتف" : "Phone Number"}
+            </label>
+            <input
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "المسمى الوظيفي" : "Position"}
+            </label>
+            <input
+              type="text"
+              value={position}
+              onChange={(e) => setPosition(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "الدرجة العلمية" : "Academic Degree"}
+            </label>
+            <input
+              type="text"
+              value={academicDegree}
+              onChange={(e) => setAcademicDegree(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "المؤسسة / الجامعة" : "Institution / University *"}
+            </label>
+            <input
+              type="text"
+              required
+              value={institution}
+              onChange={(e) => setInstitution(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              {isRtl ? "الكلية / القسم" : "Department"}
+            </label>
+            <input
+              type="text"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              ORCID ID
+            </label>
+            <input
+              type="text"
+              value={orcid}
+              onChange={(e) => setOrcid(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              LinkedIn
+            </label>
+            <input
+              type="url"
+              value={linkedin}
+              onChange={(e) => setLinkedin(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="pt-4 flex justify-end">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="px-6 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:shadow-glow-sm transition-all flex items-center gap-2 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{isSaving ? t("ui.loading") : t("ui.save")}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

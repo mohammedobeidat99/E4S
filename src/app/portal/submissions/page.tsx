@@ -1,0 +1,139 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useI18n } from "@/context/I18nContext";
+import { useAuth } from "@/context/AuthContext";
+import { paperService } from "@/services/paperService";
+import { Paper } from "@/types/paper";
+import { FileText, PlusCircle, ArrowRight, ArrowLeft, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+
+export default function MySubmissionsPage() {
+  const { isRtl, t } = useI18n();
+  const { user } = useAuth();
+  const [papers, setPapers] = useState<Paper[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  useEffect(() => {
+    async function load() {
+      if (!user) return;
+      try {
+        const res = await paperService.listPapers({ authorId: user.id });
+        setPapers(res.papers);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    load();
+  }, [user]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
+        <div>
+          <h1 className="text-2xl font-bold font-display text-foreground">
+            {isRtl ? "أوراقي البحثية المقدمة" : "My Research Manuscripts"}
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {isRtl ? "متابعة مسار التحكيم، وقرارات اللجان، وملاحظات المراجعين" : "Track peer-review milestones, reviewer remarks, and version history"}
+          </p>
+        </div>
+
+        <Link
+          href="/portal/submissions/new"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center"
+        >
+          <PlusCircle className="w-4 h-4" />
+          <span>{isRtl ? "تقديم ورقة جديدة" : "New Submission"}</span>
+        </Link>
+      </div>
+
+      {papers.length === 0 ? (
+        <div className="p-12 text-center rounded-2xl border border-border bg-ink-surface">
+          <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
+          <h3 className="text-sm font-bold text-foreground">
+            {isRtl ? "لا توجد أوراق بحثية مسجلة" : "No Manuscripts Found"}
+          </h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+            {isRtl ? "ابدأ بتقديم ورقتك البحثية للمشاركة في إحدى مسارات المؤتمر الأربعة." : "Submit your research to participate in one of the four technical tracks."}
+          </p>
+          <Link
+            href="/portal/submissions/new"
+            className="mt-4 inline-block px-5 py-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-brand-lime hover:text-ink-void border border-border transition-all"
+          >
+            {isRtl ? "تقديم ورقة الآن" : "Submit Paper"}
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {papers.map((paper) => (
+            <div
+              key={paper.id}
+              className="rounded-2xl border border-border bg-ink-surface p-6 hover:border-brand-lime/30 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
+            >
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-white/5 text-brand-lime border border-border">
+                    {paper.paperCode}
+                  </span>
+                  <span className="text-xs font-bold uppercase text-muted-foreground">
+                    Track: {paper.trackId.toUpperCase()}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Version v{paper.currentVersion}
+                  </span>
+                  {paper.coAuthors.length > 0 && (
+                    <span className="text-[11px] text-muted-foreground">
+                      • {paper.coAuthors.length} co-author(s)
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="text-base font-bold text-foreground leading-snug">
+                  {paper.title}
+                </h3>
+
+                <p className="text-xs text-muted-foreground mt-2 line-clamp-2 leading-relaxed">
+                  {paper.abstract}
+                </p>
+              </div>
+
+              {/* Status & Action */}
+              <div className="flex items-center gap-4 shrink-0 border-t md:border-t-0 pt-4 md:pt-0 border-border">
+                <div className="text-end">
+                  <span
+                    className={`inline-block px-3 py-1 rounded text-xs font-bold capitalize ${
+                      paper.status === "accepted" || paper.status === "accepted_with_minor_revision"
+                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                        : paper.status === "revision_required"
+                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                        : paper.status === "rejected"
+                        ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                        : "bg-teal-500/10 text-teal-400 border border-teal-500/20"
+                    }`}
+                  >
+                    {paper.status.replace(/_/g, " ")}
+                  </span>
+                  <span className="block text-[10px] text-muted-foreground mt-1">
+                    {paper.feedbackPublished
+                      ? (isRtl ? "ملاحظات المحكمين متاحة" : "Review feedback published")
+                      : (isRtl ? "قيد المراجعة العلمية" : "Under editorial tracking")}
+                  </span>
+                </div>
+
+                <Link
+                  href={`/portal/submissions/${paper.id}`}
+                  className="px-4 py-2.5 rounded-lg border border-border bg-white/5 hover:bg-brand-lime hover:text-ink-void text-xs font-bold transition-all flex items-center gap-1.5"
+                >
+                  <span>{isRtl ? "تفاصيل الورقة والتحكيم" : "Details & Reviews"}</span>
+                  <ArrowIcon className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
