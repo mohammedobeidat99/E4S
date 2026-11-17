@@ -13,7 +13,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
 
   useEffect(() => {
     const saved = localStorage.getItem("xmerg_theme") as Theme | null;
@@ -21,9 +21,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState(saved);
       applyTheme(saved);
     } else {
-      // Default to light mode (E4S Academic Brand Standard)
-      setThemeState("light");
-      applyTheme("light");
+      // Default to dark mode (Original futuristic conference styling)
+      setThemeState("dark");
+      applyTheme("dark");
     }
   }, []);
 

@@ -41,8 +41,8 @@ END:VCALENDAR`;
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-border gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-green">
-              <span className="size-2 rounded-full bg-brand-green" />
+            <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-lime">
+              <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
               <span>{isRtl ? "المواعيد النهائية والجدول الزمني" : "IMPORTANT MILESTONES"}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-foreground tracking-tight text-balance">
@@ -57,9 +57,9 @@ END:VCALENDAR`;
 
           <button
             onClick={handleDownloadCalendar}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:border-brand-blue text-foreground transition-all shrink-0 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border border-border/80 bg-card/80 backdrop-blur-sm hover:border-brand-lime/50 hover:shadow-glow-sm text-foreground transition-all shrink-0 shadow-sm"
           >
-            <CalendarPlus className="size-4 text-brand-blue" />
+            <CalendarPlus className="size-4 text-brand-lime" />
             <span>{isRtl ? "إضافة للتقويم (.ics)" : "Add to Calendar (.ics)"}</span>
           </button>
         </div>
@@ -75,17 +75,17 @@ END:VCALENDAR`;
             return (
               <div
                 key={milestone.id}
-                className={`p-5 rounded-xl border bg-card transition-all flex flex-col justify-between ${
+                className={`p-5 rounded-xl border bg-card/80 backdrop-blur-sm transition-all flex flex-col justify-between ${
                   milestone.isCritical
-                    ? "border-brand-blue/40 shadow-sm"
-                    : "border-border"
+                    ? "border-brand-lime/40 shadow-glow-sm"
+                    : "border-border/80 hover:border-brand-lime/30"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-3 pb-2 border-b border-border/70">
                     <span className="font-mono font-bold text-foreground/80">0{idx + 1}</span>
                     {milestone.isCritical && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-green/10 text-brand-green border border-brand-green/20">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
                         {isRtl ? "موعد حاسم" : "CRITICAL"}
                       </span>
                     )}
@@ -93,7 +93,7 @@ END:VCALENDAR`;
 
                   <div className="flex items-baseline gap-2 mb-2">
                     <span className="text-3xl font-extrabold font-mono text-foreground">{day}</span>
-                    <span className="text-xs font-bold text-brand-blue font-mono">{month} {year}</span>
+                    <span className="text-xs font-bold text-brand-lime font-mono">{month} {year}</span>
                   </div>
 
                   <h3 className="text-xs sm:text-sm font-bold text-foreground leading-snug">
@@ -102,7 +102,7 @@ END:VCALENDAR`;
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-border/60 flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono">
-                  <Calendar className="size-3 text-brand-green" />
+                  <Calendar className="size-3 text-brand-lime" />
                   <span>{milestone.date}</span>
                 </div>
               </div>

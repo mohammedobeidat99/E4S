@@ -29,8 +29,8 @@ export function TracksSection() {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-border gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-green">
-              <span className="size-2 rounded-full bg-brand-green" />
+            <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-lime">
+              <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
               <span>{isRtl ? "المسارات العلمية الأربعة" : "THE 4 CORE PILLARS"}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-foreground tracking-tight text-balance">
@@ -60,7 +60,7 @@ export function TracksSection() {
             return (
               <div
                 key={track.id}
-                className="rounded-xl border border-border bg-card p-6 sm:p-7 shadow-sm hover:border-brand-blue transition-all duration-200 flex flex-col justify-between"
+                className="rounded-xl border border-border/80 bg-card/80 backdrop-blur-sm p-6 sm:p-7 shadow-sm hover:border-brand-lime/50 hover:shadow-glow-sm transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   {/* Top Track Header */}
@@ -116,7 +116,7 @@ export function TracksSection() {
                     </div>
                     <Link
                       href={`/call-for-papers#${track.id}`}
-                      className="text-xs font-medium text-brand-blue hover:underline inline-flex items-center gap-1"
+                      className="text-xs font-semibold text-brand-lime hover:underline inline-flex items-center gap-1"
                     >
                       <span>{isRtl ? "تقديم ورقة" : "Submit"}</span>
                       <ArrowIcon className="size-3" />
