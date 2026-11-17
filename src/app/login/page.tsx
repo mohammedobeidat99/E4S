@@ -24,7 +24,7 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const u = await login(email);
+      const u = await login(email, password);
       if (u.role === "admin") {
         router.push("/admin");
       } else {

@@ -1,5 +1,6 @@
 import { UserProfile, UserRole, RegistrationFormData } from "@/types/user";
 import { MOCK_USERS } from "./mockData";
+import { firebaseAuthService } from "./firebase/authService";
 
 export interface IAuthService {
   getCurrentUser(): Promise<UserProfile | null>;
@@ -177,4 +178,11 @@ class MockAuthService implements IAuthService {
   }
 }
 
-export const authService: IAuthService = new MockAuthService();
+export const USE_FIREBASE_AUTH = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+
+export const mockAuthService: IAuthService = new MockAuthService();
+export { firebaseAuthService };
+
+export const authService: IAuthService = USE_FIREBASE_AUTH
+  ? firebaseAuthService
+  : mockAuthService;

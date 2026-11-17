@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // =========================================================================
+    // 1. DENY-BY-DEFAULT BASELINE
+    // =========================================================================
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // 2. AUTHENTICATION & AUTHORIZATION HELPERS
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRole(roleName) {
+      return isAuthenticated() && (
+        ('roles' in request.auth.token &&
+          request.auth.token.roles is list &&
+          roleName in request.auth.token.roles) ||
+        ('role' in request.auth.token &&
+          request.auth.token.role == roleName)
+      );
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('superAdmin' in request.auth.token && request.auth.token.superAdmin == true) ||
+        hasRole('admin') ||
+        hasRole('administrator') ||
+        hasRole('super_admin')
+      );
+    }
+
+    function isSubmissionAuthor(submissionId) {
+      return isAuthenticated() && (
+        (
+          firestore.exists(/databases/(default)/documents/submissions/$(submissionId)) &&
+          (
+            ('authorIds' in firestore.get(/databases/(default)/documents/submissions/$(submissionId)).data &&
+              firestore.get(/databases/(default)/documents/submissions/$(submissionId)).data.authorIds is list &&
+              request.auth.uid in firestore.get(/databases/(default)/documents/submissions/$(submissionId)).data.authorIds) ||
+            ('primaryAuthorId' in firestore.get(/databases/(default)/documents/submissions/$(submissionId)).data &&
+              firestore.get(/databases/(default)/documents/submissions/$(submissionId)).data.primaryAuthorId == request.auth.uid)
+          )
+        ) ||
+        (
+          firestore.exists(/databases/(default)/documents/papers/$(submissionId)) &&
+          firestore.get(/databases/(default)/documents/papers/$(submissionId)).data.primaryAuthorId == request.auth.uid
+        )
+      );
+    }
+
+    // =========================================================================
+    // 3. PROTECTED IDENTITY DOCUMENTS & STUDENT PROOFS (Max 10 MB)
+    // =========================================================================
+    match /protected_documents/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if (isOwner(userId) || isAdmin()) &&
+        request.resource != null &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // =========================================================================
+    // 4. SUBMISSION MANUSCRIPTS & SUPPLEMENTARY FILES (Max 25 MB)
+    // =========================================================================
+    match /papers/{submissionId}/{allPaths=**} {
+      allow read: if isAdmin() || isSubmissionAuthor(submissionId);
+      allow create, update: if (isAdmin() || isSubmissionAuthor(submissionId)) &&
+        request.resource != null &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('application/pdf|application/msword|application/vnd\\.openxmlformats-officedocument\\..*|application/zip|application/octet-stream');
+      allow delete: if isAdmin() || isSubmissionAuthor(submissionId);
+    }
+
+    // =========================================================================
+    // 5. PUBLIC MEDIA ASSETS (Public Read, Admin Write)
+    // =========================================================================
+    match /public_media/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource != null &&
+        request.resource.size <= 25 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+  }
+}

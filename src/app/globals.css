@@ -1,30 +1,57 @@
-@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Readex+Pro:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Readex+Pro:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   E4S International Conference 2027 — Light-First Design System Tokens
+   WCAG AA Verified Contrast Ratios:
+   - Navy (#0A2540) on #FFFFFF / #F8FAFC / #F1F5F9: 15.54:1 / 14.85:1 / 14.18:1
+   - Royal Blue (#0066CC) on #FFFFFF / #F8FAFC / #F1F5F9: 5.57:1 / 5.32:1 / 5.08:1
+   - Forest Green (#15803D) on #FFFFFF / #F8FAFC / #F1F5F9: 5.02:1 / 4.79:1 / 4.58:1
+   - Slate 600 (#475569) on #FFFFFF / #F8FAFC / #F1F5F9: 7.58:1 / 7.24:1 / 6.92:1
+   - Lime (#84CC16) reserved for graphic accents & Navy (#0A2540) pairings (7.86:1)
+   ========================================================================== */
+
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #4d7c0f;
-  --primary-foreground: #ffffff;
-  --secondary: #0d9488;
-  --secondary-foreground: #ffffff;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #4d7c0f;
-  --accent-foreground: #ffffff;
-  --destructive: #be123c;
-  --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #4d7c0f;
+  /* Core E4S Brand Tokens */
+  --e4s-navy: #0A2540;
+  --e4s-blue: #0066CC;
+  --e4s-forest: #15803D;
+  --e4s-lime: #84CC16;
+  --e4s-surface: #FFFFFF;
+  --e4s-canvas: #F8FAFC;
+  --e4s-muted: #F1F5F9;
+
+  /* Light-First Semantic Surface & Text Tokens */
+  --background: #F8FAFC;
+  --foreground: #0A2540;
+  --card: #FFFFFF;
+  --card-foreground: #0A2540;
+  --popover: #FFFFFF;
+  --popover-foreground: #0A2540;
+
+  /* Forest Green primary & Royal Blue secondary guarantee >= 4.5:1 on light surfaces */
+  --primary: #15803D;
+  --primary-foreground: #FFFFFF;
+  --secondary: #0066CC;
+  --secondary-foreground: #FFFFFF;
+
+  --muted: #F1F5F9;
+  --muted-foreground: #475569;
+  --accent: #166534;
+  --accent-foreground: #FFFFFF;
+  --destructive: #BE123C;
+  --destructive-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: #CBD5E1;
+  --ring: #0066CC;
   --radius: 0.75rem;
+
+  /* Adaptive Brand Gradient (WCAG AA compliant with white/off-white text in light mode) */
+  --brand-gradient: linear-gradient(135deg, #15803D 0%, #0066CC 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #166534 0%, #0052A3 100%);
 
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-body: 'Plus Jakarta Sans', sans-serif;
@@ -34,53 +61,60 @@
 }
 
 .dark {
-  --background: #0b0f19;
-  --foreground: #ffffff;
-  --card: #141c2e;
-  --card-foreground: #ffffff;
-  --popover: #141c2e;
-  --popover-foreground: #ffffff;
-  --primary: #a3e635;
-  --primary-foreground: #0b0f19;
-  --secondary: #10b981;
-  --secondary-foreground: #ffffff;
-  --muted: #1a2438;
-  --muted-foreground: #94a3b8;
-  --accent: #a3e635;
-  --accent-foreground: #0b0f19;
-  --destructive: #fb7185;
-  --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.15);
-  --ring: #a3e635;
+  --background: #0A2540;
+  --foreground: #F8FAFC;
+  --card: #0F2E4D;
+  --card-foreground: #F8FAFC;
+  --popover: #0F2E4D;
+  --popover-foreground: #F8FAFC;
+
+  /* Lime (#84CC16) achieves 7.86:1 on #0A2540 Navy; Sky/Blue (#38BDF8) achieves 7.25:1 */
+  --primary: #84CC16;
+  --primary-foreground: #0A2540;
+  --secondary: #38BDF8;
+  --secondary-foreground: #0A2540;
+
+  --muted: #143659;
+  --muted-foreground: #CBD5E1;
+  --accent: #A3E635;
+  --accent-foreground: #0A2540;
+  --destructive: #FB7185;
+  --destructive-foreground: #0A2540;
+  --border: rgba(248, 250, 252, 0.14);
+  --input: rgba(248, 250, 252, 0.18);
+  --ring: #84CC16;
+
+  /* Adaptive Brand Gradient (WCAG AA/AAA compliant with #0A2540 text in dark mode) */
+  --brand-gradient: linear-gradient(135deg, #84CC16 0%, #22C55E 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #A3E635 0%, #4ADE80 100%);
 }
 
 /* Dark mode surface elevations & crisp contrast definitions */
 .dark .bg-card,
 .dark .bg-ink-surface {
   background-color: var(--card);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  border-color: rgba(248, 250, 252, 0.14);
+  box-shadow: 0 4px 20px -2px rgba(4, 15, 28, 0.45), 0 0 0 1px rgba(248, 250, 252, 0.06);
 }
 
 .dark .bg-muted,
 .dark .bg-ink-raised {
   background-color: var(--muted);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(248, 250, 252, 0.12);
 }
 
 .dark header {
-  background-color: rgba(11, 15, 25, 0.9) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: rgba(10, 37, 64, 0.92) !important;
+  border-bottom-color: rgba(248, 250, 252, 0.14) !important;
 }
 
 .dark footer {
-  background-color: #0e1422 !important;
-  border-top-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: #081E34 !important;
+  border-top-color: rgba(248, 250, 252, 0.14) !important;
 }
 
 .dark aside {
-  background-color: #0e1422 !important;
+  background-color: #081E34 !important;
 }
 
 * {
@@ -104,18 +138,18 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
-/* Subtle grid pattern - clean & modern */
+/* Subtle architectural grid pattern - light-first & dark-mode adaptive */
 .bg-grid-subtle {
   background-size: 48px 48px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(10, 37, 64, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 37, 64, 0.04) 1px, transparent 1px);
 }
 
-:root:not(.dark) .bg-grid-subtle {
-  background-image: 
-    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+.dark .bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(248, 250, 252, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.05) 1px, transparent 1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,31 +185,44 @@ body {
   font-weight: 700;
 }
 
-/* Custom scrollbars */
+/* Custom scrollbars — light-first with dark mode adaptation */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(4, 7, 24, 0.4);
+  background: #F1F5F9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(155, 209, 58, 0.25);
+  background: rgba(10, 37, 64, 0.25);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(155, 209, 58, 0.45);
+  background: rgba(21, 128, 61, 0.55);
 }
 
-/* Subtle ribbon beam */
-.ribbon-beam {
-  background: linear-gradient(90deg, transparent, rgba(155, 209, 58, 0.3), transparent);
+.dark ::-webkit-scrollbar-track {
+  background: rgba(10, 37, 64, 0.85);
 }
 
-/* Focus styles - WCAG compliant per active theme */
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(132, 204, 22, 0.35);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(132, 204, 22, 0.6);
+}
+
+/* Subtle E4S accent beam */
+.ribbon-beam,
+.e4s-beam {
+  background: linear-gradient(90deg, transparent, rgba(0, 102, 204, 0.28), rgba(132, 204, 22, 0.28), transparent);
+}
+
+/* Focus styles - WCAG AA compliant per active theme */
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;

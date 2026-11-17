@@ -1,150 +1,100 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
+import {
+  DICTIONARY,
+  LOCALE_STORAGE_KEY,
+  getDirection,
+  getTypographyClasses,
+  hasTranslationKey,
+  isRtlLocale,
+  translate,
+  type Direction,
+  type Locale,
+  type LocaleTypographyClasses,
+  type Translations,
+} from "@/i18n";
 
-export type Locale = "en" | "ar";
-
-export interface Translations {
-  [key: string]: {
-    en: string;
-    ar: string;
-  };
-}
-
-export const DICTIONARY: Translations = {
-  // Navigation
-  "nav.home": { en: "Home", ar: "الرئيسية" },
-  "nav.about": { en: "About", ar: "عن المؤتمر" },
-  "nav.cfp": { en: "Call for Papers", ar: "تقديم الأوراق" },
-  "nav.schedule": { en: "Program", ar: "البرنامج" },
-  "nav.speakers": { en: "Speakers", ar: "المتحدثون" },
-  "nav.venue": { en: "Venue", ar: "المكان" },
-  "nav.sponsors": { en: "Sponsors", ar: "الرعاة" },
-  "nav.contact": { en: "Contact", ar: "اتصل بنا" },
-  "nav.portal": { en: "Author Portal", ar: "بوابة الباحث" },
-  "nav.admin": { en: "Dashboard", ar: "لوحة التحكم" },
-  "nav.login": { en: "Sign In", ar: "تسجيل الدخول" },
-  "nav.register": { en: "Register", ar: "حساب جديد" },
-  "nav.logout": { en: "Sign Out", ar: "تسجيل الخروج" },
-
-  // Hero & General
-  "hero.tagline": { en: "INNOVATIONS START HERE", ar: "الابتكارات تبدأ من هنا" },
-  "hero.edition": { en: "1st Edition • October 18–20, 2026", ar: "الدورة الأولى • 18–20 تشرين الأول 2026" },
-  "hero.title": { en: "Converging Frontier Science & Sovereign Technologies", ar: "ملتقى العلوم المتقدمة والتقنيات السيادية الواعدة" },
-  "hero.subtitle": {
-    en: "The inaugural international forum uniting world-leading scholars, sovereign labs, and industrial visionaries to shape autonomous intelligence, distributed resilience, and clean compute.",
-    ar: "المنتدى الدولي الأول الجامع لنخبة العلماء ومختبرات الابتكار وقادة الصناعة لرسم ملامح الذكاء الذاتي والشبكات الموزعة والحوسبة الخضراء المستدامة.",
-  },
-  "hero.cta.register": { en: "Register as Attendee", ar: "سجّل الآن للحضور" },
-  "hero.cta.submit": { en: "Submit Paper", ar: "قدّم ورقة بحثية" },
-  "hero.dates": { en: "December 15 – 17, 2027", ar: "15 – 17 كانون الأول 2027" },
-  "hero.venue": { en: "The Moscone Center • San Francisco, USA", ar: "مركز موسكون • سان فرانسيسكو، أمريكا" },
-
-  // Countdown
-  "countdown.days": { en: "Days", ar: "أيام" },
-  "countdown.hours": { en: "Hours", ar: "ساعات" },
-  "countdown.minutes": { en: "Mins", ar: "دقائق" },
-  "countdown.seconds": { en: "Secs", ar: "ثوانٍ" },
-
-  // Tracks section
-  "tracks.title": { en: "Conference Scientific Tracks", ar: "المسارات العلمية للمؤتمر" },
-  "tracks.subtitle": { en: "Four peer-reviewed disciplines exploring cross-disciplinary breakthroughs", ar: "أربعة مسارات بحثية محكمة تستكشف الابتكارات البينية" },
-
-  // Speakers section
-  "speakers.title": { en: "Distinguished Keynotes", ar: "المتحدثون الرئيسيون" },
-  "speakers.subtitle": { en: "Pioneering minds sharing transformative insights", ar: "نخبة من الرواد لمشاركة الرؤى العلمية المستقبلية" },
-
-  // Dates section
-  "dates.title": { en: "Important Deadlines", ar: "تواريخ هامة ومواعيد التسليم" },
-  "dates.subtitle": { en: "Mark your calendar for paper submissions and registration milestones", ar: "جدول المواعيد النهائية لتسليم الأوراق والتسجيل" },
-
-  // Auth & Roles
-  "role.attendee": { en: "Attendee", ar: "مشارك" },
-  "role.author": { en: "Author / Researcher", ar: "باحث / مؤلف" },
-  "role.reviewer": { en: "Peer Reviewer", ar: "محكّم علمي" },
-  "role.admin": { en: "Primary Administrator", ar: "المدير الرئيسي للداشبورد" },
-
-  // Verification status
-  "status.pending_verification": { en: "Pending ID Verification", ar: "قيد تدقيق الهوية" },
-  "status.approved": { en: "Identity Verified", ar: "تم التحقق والاعتماد" },
-  "status.rejected": { en: "Verification Rejected", ar: "تم رفض التوثيق" },
-  "status.needs_correction": { en: "Action Required / Re-upload", ar: "مطلوب تصحيح الوثيقة" },
-
-  // Paper status
-  "paper.submitted": { en: "Submitted", ar: "تم التقديم" },
-  "paper.under_review": { en: "Under Review", ar: "قيد التحكيم" },
-  "paper.revision_required": { en: "Major Revision Required", ar: "مطلوب تعديلات جوهرية" },
-  "paper.accepted_with_minor_revision": { en: "Accepted with Minor Revisions", ar: "مقبول مع تعديلات طفيفة" },
-  "paper.accepted": { en: "Accepted for Presentation", ar: "مقبول للعرض" },
-  "paper.rejected": { en: "Declined", ar: "غير مقبول" },
-  "paper.camera_ready": { en: "Camera-Ready Received", ar: "تم استلام النسخة النهائية" },
-  "paper.scheduled": { en: "Programmed / Scheduled", ar: "مُدرج في جدول الجلسات" },
-
-  // Common UI
-  "ui.loading": { en: "Loading...", ar: "جاري التحميل..." },
-  "ui.save": { en: "Save Changes", ar: "حفظ التعديلات" },
-  "ui.cancel": { en: "Cancel", ar: "إلغاء" },
-  "ui.view": { en: "View Details", ar: "عرض التفاصيل" },
-  "ui.edit": { en: "Edit", ar: "تعديل" },
-  "ui.delete": { en: "Delete", ar: "حذف" },
-  "ui.download": { en: "Download", ar: "تحميل" },
-  "ui.upload": { en: "Upload File", ar: "رفع ملف" },
-  "ui.search": { en: "Search...", ar: "بحث..." },
-  "ui.filter": { en: "Filter", ar: "تصفية" },
-  "ui.all": { en: "All", ar: "الكل" },
-  "ui.back": { en: "Back", ar: "رجوع" },
-  "ui.next": { en: "Next Step", ar: "الخطوة التالية" },
-  "ui.submit": { en: "Submit", ar: "إرسال" },
-  "ui.confirm": { en: "Confirm", ar: "تأكيد" },
-  "ui.demo_accounts": { en: "Instant Demo Credentials", ar: "حسابات تجريبية سريعة" },
-};
+export { DICTIONARY };
+export type { Locale, Translations, Direction, LocaleTypographyClasses };
 
 interface I18nContextType {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  toggleLocale: () => void;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  hasKey: (key: string) => boolean;
   isRtl: boolean;
-  dir: "rtl" | "ltr";
+  dir: Direction;
+  typography: LocaleTypographyClasses;
 }
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
+
+function applyDocumentDirection(locale: Locale) {
+  if (typeof document === "undefined") return;
+  const direction = getDirection(locale);
+  const root = document.documentElement;
+  root.dir = direction;
+  root.lang = locale;
+  root.classList.toggle("rtl", direction === "rtl");
+  root.classList.toggle("ltr", direction === "ltr");
+}
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
   useEffect(() => {
-    const saved = localStorage.getItem("xmerg_locale") as Locale | null;
-    if (saved && (saved === "en" || saved === "ar")) {
-      setLocaleState(saved);
-      document.documentElement.dir = saved === "ar" ? "rtl" : "ltr";
-      document.documentElement.lang = saved;
-    } else {
-      document.documentElement.dir = "ltr";
-      document.documentElement.lang = "en";
+    let initial: Locale = "en";
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as Locale | null;
+      if (saved === "en" || saved === "ar") {
+        initial = saved;
+      }
     }
+    setLocaleState(initial);
+    applyDocumentDirection(initial);
   }, []);
 
-  const setLocale = (newLocale: Locale) => {
+  const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale);
-    localStorage.setItem("xmerg_locale", newLocale);
-    document.documentElement.dir = newLocale === "ar" ? "rtl" : "ltr";
-    document.documentElement.lang = newLocale;
-  };
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+    }
+    applyDocumentDirection(newLocale);
+  }, []);
 
-  const isRtl = locale === "ar";
-  const dir = isRtl ? "rtl" : "ltr";
+  const toggleLocale = useCallback(() => {
+    setLocale(locale === "en" ? "ar" : "en");
+  }, [locale, setLocale]);
 
-  const t = (key: string): string => {
-    const entry = DICTIONARY[key];
-    if (!entry) return key;
-    return entry[locale] || entry.en || key;
-  };
+  const isRtl = isRtlLocale(locale);
+  const dir = getDirection(locale);
 
-  return (
-    <I18nContext.Provider value={{ locale, setLocale, t, isRtl, dir }}>
-      {children}
-    </I18nContext.Provider>
+  const typography = useMemo(() => getTypographyClasses(locale), [locale]);
+
+  const t = useCallback(
+    (key: string, vars?: Record<string, string | number>) => translate(key, locale, vars),
+    [locale]
   );
+
+  const hasKey = useCallback((key: string) => hasTranslationKey(key), []);
+
+  const value = useMemo<I18nContextType>(
+    () => ({
+      locale,
+      setLocale,
+      toggleLocale,
+      t,
+      hasKey,
+      isRtl,
+      dir,
+      typography,
+    }),
+    [locale, setLocale, toggleLocale, t, hasKey, isRtl, dir, typography]
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n() {

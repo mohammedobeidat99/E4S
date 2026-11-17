@@ -1,0 +1,481 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // 1. DENY-BY-DEFAULT BASELINE
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // 2. AUTHENTICATION & ROLE HELPERS
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRole(roleName) {
+      return isAuthenticated() && (
+        ('roles' in request.auth.token &&
+          request.auth.token.roles is list &&
+          roleName in request.auth.token.roles) ||
+        ('role' in request.auth.token &&
+          request.auth.token.role == roleName)
+      );
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        ('superAdmin' in request.auth.token && request.auth.token.superAdmin == true) ||
+        hasRole('super_admin')
+      );
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || hasRole('admin') || hasRole('administrator');
+    }
+
+    function isApprovedUser() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verificationStatus == 'approved';
+    }
+
+    function isReviewer() {
+      return hasRole('reviewer') && isApprovedUser();
+    }
+
+    function isSelfRegistrationRole(roleName) {
+      return roleName in [
+        'attendee',
+        'author',
+        'reviewer',
+        'startup_participant',
+        'student_competitor',
+        'sponsor',
+        'exhibitor'
+      ];
+    }
+
+    function isSelfRegistrationRolesList(rolesList) {
+      return rolesList is list &&
+        rolesList.size() > 0 &&
+        rolesList.hasOnly([
+          'attendee',
+          'author',
+          'reviewer',
+          'startup_participant',
+          'student_competitor',
+          'sponsor',
+          'exhibitor'
+        ]);
+    }
+
+    // =========================================================================
+    // 3. SUBMISSION & DOUBLE-BLIND HELPERS
+    // =========================================================================
+    function isSubmissionAuthor(data) {
+      return isAuthenticated() && (
+        ('authorIds' in data && data.authorIds is list && request.auth.uid in data.authorIds) ||
+        ('primaryAuthorId' in data && data.primaryAuthorId == request.auth.uid)
+      );
+    }
+
+    function isAssignedReviewer(data) {
+      return isAuthenticated() &&
+        'assignedReviewerIds' in data &&
+        data.assignedReviewerIds is list &&
+        request.auth.uid in data.assignedReviewerIds;
+    }
+
+    function isDecisionFinalized(data) {
+      return ('decisionFinalized' in data && data.decisionFinalized == true) ||
+        ('status' in data && data.status in ['accepted', 'rejected', 'camera_ready', 'scheduled']);
+    }
+
+    function isDoubleBlindEnabled(data) {
+      let siteDisabled = exists(/databases/$(database)/documents/configs/site) && (
+        (('blindReviewEnabled' in get(/databases/$(database)/documents/configs/site).data) &&
+         get(/databases/$(database)/documents/configs/site).data.blindReviewEnabled == false) ||
+        (('siteConfig' in get(/databases/$(database)/documents/configs/site).data) &&
+         ('blindReviewEnabled' in get(/databases/$(database)/documents/configs/site).data.siteConfig) &&
+         get(/databases/$(database)/documents/configs/site).data.siteConfig.blindReviewEnabled == false)
+      );
+      let docDisabled = ('isDoubleBlind' in data) && data.isDoubleBlind == false;
+      return !siteDisabled && !docDisabled;
+    }
+
+    function hasExposedAuthorDetails(data) {
+      return ('correspondingAuthor' in data && data.correspondingAuthor != null) ||
+        ('coAuthors' in data && data.coAuthors is list && data.coAuthors.size() > 0) ||
+        ('primaryAuthorName' in data && data.primaryAuthorName != null) ||
+        ('primaryAuthorEmail' in data && data.primaryAuthorEmail != null) ||
+        ('primaryAuthorAffiliation' in data && data.primaryAuthorAffiliation != null);
+    }
+
+    function canReviewerReadSubmission(data) {
+      return isReviewer() &&
+        isAssignedReviewer(data) &&
+        (!isDoubleBlindEnabled(data) || isDecisionFinalized(data) || !hasExposedAuthorDetails(data));
+    }
+
+    function isEditableSubmissionStatus(status) {
+      return status in [
+        'abstract_submitted',
+        'abstract_accepted',
+        'paper_submitted',
+        'revision_required',
+        'accepted_with_minor_revision',
+        'accepted',
+        'submitted'
+      ];
+    }
+
+    // =========================================================================
+    // 4. PUBLIC CMS & PUBLISHED CONFERENCE CONTENT
+    // =========================================================================
+    match /configs/{configId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /home_blocks/{blockId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /tracks/{trackId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+
+      match /subtopics/{topicId} {
+        allow read: if isAdmin() ||
+          get(/databases/$(database)/documents/tracks/$(trackId)).data.isPublished == true;
+        allow write: if isAdmin();
+      }
+    }
+
+    match /timelines/{timelineId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+
+      match /milestones/{milestoneId} {
+        allow read: if isAdmin() ||
+          get(/databases/$(database)/documents/timelines/$(timelineId)).data.isPublished == true;
+        allow write: if isAdmin();
+      }
+    }
+
+    match /special_programs/{programId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /program_sessions/{sessionId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /speakers/{speakerId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /sponsors/{sponsorId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    match /exhibitors/{exhibitorId} {
+      allow read: if isAdmin() ||
+        resource.data.isPublished == true ||
+        (isAuthenticated() && (
+          ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+          ('ownerId' in resource.data && resource.data.ownerId == request.auth.uid)
+        ));
+      allow write: if isAdmin();
+    }
+
+    match /media_library/{mediaId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 5. USERS & PRIVATE IDENTITY SUBCOLLECTIONS
+    // =========================================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        (!('id' in request.resource.data) || request.resource.data.id == userId) &&
+        !('internalAdminNotes' in request.resource.data) &&
+        !('assignedTracks' in request.resource.data) &&
+        !('maxReviewWorkload' in request.resource.data) &&
+        request.resource.data.verificationStatus == 'pending_verification' &&
+        (!('roles' in request.resource.data) || isSelfRegistrationRolesList(request.resource.data.roles)) &&
+        (!('primaryRole' in request.resource.data) || isSelfRegistrationRole(request.resource.data.primaryRole)) &&
+        (!('role' in request.resource.data) || isSelfRegistrationRole(request.resource.data.role))
+      );
+
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'id',
+          'role',
+          'roles',
+          'verificationStatus',
+          'internalAdminNotes',
+          'assignedTracks',
+          'maxReviewWorkload',
+          'createdAt'
+        ]) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['primaryRole']) ||
+          ('roles' in resource.data && request.resource.data.primaryRole in resource.data.roles))
+      );
+
+      allow delete: if isAdmin();
+
+      // Sensitive identity documents, internal notes, and verification proofs.
+      // Only the owner and admins can read; only admins or server-side Cloud Functions can write.
+      match /private/{docId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isAdmin();
+      }
+
+      // Immutable legal consent records.
+      match /consents/{consentId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) || isAdmin();
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // 6. SUBMISSIONS, DOUBLE-BLIND AUTHOR DETAILS & REVIEWS
+    // =========================================================================
+    match /submissions/{submissionId} {
+      allow read: if isAdmin() ||
+        isSubmissionAuthor(resource.data) ||
+        canReviewerReadSubmission(resource.data);
+
+      allow create: if isAdmin() || (
+        isApprovedUser() &&
+        isSubmissionAuthor(request.resource.data) &&
+        request.resource.data.status in ['abstract_submitted', 'paper_submitted', 'submitted'] &&
+        (!('assignedReviewerIds' in request.resource.data) || request.resource.data.assignedReviewerIds.size() == 0) &&
+        (!('decisionFinalized' in request.resource.data) || request.resource.data.decisionFinalized == false) &&
+        (!('feedbackPublished' in request.resource.data) || request.resource.data.feedbackPublished == false)
+      );
+
+      allow update: if isAdmin() || (
+        isSubmissionAuthor(resource.data) &&
+        isEditableSubmissionStatus(resource.data.status) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'authorIds',
+          'primaryAuthorId',
+          'status',
+          'assignedReviewerIds',
+          'decisionFinalized',
+          'reviewsCount',
+          'reviewsCompleted',
+          'averageScore',
+          'feedbackPublished',
+          'plagiarismCheckScore',
+          'plagiarismCheckStatus',
+          'createdAt'
+        ])
+      );
+
+      allow delete: if isAdmin();
+
+      // Separated author identity subcollection to guarantee zero double-blind leaks.
+      match /author_details/{docId} {
+        allow read: if isAdmin() ||
+          isSubmissionAuthor(get(/databases/$(database)/documents/submissions/$(submissionId)).data) ||
+          (
+            isReviewer() &&
+            isAssignedReviewer(get(/databases/$(database)/documents/submissions/$(submissionId)).data) &&
+            (
+              !isDoubleBlindEnabled(get(/databases/$(database)/documents/submissions/$(submissionId)).data) ||
+              isDecisionFinalized(get(/databases/$(database)/documents/submissions/$(submissionId)).data)
+            )
+          );
+
+        allow write: if isAdmin() || (
+          isSubmissionAuthor(get(/databases/$(database)/documents/submissions/$(submissionId)).data) &&
+          isEditableSubmissionStatus(get(/databases/$(database)/documents/submissions/$(submissionId)).data.status)
+        );
+      }
+
+      match /reviews/{reviewId} {
+        allow read: if isAdmin() ||
+          (isReviewer() && resource.data.reviewerId == request.auth.uid) ||
+          (
+            isSubmissionAuthor(get(/databases/$(database)/documents/submissions/$(submissionId)).data) &&
+            get(/databases/$(database)/documents/submissions/$(submissionId)).data.feedbackPublished == true &&
+            (!('confidentialCommentsForChair' in resource.data) || resource.data.confidentialCommentsForChair == null) &&
+            (!('confidentialCommentsToChair' in resource.data) || resource.data.confidentialCommentsToChair == null)
+          );
+
+        allow create: if isAdmin() || (
+          isReviewer() &&
+          isAssignedReviewer(get(/databases/$(database)/documents/submissions/$(submissionId)).data) &&
+          request.resource.data.reviewerId == request.auth.uid
+        );
+
+        allow update: if isAdmin() || (
+          isReviewer() &&
+          resource.data.reviewerId == request.auth.uid &&
+          request.resource.data.reviewerId == resource.data.reviewerId
+        );
+
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Legacy /papers and /reviews collections (kept aligned with double-blind rules)
+    match /papers/{paperId} {
+      allow read: if isAdmin() ||
+        isSubmissionAuthor(resource.data) ||
+        canReviewerReadSubmission(resource.data);
+
+      allow create: if isAdmin() || (
+        isApprovedUser() &&
+        isSubmissionAuthor(request.resource.data) &&
+        request.resource.data.status in ['abstract_submitted', 'paper_submitted', 'submitted'] &&
+        (!('assignedReviewerIds' in request.resource.data) || request.resource.data.assignedReviewerIds.size() == 0) &&
+        (!('decisionFinalized' in request.resource.data) || request.resource.data.decisionFinalized == false) &&
+        (!('feedbackPublished' in request.resource.data) || request.resource.data.feedbackPublished == false)
+      );
+
+      allow update: if isAdmin() || (
+        isSubmissionAuthor(resource.data) &&
+        isEditableSubmissionStatus(resource.data.status) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'authorIds',
+          'primaryAuthorId',
+          'status',
+          'assignedReviewerIds',
+          'decisionFinalized',
+          'reviewsCount',
+          'reviewsCompleted',
+          'averageScore',
+          'feedbackPublished',
+          'plagiarismCheckScore',
+          'plagiarismCheckStatus',
+          'createdAt'
+        ])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if isAdmin() ||
+        (isReviewer() && resource.data.reviewerId == request.auth.uid) ||
+        (
+          isAuthenticated() &&
+          exists(/databases/$(database)/documents/papers/$(resource.data.paperId)) &&
+          get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.primaryAuthorId == request.auth.uid &&
+          get(/databases/$(database)/documents/papers/$(resource.data.paperId)).data.feedbackPublished == true &&
+          (!('confidentialCommentsForChair' in resource.data) || resource.data.confidentialCommentsForChair == null) &&
+          (!('confidentialCommentsToChair' in resource.data) || resource.data.confidentialCommentsToChair == null)
+        );
+
+      allow create: if isAdmin() || (
+        isReviewer() &&
+        request.resource.data.reviewerId == request.auth.uid
+      );
+
+      allow update: if isAdmin() || (
+        isReviewer() &&
+        resource.data.reviewerId == request.auth.uid &&
+        request.resource.data.reviewerId == resource.data.reviewerId
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 7. INNOVATION CHALLENGES & NOTIFICATIONS
+    // =========================================================================
+    match /startup_applications/{appId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && (
+          ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+          ('applicantId' in resource.data && resource.data.applicantId == request.auth.uid)
+        ));
+      allow create: if isAdmin() || (
+        isAuthenticated() && (
+          ('userId' in request.resource.data && request.resource.data.userId == request.auth.uid) ||
+          ('applicantId' in request.resource.data && request.resource.data.applicantId == request.auth.uid)
+        )
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+         ('applicantId' in resource.data && resource.data.applicantId == request.auth.uid)) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'reviewScores', 'userId', 'applicantId'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /student_applications/{appId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && (
+          ('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+          ('studentId' in resource.data && resource.data.studentId == request.auth.uid)
+        ));
+      allow create: if isAdmin() || (
+        isAuthenticated() && (
+          ('userId' in request.resource.data && request.resource.data.userId == request.auth.uid) ||
+          ('studentId' in request.resource.data && request.resource.data.studentId == request.auth.uid)
+        )
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (('userId' in resource.data && resource.data.userId == request.auth.uid) ||
+         ('studentId' in resource.data && resource.data.studentId == request.auth.uid)) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'reviewScores', 'userId', 'studentId'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+      );
+      allow create, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8. AUDIT & COMMUNICATION LOGS (SERVER-SIDE FUNCTIONS ONLY WRITE)
+    // =========================================================================
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Append-only via server-side Cloud Functions (Admin SDK)
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Append-only via server-side Cloud Functions (Admin SDK)
+    }
+
+    match /communication_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server-side Cloud Functions only
+    }
+  }
+}

@@ -2,17 +2,20 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { UserProfile, UserRole } from "@/types/user";
-import { authService } from "@/services/authService";
+import { UserRole as ContractUserRole } from "@/contracts/user";
+import { authService, USE_FIREBASE_AUTH, firebaseAuthService } from "@/services/authService";
 
 interface AuthContextType {
   user: UserProfile | null;
   role: UserRole | undefined;
+  roles: ContractUserRole[];
   isVerified: boolean;
   isLoading: boolean;
-  login: (email: string) => Promise<UserProfile>;
+  login: (email: string, password?: string) => Promise<UserProfile>;
   logout: () => Promise<void>;
   switchRole: (role: UserRole) => Promise<UserProfile>;
   refreshUser: () => Promise<void>;
+  hasRole: (targetRole: ContractUserRole) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,13 +37,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (USE_FIREBASE_AUTH) {
+      const unsubscribe = firebaseAuthService.subscribeToAuthState((fbProfile) => {
+        setUser(fbProfile);
+        setIsLoading(false);
+      });
+      return unsubscribe;
+    }
     loadUser();
   }, []);
 
-  const login = async (email: string) => {
+  const login = async (email: string, password?: string) => {
     setIsLoading(true);
     try {
-      const res = await authService.signIn(email);
+      const res = await authService.signIn(email, password);
       setUser(res);
       return res;
     } finally {
@@ -75,18 +85,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isVerified = user?.verificationStatus === "approved";
   const role = user?.role;
+  const roles: ContractUserRole[] = (() => {
+    if (!user) return [];
+    const candidate = (user as UserProfile & { roles?: ContractUserRole[] }).roles;
+    if (Array.isArray(candidate) && candidate.length > 0) return candidate;
+    if (user.role === "admin") return ["administrator"];
+    return [user.role as ContractUserRole];
+  })();
+
+  const hasRole = (targetRole: ContractUserRole) => roles.includes(targetRole);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         role,
+        roles,
         isVerified,
         isLoading,
         login,
         logout,
         switchRole,
         refreshUser,
+        hasRole,
       }}
     >
       {children}

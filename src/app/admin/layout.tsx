@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { XmergMark } from "@/components/brand/XmergLogo";
@@ -19,19 +19,34 @@ import {
   Bell,
   Menu,
   X,
-  ExternalLink,
-  ShieldAlert,
-  ArrowRight,
-  ArrowLeft,
-  Sparkles,
 } from "lucide-react";
 
+const ADMIN_ROLES = new Set(["admin", "administrator", "super_admin"]);
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { isRtl, t } = useI18n();
-  const { user, role, switchRole, isLoading } = useAuth();
+  const { isRtl } = useI18n();
+  const { user, role, isLoading } = useAuth();
   const pathname = usePathname();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const router = useRouter();
+  const [sidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const userRoles = (user as { roles?: string[] } | null)?.roles;
+  const isAdmin =
+    Boolean(role && ADMIN_ROLES.has(role.toLowerCase())) ||
+    Boolean(Array.isArray(userRoles) && userRoles.some((r) => ADMIN_ROLES.has(r.toLowerCase())));
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) {
+      const target = pathname || "/admin";
+      router.replace(`/login?redirect=${encodeURIComponent(target)}`);
+      return;
+    }
+    if (!isAdmin) {
+      router.replace("/portal?error=forbidden");
+    }
+  }, [isLoading, user, isAdmin, pathname, router]);
 
   // Dedicated navigation for the Primary Admin who oversees the entire conference
   const navItems = [
@@ -45,77 +60,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/settings", labelEn: "Conference Settings", labelAr: "إعدادات المؤتمر والسياسات", icon: Settings },
   ];
 
-  // Access Guard & Login Gate: The dashboard is strictly separated for the Primary Admin
-  if (!isLoading && (!user || role !== "admin")) {
-    const BackArrow = isRtl ? ArrowRight : ArrowLeft;
+  // Fail-closed client gate: never render admin shell while loading or unauthorized
+  if (isLoading || !user || !isAdmin) {
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-card border border-border p-8 rounded-2xl text-center space-y-6 shadow-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center mx-auto shadow-sm">
-            <Shield className="w-8 h-8" />
-          </div>
-
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20 mb-2">
-              {isRtl ? "بوابة الإدارة المركزية المستقلة" : "Executive Administration Desk"}
-            </span>
-            <h2 className="text-2xl font-bold font-display text-foreground">
-              {isRtl ? "دخول المدير الرئيسي للمؤتمر" : "Primary Admin Sign-In"}
-            </h2>
-            <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-              {isRtl
-                ? "لوحة التحكم المركزية المفصولة لإدارة وتدقيق كافة عمليات مؤتمر إكسميرج 2026 (الهويات، الأبحاث، المحكمين، البرامج، والإعدادات)."
-                : "Centralized mission control isolated for the Primary Administrator to supervise all conference operations."}
-            </p>
-          </div>
-
-          {/* Credentials Form Box */}
-          <div className="p-4 rounded-xl border border-border bg-muted/40 text-start text-xs space-y-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                {isRtl ? "البريد الإلكتروني للإدارة" : "Administrator Email"}
-              </label>
-              <input
-                type="email"
-                readOnly
-                value="admin@demo.com"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground font-mono text-xs focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                {isRtl ? "كلمة المرور" : "Password"}
-              </label>
-              <input
-                type="password"
-                readOnly
-                value="••••••••"
-                className="w-full px-3 py-2 rounded-lg border border-border bg-card text-foreground font-mono text-xs focus:outline-none"
-              />
-            </div>
-            <div className="text-[10px] text-amber-500 font-medium">
-              {isRtl ? "حساب المدير المعين: د. زيد القاضي (صلاحيات كاملة)" : "Designated Admin: Dr. Zaid Al-Qadi (Full Authority)"}
-            </div>
-          </div>
-
-          <div className="pt-1 flex flex-col gap-2.5">
-            <button
-              onClick={() => switchRole("admin")}
-              className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-void font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2"
-            >
-              <Shield className="w-4 h-4" />
-              <span>{isRtl ? "تسجيل الدخول إلى لوحة القيادة المركزية" : "Sign in to Executive Dashboard"}</span>
-            </button>
-
-            <Link
-              href="/"
-              className="w-full py-2 px-4 rounded-xl text-xs text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1.5"
-            >
-              <BackArrow className="w-3.5 h-3.5" />
-              <span>{isRtl ? "العودة للموقع العام للمؤتمر" : "Back to Public Conference Site"}</span>
-            </Link>
-          </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
       </div>
     );
   }

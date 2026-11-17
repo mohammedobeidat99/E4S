@@ -31,9 +31,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   // If user is not logged in, seamlessly redirect them directly to the login page
   useEffect(() => {
     if (!isLoading && !user) {
-      router.replace("/login");
+      const target = pathname || "/portal";
+      router.replace(`/login?redirect=${encodeURIComponent(target)}`);
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, pathname, router]);
 
   if (isLoading || !user) {
     return (
