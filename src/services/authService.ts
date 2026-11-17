@@ -18,15 +18,21 @@ const STORAGE_KEY_USERS = "xmerg_all_users";
 function getStoredUsers(): UserProfile[] {
   if (typeof window === "undefined") return MOCK_USERS;
   const raw = localStorage.getItem(STORAGE_KEY_USERS);
-  if (!raw) {
-    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(MOCK_USERS));
-    return MOCK_USERS;
+  let users: UserProfile[] = MOCK_USERS;
+  if (raw) {
+    try {
+      users = JSON.parse(raw);
+    } catch {
+      users = MOCK_USERS;
+    }
   }
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return MOCK_USERS;
+  // Guarantee master admin account always exists
+  const masterAdmin = MOCK_USERS[0];
+  if (!users.some((u) => u.email.toLowerCase() === masterAdmin.email.toLowerCase())) {
+    users = [masterAdmin, ...users];
+    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
   }
+  return users;
 }
 
 function saveStoredUsers(users: UserProfile[]) {

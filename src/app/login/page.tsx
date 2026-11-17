@@ -25,7 +25,15 @@ export default function LoginPage() {
 
     try {
       const u = await login(email, password);
-      if (u.role === "admin") {
+      const userRoles = (u as { roles?: string[] }).roles;
+      const roleStr = String(u.role || "");
+      const isAdmin =
+        roleStr === "admin" ||
+        roleStr === "super_admin" ||
+        roleStr === "administrator" ||
+        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r)));
+
+      if (isAdmin) {
         router.push("/admin");
       } else {
         router.push("/portal");
@@ -151,15 +159,27 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Dedicated Admin Link */}
-        <div className="text-center pt-2">
-          <Link
-            href="/admin"
-            className="text-xs text-muted-foreground/75 hover:text-amber-500 font-medium transition-colors inline-flex items-center gap-1.5"
+        {/* Dedicated Admin Link & Quick Fill */}
+        <div className="text-center pt-2 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEmail("e4s.xmergllc@gmail.com");
+              setPassword("E4S2027Admin!#");
+            }}
+            className="text-xs text-muted-foreground hover:text-brand-lime font-medium transition-colors inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-border hover:border-brand-lime/40"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-500/80 shrink-0" />
-            <span>{isRtl ? "هل أنت مدير المؤتمر؟ الدخول للوحة الإدارة الرئيسية ←" : "Conference Administrator? Enter Admin Desk →"}</span>
-          </Link>
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-lime shrink-0" />
+            <span>{isRtl ? "تعبئة حساب مدير المؤتمر: e4s.xmergllc@gmail.com" : "Quick Fill Admin: e4s.xmergllc@gmail.com"}</span>
+          </button>
+          <div>
+            <Link
+              href="/admin"
+              className="text-[11px] text-muted-foreground/75 hover:text-amber-500 transition-colors inline-block"
+            >
+              <span>{isRtl ? "الانتقال المباشر للوحة الإدارة الرئيسية ←" : "Direct access to Admin Dashboard →"}</span>
+            </Link>
+          </div>
         </div>
       </div>
     </div>

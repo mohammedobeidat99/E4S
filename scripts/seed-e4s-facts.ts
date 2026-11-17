@@ -103,6 +103,26 @@ export async function seedAllConferenceFacts() {
     );
   });
 
+  // 6. Master Administrator Account (users/usr-e4s-admin)
+  const adminRef = doc(db, "users", "usr-e4s-admin");
+  batch.set(
+    adminRef,
+    {
+      id: "usr-e4s-admin",
+      email: "e4s.xmergllc@gmail.com",
+      fullName: "E4S Conference Directorate",
+      fullNameArabic: "إدارة مؤتمر E4S الدولي 2027",
+      role: "admin",
+      roles: ["admin", "administrator"],
+      verificationStatus: "approved",
+      institution: "North Carolina A&T State University",
+      countryOfResidence: "United States",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
+
   await batch.commit();
   console.log("Successfully committed all Section A E4S facts to Firestore!");
 }
