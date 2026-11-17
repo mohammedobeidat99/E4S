@@ -1,14 +1,35 @@
-export type TrackId = "aias" | "ndnc" | "ecps" | "cesc";
+export type E4STrackId = "energy" | "engineering" | "environment" | "sustainability";
+export type LegacyTrackId = "aias" | "ndnc" | "ecps" | "cesc";
+export type TrackId = E4STrackId | LegacyTrackId;
 
 export type PaperStatus =
-  | "submitted"
-  | "under_review"
+  // Stage 1: Abstract
+  | "abstract_submitted"
+  | "abstract_under_review"
+  | "abstract_revision_required"
+  | "abstract_accepted"
+  | "abstract_rejected"
+  // Stage 2: Full Paper
+  | "full_paper_pending"
+  | "full_paper_submitted"
+  | "paper_under_review"
   | "revision_required"
   | "accepted_with_minor_revision"
   | "accepted"
   | "rejected"
-  | "camera_ready"
-  | "scheduled";
+  // Stage 3: Camera Ready & Presentation
+  | "camera_ready_submitted"
+  | "camera_ready_approved"
+  | "scheduled"
+  // Legacy compatibility statuses
+  | "submitted"
+  | "under_review"
+  | "camera_ready";
+
+export type SubmissionStage = 
+  | "stage_1_abstract" 
+  | "stage_2_full_paper" 
+  | "stage_3_camera_ready";
 
 export interface CoAuthor {
   id: string;
@@ -26,12 +47,14 @@ export interface PaperVersion {
   fileName: string;
   fileSize: number;
   notes?: string;
+  isBlinded?: boolean;
 }
 
 export interface SupplementaryFile {
   name: string;
   url: string;
   size: number;
+  type?: string;
 }
 
 export interface StatusHistoryEntry {
@@ -53,6 +76,13 @@ export interface PaperMessage {
   timestamp: string;
 }
 
+export interface AuthorDeclarations {
+  originalWork: boolean;
+  ethicsCompliance: boolean;
+  noConflictsOfInterest: boolean;
+  agreedToPublicationTerms: boolean;
+}
+
 export interface Paper {
   id: string;
   paperCode: string;
@@ -60,6 +90,8 @@ export interface Paper {
   abstract: string;
   keywords: string[];
   trackId: TrackId;
+  topic?: string;
+  stage?: SubmissionStage;
   primaryAuthorId: string;
   primaryAuthorName: string;
   primaryAuthorEmail: string;
@@ -69,6 +101,7 @@ export interface Paper {
   versions: PaperVersion[];
   supplementaryFiles: SupplementaryFile[];
   declarationOfOriginality: boolean;
+  declarations?: AuthorDeclarations;
   status: PaperStatus;
   statusHistory: StatusHistoryEntry[];
   assignedReviewerIds: string[];
@@ -79,6 +112,13 @@ export interface Paper {
   plagiarismCheckScore?: number;
   plagiarismCheckStatus?: "passed" | "flagged" | "pending";
   messages: PaperMessage[];
+  blindedPdfUrl?: string;
+  blindedPdfFileName?: string;
+  pageCount?: number;
+  cameraReadyPdfUrl?: string;
+  cameraReadyFileName?: string;
+  copyrightFormUrl?: string;
+  authorRebuttal?: string;
   scheduledSessionId?: string | null;
   scheduledRoom?: string | null;
   scheduledTimeSlot?: string | null;
@@ -98,6 +138,7 @@ export interface NewPaperSubmissionData {
   abstract: string;
   keywords: string[];
   trackId: TrackId;
+  topic?: string;
   coAuthors: Array<{
     name: string;
     email: string;
@@ -105,7 +146,24 @@ export interface NewPaperSubmissionData {
     country: string;
     isCorresponding: boolean;
   }>;
-  file: File;
+  file?: File;
   supplementaryFiles?: File[];
   declarationOfOriginality: boolean;
+  declarations?: AuthorDeclarations;
+}
+
+export interface NewAbstractSubmissionData {
+  title: string;
+  abstract: string;
+  keywords: string[];
+  trackId: TrackId;
+  topic?: string;
+  coAuthors: Array<{
+    name: string;
+    email: string;
+    affiliation: string;
+    country: string;
+    isCorresponding: boolean;
+  }>;
+  declarations: AuthorDeclarations;
 }

@@ -1,6 +1,32 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M2 (Dynamic CMS Core & Section Engine)  
+**Current Milestone:** Milestone M4 (Two-Stage Submission & Double-Blind Review Engine)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
+
+---
+
+## Milestone M4: Two-Stage Submission & Double-Blind Review Engine
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M4-T01** | Publish Two-Stage Submission Contracts | `architect` | None | `DONE` | `src/contracts/submissions.ts` defining stages, 5-criteria rubric, COI checks, and blinded views |
+| **M4-T02** | Two-Stage Lifecycle & COI Backend Service | `backend` | M4-T01 | `DONE` | `src/services/paperService.ts` with `submitAbstract`, `submitFullPaper`, `submitCameraReady`, `issueEditorialDecision` |
+| **M4-T03** | Double-Blind Rubric Review Service | `backend` | M4-T01 | `DONE` | `src/services/reviewService.ts` with weighted 0-100% calculation and blinded author masking |
+| **M4-T04** | Author Stage 1 Abstract Submission UI | `frontend` | M4-T01, M4-T02 | `DONE` | `src/app/portal/submissions/new/page.tsx` with live word counter (<= 300 words), 4 E4S tracks, topics, and declarations |
+| **M4-T05** | Author 3-Stage Submission Tracker UI | `frontend` | M4-T02, M4-T03 | `DONE` | `src/app/portal/submissions/[id]/page.tsx` with gated Stage 2 full paper upload & Stage 3 camera-ready upload |
+| **M4-T06** | Admin Editorial Desk & COI Allocation | `admin_cms` | M4-T02 | `DONE` | `src/app/admin/papers/page.tsx` with track/stage filters and real-time conflict-of-interest alerts |
+| **M4-T07** | Editorial Decision Center & Email Dispatch | `admin_cms` | M4-T02 | `DONE` | `src/app/admin/papers/[id]/page.tsx` with one-click decisions and templated email notification |
+| **M4-T08** | Automated Two-Stage Test Suite | `qa` | All M4 tasks | `DONE` | `scripts/test-conference-flows.ts` Suite 8 with 27 assertions: 71/71 tests passing |
+
+---
+
+## Milestone M3: Multi-Role Registration Wizard & ID Verification
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M3-T01** | Multi-Role Registration Schema & Profile Contracts | `architect` | None | `DONE` | Extended `src/types/user.ts` & `src/contracts/user.ts` with `roles: UserRole[]` and profile extensions |
+| **M3-T02** | 5-Step E4S Registration Wizard UI | `frontend` | M3-T01 | `DONE` | `src/app/register/page.tsx` with 7 self-registration cards, attendance mode, student/startup dynamic fields |
+| **M3-T03** | Admin Identity Verification Desk Upgrade | `admin_cms` | M3-T01 | `DONE` | `src/app/admin/users/page.tsx` with multi-role filters, document preview, and approval workflows |
+| **M3-T04** | Registration & Role Verification Test Suite | `qa` | M3-T01, M3-T02 | `DONE` | Automated Suite 7 verifying multi-role assignment and student challenge credential verification |
 
 ---
 

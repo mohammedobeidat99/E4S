@@ -23,6 +23,11 @@ import {
   ShieldCheck,
   Star,
   Users,
+  Lock,
+  Unlock,
+  FileCheck,
+  Award,
+  AlertTriangle
 } from "lucide-react";
 
 export default function PaperDetailPage() {
@@ -40,28 +45,36 @@ export default function PaperDetailPage() {
   const [messageInput, setMessageInput] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
 
-  // Revision modal state
-  const [revisionOpen, setRevisionOpen] = useState(false);
-  const [revisionFile, setRevisionFile] = useState<File | null>(null);
-  const [revisionNotes, setRevisionNotes] = useState("");
-  const [submittingRevision, setSubmittingRevision] = useState(false);
+  // Stage 2 Full Paper Upload Modal
+  const [stage2Open, setStage2Open] = useState(false);
+  const [blindedFile, setBlindedFile] = useState<File | null>(null);
+  const [uploadingStage2, setUploadingStage2] = useState(false);
+  const [stage2Error, setStage2Error] = useState<string | null>(null);
+
+  // Stage 3 Camera-Ready Modal
+  const [cameraReadyOpen, setCameraReadyOpen] = useState(false);
+  const [cameraReadyFile, setCameraReadyFile] = useState<File | null>(null);
+  const [copyrightFile, setCopyrightFile] = useState<File | null>(null);
+  const [rebuttalNotes, setRebuttalNotes] = useState("");
+  const [uploadingStage3, setUploadingStage3] = useState(false);
+
+  const loadData = async () => {
+    try {
+      const p = await paperService.getPaperById(paperId);
+      setPaper(p);
+
+      if (p) {
+        const revs = await reviewService.getReviewsByPaper(p.id);
+        setReviews(revs);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const p = await paperService.getPaperById(paperId);
-        setPaper(p);
-
-        if (p) {
-          const revs = await reviewService.getReviewsByPaper(p.id);
-          setReviews(revs);
-        }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setIsLoading(false);
-      }
-    }
     loadData();
   }, [paperId]);
 
@@ -73,7 +86,7 @@ export default function PaperDetailPage() {
       const updated = await paperService.sendMessage(
         paper.id,
         user.id,
-        user.fullName,
+        user.fullName || "Author",
         "author",
         messageInput
       );
@@ -84,30 +97,71 @@ export default function PaperDetailPage() {
     }
   };
 
-  const handleUploadRevision = async (e: React.FormEvent) => {
+  const handleUploadFullPaper = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!revisionFile || !paper) return;
-    setSubmittingRevision(true);
-    try {
-      const updated = await paperService.uploadRevisedVersion(
-        paper.id,
-        revisionFile,
-        revisionNotes
+    if (!blindedFile || !paper || !user) return;
+    setStage2Error(null);
+
+    // Metadata validation: verify filename doesn't contain author name
+    const authorLastName = (user.fullName || "").split(" ").pop()?.toLowerCase();
+    if (authorLastName && authorLastName.length > 3 && blindedFile.name.toLowerCase().includes(authorLastName)) {
+      setStage2Error(
+        isRtl
+          ? "تحذير أمان: يحتوي اسم الملف على اسم المؤلف. الرجاء إزالة أي أسماء أو إشارات تدل على الهوية لضمان التحكيم المقنّع (Double-Blind)."
+          : "Double-Blind Violation: The file name appears to contain your name. Please remove identifying details from the filename."
       );
+      return;
+    }
+
+    setUploadingStage2(true);
+    try {
+      const updated = await paperService.submitFullPaper(paper.id, user.id, {
+        name: blindedFile.name,
+        size: blindedFile.size,
+        url: `/mock-papers/${paper.paperCode}_Blinded_FullPaper.pdf`,
+      });
       setPaper(updated);
-      setRevisionOpen(false);
-      setRevisionFile(null);
-      setRevisionNotes("");
+      setStage2Open(false);
+      setBlindedFile(null);
+    } catch (err: any) {
+      setStage2Error(err.message || "Failed to upload full paper.");
     } finally {
-      setSubmittingRevision(false);
+      setUploadingStage2(false);
     }
   };
 
-  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+  const handleUploadCameraReady = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cameraReadyFile || !copyrightFile || !paper || !user) return;
+    setUploadingStage3(true);
+    try {
+      const updated = await paperService.submitCameraReady(
+        paper.id,
+        user.id,
+        {
+          name: cameraReadyFile.name,
+          size: cameraReadyFile.size,
+          url: `/mock-papers/${paper.paperCode}_CameraReady_Final.pdf`,
+        },
+        {
+          name: copyrightFile.name,
+          size: copyrightFile.size,
+          url: `/mock-papers/${paper.paperCode}_Signed_Copyright.pdf`,
+        },
+        rebuttalNotes
+      );
+      setPaper(updated);
+      setCameraReadyOpen(false);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setUploadingStage3(false);
+    }
+  };
 
   if (isLoading) {
     return (
-      <div className="p-12 text-center text-muted-foreground text-sm">
+      <div className="p-12 text-center text-slate-400 text-sm">
         {t("ui.loading")}
       </div>
     );
@@ -115,136 +169,230 @@ export default function PaperDetailPage() {
 
   if (!paper) {
     return (
-      <div className="p-12 text-center rounded-2xl border border-border bg-ink-surface">
-        <h2 className="text-base font-bold text-foreground">
-          {isRtl ? "لم يتم العثور على الورقة البحثية" : "Paper Not Found"}
+      <div className="p-12 text-center rounded-2xl border border-slate-800 bg-[#141c2e]">
+        <h2 className="text-base font-bold text-white">
+          {isRtl ? "لم يتم العثور على الورقة البحثية" : "Submission Not Found"}
         </h2>
-        <Link href="/portal/submissions" className="mt-4 inline-block text-xs text-brand-lime hover:underline font-semibold">
+        <Link href="/portal/submissions" className="mt-4 inline-block text-xs text-lime-400 hover:underline font-semibold">
           {isRtl ? "← العودة إلى قائمة الأوراق" : "← Back to My Submissions"}
         </Link>
       </div>
     );
   }
 
-  // Visual Timeline Steps
-  const timelineStages: { key: PaperStatus; labelEn: string; labelAr: string }[] = [
-    { key: "submitted", labelEn: "Submitted", labelAr: "تم التقديم" },
-    { key: "under_review", labelEn: "Under Peer Review", labelAr: "قيد التحكيم" },
-    { key: "revision_required", labelEn: "Revision / Decision", labelAr: "التعديل / القرار" },
-    { key: "accepted", labelEn: "Accepted", labelAr: "مقبول للعرض" },
-    { key: "scheduled", labelEn: "Scheduled", labelAr: "مُدرج بالجدول" },
-  ];
+  // Determine stage unlock states
+  const isAbstractAccepted = 
+    paper.status === "abstract_accepted" || 
+    paper.status === "full_paper_pending" ||
+    paper.status === "full_paper_submitted" ||
+    paper.status === "paper_under_review" ||
+    paper.status === "revision_required" ||
+    paper.status === "accepted_with_minor_revision" ||
+    paper.status === "accepted" ||
+    paper.status === "camera_ready_submitted" ||
+    paper.status === "camera_ready_approved" ||
+    paper.status === "scheduled";
 
-  const getStageStatus = (stageKey: PaperStatus) => {
-    const order: PaperStatus[] = ["submitted", "under_review", "revision_required", "accepted", "scheduled"];
-    const currentIndex = order.indexOf(
-      paper.status === "accepted_with_minor_revision" || paper.status === "camera_ready"
-        ? "accepted"
-        : paper.status
-    );
-    const stageIndex = order.indexOf(stageKey);
+  const isFullPaperSubmitted =
+    paper.status === "full_paper_submitted" ||
+    paper.status === "paper_under_review" ||
+    paper.status === "revision_required" ||
+    paper.status === "accepted_with_minor_revision" ||
+    paper.status === "accepted" ||
+    paper.status === "camera_ready_submitted" ||
+    paper.status === "camera_ready_approved" ||
+    paper.status === "scheduled";
 
-    if (stageIndex < currentIndex) return "completed";
-    if (stageIndex === currentIndex) return "current";
-    return "upcoming";
-  };
+  const isPaperAccepted =
+    paper.status === "accepted" ||
+    paper.status === "accepted_with_minor_revision" ||
+    paper.status === "camera_ready_submitted" ||
+    paper.status === "camera_ready_approved" ||
+    paper.status === "scheduled";
 
   return (
-    <div className="space-y-6">
-      {/* Top Breadcrumb & Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+    <div className="space-y-6 max-w-5xl mx-auto py-6 px-4">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <Link
             href="/portal/submissions"
-            className="text-xs text-muted-foreground hover:text-brand-lime flex items-center gap-1 mb-2 font-semibold"
+            className="text-xs text-slate-400 hover:text-lime-400 flex items-center gap-1 mb-2 font-semibold"
           >
-            <span>{isRtl ? "← العودة إلى أوراقي البحثية" : "← Back to Submissions"}</span>
+            <span>{isRtl ? "← العودة إلى قائمة الأوراق" : "← Back to Submissions"}</span>
           </Link>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
+            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-lime-400/10 text-lime-400 border border-lime-400/30">
               {paper.paperCode}
             </span>
-            <span className="text-xs text-muted-foreground uppercase font-bold">
+            <span className="text-xs text-slate-400 uppercase font-bold">
               Track: {paper.trackId.toUpperCase()}
             </span>
-            <span className="text-xs text-muted-foreground">
-              v{paper.currentVersion}
-            </span>
+            {paper.topic && (
+              <span className="text-xs text-slate-400">
+                • {paper.topic}
+              </span>
+            )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold font-display text-foreground mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-white mt-1">
             {paper.title}
           </h1>
         </div>
 
-        {/* Action if revision required */}
-        {paper.status === "revision_required" && (
-          <button
-            onClick={() => setRevisionOpen(true)}
-            className="px-5 py-2.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-ink-void transition-all shrink-0 flex items-center justify-center gap-2"
-          >
-            <Upload className="w-4 h-4" />
-            <span>{isRtl ? "رفع النسخة المعدلة" : "Upload Revised Manuscript"}</span>
-          </button>
-        )}
+        {/* Dynamic Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
+          {isAbstractAccepted && !isFullPaperSubmitted && (
+            <button
+              onClick={() => setStage2Open(true)}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-lime-400 hover:bg-lime-300 text-slate-950 transition-all flex items-center gap-2 shadow-lg shadow-lime-400/20"
+            >
+              <Upload className="w-4 h-4" />
+              <span>{isRtl ? "رفع الورقة الكاملة المقنّعة" : "Upload Blinded Full Paper"}</span>
+            </button>
+          )}
+
+          {isPaperAccepted && paper.status !== "camera_ready_submitted" && paper.status !== "camera_ready_approved" && (
+            <button
+              onClick={() => setCameraReadyOpen(true)}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-all flex items-center gap-2 shadow-lg shadow-emerald-400/20"
+            >
+              <Award className="w-4 h-4" />
+              <span>{isRtl ? "رفع النسخة النهائية وحقوق النشر" : "Submit Camera-Ready"}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Visual Status Stepper Timeline */}
-      <div className="rounded-2xl border border-border bg-ink-surface p-6">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-6">
-          {isRtl ? "مسار التحكيم والتقييم العلمي" : "Peer Review Progress Pipeline"}
+      {/* 3-Stage Progress Pipeline */}
+      <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-6 flex items-center gap-2">
+          <Clock className="w-4 h-4 text-lime-400" />
+          <span>{isRtl ? "مسار التقديم والتحكيم على مرحلتين" : "Two-Stage Submission & Review Pipeline"}</span>
         </h3>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {timelineStages.map((stage, idx) => {
-            const st = getStageStatus(stage.key);
-            return (
-              <div
-                key={stage.key}
-                className={`p-3.5 rounded-xl border text-center transition-all ${
-                  st === "completed"
-                    ? "border-brand-emerald/40 bg-brand-emerald/10 text-brand-emerald"
-                    : st === "current"
-                    ? "border-brand-lime bg-brand-lime/10 text-brand-lime shadow-glow-sm"
-                    : "border-border bg-ink-raised/40 text-muted-foreground/60"
-                }`}
-              >
-                <div className="w-6 h-6 rounded-full border border-current flex items-center justify-center mx-auto mb-2 text-xs font-bold">
-                  {st === "completed" ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
-                </div>
-                <span className="text-xs font-bold block">
-                  {isRtl ? stage.labelAr : stage.labelEn}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Stage 1: Abstract */}
+          <div
+            className={`p-4 rounded-xl border transition-all ${
+              isAbstractAccepted
+                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                : "bg-lime-500/10 border-lime-400/40 text-lime-400 shadow-lg shadow-lime-500/5"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider">
+                {isRtl ? "المرحلة الأولى" : "Stage 1"}
+              </span>
+              {isAbstractAccepted ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-lime-400/20 text-lime-300">
+                  Active
                 </span>
-                <span className="text-[10px] uppercase font-mono block mt-0.5 opacity-80">
-                  {st === "completed" ? "Completed" : st === "current" ? "Active" : "Pending"}
-                </span>
-              </div>
-            );
-          })}
+              )}
+            </div>
+            <h4 className="text-sm font-bold text-white mb-1">
+              {isRtl ? "تقديم وتحكيم الملخص" : "Abstract Screening"}
+            </h4>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {isAbstractAccepted
+                ? (isRtl ? "تم قبول الملخص بنجاح من قبل هيئة التحرير." : "Abstract formally accepted by Track Chair.")
+                : (isRtl ? "الملخص قيد التدقيق والمراجعة من قبل لجنة المؤتمر." : "Abstract currently under editorial screening.")}
+            </p>
+          </div>
+
+          {/* Stage 2: Full Paper */}
+          <div
+            className={`p-4 rounded-xl border transition-all ${
+              isFullPaperSubmitted
+                ? isPaperAccepted
+                  ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                  : "bg-lime-500/10 border-lime-400/40 text-lime-400 shadow-lg shadow-lime-500/5"
+                : isAbstractAccepted
+                ? "bg-blue-500/10 border-blue-400/40 text-blue-300 animate-pulse"
+                : "bg-[#0b0f19] border-slate-800 text-slate-500"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider">
+                {isRtl ? "المرحلة الثانية" : "Stage 2"}
+              </span>
+              {isFullPaperSubmitted ? (
+                isPaperAccepted ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Clock className="w-4 h-4 text-lime-400" />
+              ) : isAbstractAccepted ? (
+                <Unlock className="w-4 h-4 text-blue-400" />
+              ) : (
+                <Lock className="w-4 h-4 text-slate-600" />
+              )}
+            </div>
+            <h4 className={`text-sm font-bold mb-1 ${isAbstractAccepted ? "text-white" : "text-slate-500"}`}>
+              {isRtl ? "الورقة الكاملة المقنّعة" : "Double-Blind Full Paper"}
+            </h4>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {!isAbstractAccepted
+                ? (isRtl ? "مغلقة — تُفتح تلقائياً فور قبول الملخص." : "Locked — Unlocks automatically upon abstract acceptance.")
+                : isFullPaperSubmitted
+                ? (isRtl ? "تم تقديم المخطوطة المقنّعة وهي قيد التحكيم المقنع المزدوج." : "Blinded manuscript submitted & undergoing peer review.")
+                : (isRtl ? "مفتوحة الآن! يرجى رفع ملف الـ PDF المقنّع حتى 10 صفحات." : "Unlocked! Please upload your 10-page blinded manuscript PDF.")}
+            </p>
+          </div>
+
+          {/* Stage 3: Camera Ready */}
+          <div
+            className={`p-4 rounded-xl border transition-all ${
+              paper.status === "camera_ready_submitted" || paper.status === "camera_ready_approved" || paper.status === "scheduled"
+                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                : isPaperAccepted
+                ? "bg-amber-500/10 border-amber-400/40 text-amber-300"
+                : "bg-[#0b0f19] border-slate-800 text-slate-500"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider">
+                {isRtl ? "المرحلة الثالثة" : "Stage 3"}
+              </span>
+              {paper.status === "camera_ready_submitted" || paper.status === "scheduled" ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              ) : isPaperAccepted ? (
+                <Unlock className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Lock className="w-4 h-4 text-slate-600" />
+              )}
+            </div>
+            <h4 className={`text-sm font-bold mb-1 ${isPaperAccepted ? "text-white" : "text-slate-500"}`}>
+              {isRtl ? "النسخة النهائية للنشر" : "Camera-Ready & Copyright"}
+            </h4>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {!isPaperAccepted
+                ? (isRtl ? "مغلقة — تُفتح فور القبول النهائي للورقة." : "Locked — Unlocks upon formal manuscript acceptance.")
+                : (isRtl ? "مفتوحة! يرجى رفع النسخة النهائية ونموذج التنازل عن حقوق النشر." : "Unlocked! Upload final unblinded PDF and signed copyright form.")}
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Abstract & Authors Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Metadata & Abstract */}
-        <div className="lg:col-span-8 rounded-2xl border border-border bg-ink-surface p-6 space-y-5">
+        <div className="lg:col-span-8 bg-[#141c2e] border border-slate-800 rounded-2xl p-6 space-y-6">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-              {isRtl ? "الملخص العلمي (Abstract)" : "Manuscript Abstract"}
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+              {isRtl ? "الملخص التنفيذي (Abstract)" : "Executive Abstract"}
             </h3>
-            <p className="text-xs text-foreground/90 leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed bg-[#0b0f19] p-4 rounded-xl border border-slate-800">
               {paper.abstract}
             </p>
           </div>
 
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
               {isRtl ? "الكلمات المفتاحية" : "Keywords"}
             </h3>
             <div className="flex flex-wrap gap-2">
               {paper.keywords.map((kw, i) => (
                 <span
                   key={i}
-                  className="px-2.5 py-1 rounded-full text-xs font-semibold bg-white/5 border border-border text-foreground"
+                  className="px-3 py-1 rounded-lg text-xs font-medium bg-[#0b0f19] border border-slate-700 text-slate-300"
                 >
                   {kw}
                 </span>
@@ -252,319 +400,340 @@ export default function PaperDetailPage() {
             </div>
           </div>
 
-          {/* Versions History */}
-          <div className="pt-4 border-t border-border">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
-              {isRtl ? "سجل نسخ الملفات المرفوعة" : "Manuscript Versions"}
+          {/* Uploaded Versions & Blinded Paper */}
+          <div className="pt-4 border-t border-slate-800">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+              {isRtl ? "الملفات المرفوعة والمخطوطات" : "Uploaded Manuscripts & Files"}
             </h3>
-            <div className="space-y-2">
-              {paper.versions.map((ver) => (
-                <div
-                  key={ver.versionNumber}
-                  className="p-3 rounded-lg border border-border bg-ink-raised flex items-center justify-between text-xs"
-                >
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-brand-lime" />
-                    <div>
-                      <span className="font-bold text-foreground">
-                        Version v{ver.versionNumber}: {ver.fileName}
-                      </span>
-                      <span className="block text-[10px] text-muted-foreground">
-                        Uploaded: {new Date(ver.uploadedAt).toLocaleString()} • {(ver.fileSize / 1024 / 1024).toFixed(2)} MB
-                      </span>
-                    </div>
-                  </div>
-
-                  <a
-                    href={ver.fileUrl}
-                    download
-                    className="p-1.5 rounded-md hover:bg-white/10 text-brand-lime flex items-center gap-1 font-semibold"
+            {paper.versions.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800 text-xs text-slate-400 text-center">
+                {isRtl
+                  ? "لا يوجد ملفات PDF مرفوعة بعد. التقديم الحالي في مرحلة الملخص."
+                  : "No PDF files uploaded yet. Currently in Stage 1 Abstract phase."}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {paper.versions.map((ver) => (
+                  <div
+                    key={ver.versionNumber}
+                    className="p-3.5 rounded-xl border border-slate-800 bg-[#0b0f19] flex items-center justify-between text-xs"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download</span>
-                  </a>
-                </div>
-              ))}
-            </div>
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-4 h-4 text-lime-400" />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-white">
+                            v{ver.versionNumber}: {ver.fileName}
+                          </span>
+                          {ver.isBlinded && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                              Blinded
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[10px] text-slate-500 mt-0.5">
+                          {new Date(ver.uploadedAt).toLocaleString()} • {(ver.fileSize / 1024 / 1024).toFixed(2)} MB
+                        </span>
+                      </div>
+                    </div>
+
+                    <a
+                      href={ver.fileUrl}
+                      download
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-lime-400 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{isRtl ? "تحميل" : "Download"}</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right: Authors & Plagiarism */}
+        {/* Right: Authors & Integrity Info */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="rounded-2xl border border-border bg-ink-surface p-6">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-brand-lime" />
+          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-lime-400" />
               <span>{isRtl ? "المؤلفون والباحثون" : "Authors List"}</span>
             </h3>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-ink-raised border border-border">
-                <span className="text-[10px] font-bold uppercase text-brand-lime block">Primary Author</span>
-                <span className="font-bold text-foreground block mt-0.5">{paper.primaryAuthorName}</span>
-                <span className="text-muted-foreground block text-[11px]">{paper.primaryAuthorAffiliation}</span>
+              <div className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
+                <span className="text-[10px] font-bold uppercase text-lime-400 block">Primary Author</span>
+                <span className="font-bold text-white block mt-0.5">{paper.primaryAuthorName}</span>
+                <span className="text-slate-400 block text-[11px]">{paper.primaryAuthorAffiliation}</span>
               </div>
 
               {paper.coAuthors.map((coa, i) => (
-                <div key={i} className="p-3 rounded-xl bg-ink-raised border border-border">
-                  <span className="text-[10px] font-bold uppercase text-brand-emerald block">Co-Author</span>
-                  <span className="font-bold text-foreground block mt-0.5">{coa.name}</span>
-                  <span className="text-muted-foreground block text-[11px]">{coa.affiliation} • {coa.country}</span>
+                <div key={i} className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
+                  <span className="text-[10px] font-bold uppercase text-emerald-400 block">Co-Author</span>
+                  <span className="font-bold text-white block mt-0.5">{coa.name}</span>
+                  <span className="text-slate-400 block text-[11px]">{coa.affiliation} • {coa.country}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Plagiarism check status */}
-          <div className="rounded-2xl border border-border bg-ink-surface p-6 text-xs">
-            <h3 className="font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-brand-emerald" />
-              <span>{isRtl ? "الفحص الآلي للاقتباس" : "Plagiarism Verification"}</span>
+          {/* Double-Blind Protection Status */}
+          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 text-xs space-y-2">
+            <h3 className="font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>{isRtl ? "حماية التحكيم المقنّع المزدوج" : "Double-Blind Shield"}</span>
             </h3>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Similarity Score:</span>
-              <span className="font-bold text-brand-emerald font-mono">
-                {paper.plagiarismCheckScore || 4}% (Acceptable &lt; 15%)
-              </span>
-            </div>
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-muted-foreground">Verification Status:</span>
-              <span className="font-bold text-brand-emerald uppercase">Passed</span>
-            </div>
+            <p className="text-slate-400 leading-relaxed text-[11px]">
+              {isRtl
+                ? "يتم حجب هويات وأسماء المؤسسات تماماً عن المحكمين لضمان أقصى درجات النزاهة والموضوعية العلمية."
+                : "Author identities and affiliations are strictly redacted from peer reviewers during the entire evaluation cycle."}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Reviewer Feedback Section (Visible only when feedbackPublished === true) */}
-      <div className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8">
-        <div className="flex items-center justify-between pb-4 border-b border-border mb-6">
+      {/* Reviewer Reports Section */}
+      <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 sm:p-8">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
           <div>
-            <h3 className="text-base font-bold font-display text-foreground flex items-center gap-2">
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Star className="w-4 h-4 text-amber-400" />
-              <span>{isRtl ? "تقارير وملاحظات هيئة التحكيم العلمي" : "Peer Review Reports & Evaluation"}</span>
+              <span>{isRtl ? "تقارير وملاحظات هيئة التحكيم العلمي" : "Peer Review Reports & Evaluation Rubric"}</span>
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {isRtl ? "ملاحظات المحكمين المستقلين المنشورة من قِبل رئيس المسار" : "Official synthesized feedback from independent peer reviewers"}
+            <p className="text-xs text-slate-400 mt-0.5">
+              {isRtl ? "الملاحظات البناءة وتقييم المعايير الخمسة" : "Constructive feedback and 5-criteria rubric scores"}
             </p>
           </div>
 
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
               paper.feedbackPublished
-                ? "bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20"
-                : "bg-white/5 text-muted-foreground"
+                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                : "bg-slate-800 text-slate-400"
             }`}
           >
-            {paper.feedbackPublished ? (isRtl ? "تم النشر للمؤلف" : "Published to Author") : (isRtl ? "قيد المراجعة" : "In Progress")}
+            {paper.feedbackPublished ? (isRtl ? "تم النشر للمؤلف" : "Published to Author") : (isRtl ? "قيد المراجعة" : "In Review")}
           </span>
         </div>
 
         {!paper.feedbackPublished ? (
-          <div className="p-8 text-center rounded-xl bg-ink-raised/50 border border-border text-xs text-muted-foreground">
-            <Clock className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-50" />
-            <p className="font-semibold text-foreground">
-              {isRtl ? "تقارير التحكيم قيد الصياغة الإدارية" : "Peer Review Reports Pending Publication"}
+          <div className="p-8 text-center rounded-xl bg-[#0b0f19] border border-slate-800 text-xs text-slate-400">
+            <Clock className="w-8 h-8 text-slate-500 mx-auto mb-2 opacity-50" />
+            <p className="font-semibold text-white">
+              {isRtl ? "تقارير التحكيم قيد الصياغة والاعتماد" : "Peer Review Reports Pending Editorial Release"}
             </p>
-            <p className="mt-1 max-w-md mx-auto">
+            <p className="mt-1 max-w-md mx-auto text-slate-400">
               {isRtl
-                ? "تقوم هيئة التحرير ورئيس المسار بدراسة تقييمات المحكمين. ستصلكم رسالة فور اعتماد ونشر التقرير النهائي."
-                : "Independent reviewers are assessing the manuscript. You will receive an immediate alert once the track chair finalizes and publishes the evaluations."}
+                ? "يقوم رئيس المسار بمراجعة تقييمات المحكمين. ستصلكم رسالة إشعار فور اعتماد ونشر التقارير."
+                : "The Track Chair is synthesizing reviewer assessments. You will be notified immediately once official decision feedback is released."}
             </p>
           </div>
         ) : (
           <div className="space-y-6">
             {reviews.map((rev, idx) => (
-              <div key={rev.id} className="p-6 rounded-xl border border-border bg-ink-raised space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
-                  <span className="text-xs font-bold text-foreground font-mono">
+              <div key={rev.id} className="p-6 rounded-xl border border-slate-800 bg-[#0b0f19] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                  <span className="text-xs font-bold text-white font-mono">
                     Reviewer Assessment #{idx + 1} (Double-Blind Anonymized)
                   </span>
-                  <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
-                    Recommendation: {rev.recommendation.replace(/_/g, " ")}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {rev.weightedScore !== undefined && (
+                      <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-lime-400/10 text-lime-400 border border-lime-400/20">
+                        Score: {rev.weightedScore}%
+                      </span>
+                    )}
+                    <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-slate-800 text-slate-200 border border-slate-700">
+                      Recommendation: {rev.recommendation.replace(/_/g, " ")}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Score Pills */}
+                {/* 5-Criteria Rubric Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
-                  <div className="p-2 rounded-lg bg-ink-surface border border-border">
-                    <span className="text-[10px] text-muted-foreground block">Originality</span>
-                    <span className="font-bold text-foreground">{rev.scores.originality} / 5</span>
+                  <div className="p-2.5 rounded-lg bg-[#141c2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">Originality (20%)</span>
+                    <span className="font-bold text-white">{rev.scores.originality} / 5</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-ink-surface border border-border">
-                    <span className="text-[10px] text-muted-foreground block">Methodology</span>
-                    <span className="font-bold text-foreground">{rev.scores.methodology} / 5</span>
+                  <div className="p-2.5 rounded-lg bg-[#141c2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">Technical Quality (25%)</span>
+                    <span className="font-bold text-white">{rev.scores.technicalQuality || rev.scores.methodology || 3} / 5</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-ink-surface border border-border">
-                    <span className="text-[10px] text-muted-foreground block">Relevance</span>
-                    <span className="font-bold text-foreground">{rev.scores.relevance} / 5</span>
+                  <div className="p-2.5 rounded-lg bg-[#141c2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">Relevance (20%)</span>
+                    <span className="font-bold text-white">{rev.scores.relevance} / 5</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-ink-surface border border-border">
-                    <span className="text-[10px] text-muted-foreground block">Clarity</span>
-                    <span className="font-bold text-foreground">{rev.scores.clarity} / 5</span>
+                  <div className="p-2.5 rounded-lg bg-[#141c2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">Clarity (15%)</span>
+                    <span className="font-bold text-white">{rev.scores.clarity} / 5</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-brand-emerald/10 border border-brand-emerald/20 text-brand-emerald">
-                    <span className="text-[10px] block font-semibold">Overall</span>
-                    <span className="font-bold text-sm">{rev.scores.overallScore} / 5</span>
+                  <div className="p-2.5 rounded-lg bg-[#141c2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">Significance (20%)</span>
+                    <span className="font-bold text-white">{rev.scores.significance || rev.scores.overallScore || 3} / 5</span>
                   </div>
                 </div>
 
-                {/* Comments to Author */}
+                {/* Constructive Comments */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                    {isRtl ? "ملاحظات وتوجيهات المحكّم للمؤلف:" : "Comments & Revisions Requested:"}
-                  </h4>
-                  <p className="text-xs text-foreground/90 leading-relaxed bg-ink-surface p-4 rounded-xl border border-border">
-                    {rev.commentsToAuthor}
-                  </p>
-                </div>
-
-                {/* Feedback File Download */}
-                {rev.feedbackFileName && (
-                  <div className="pt-2 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Attached Reviewer Markup:</span>
-                    <a
-                      href={rev.feedbackFileUrl}
-                      download
-                      className="text-brand-lime hover:underline font-semibold flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{rev.feedbackFileName}</span>
-                    </a>
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    {isRtl ? "الملاحظات البناءة للمؤلف:" : "Constructive Comments to Author:"}
+                  </span>
+                  <div className="p-3.5 rounded-lg bg-[#141c2e] border border-slate-800 text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                    {rev.commentsToAuthor || "No specific comments provided."}
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Message Thread with Secretariat / Chair */}
-      <div className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8">
-        <h3 className="text-base font-bold font-display text-foreground mb-2 flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-brand-lime" />
-          <span>{isRtl ? "المحادثة المباشرة مع أمانة وهيئة المؤتمر" : "Direct Editorial Message Thread"}</span>
-        </h3>
-        <p className="text-xs text-muted-foreground mb-6">
-          {isRtl ? "قناة تواصل رسمية مشفرة بين الباحث ولجنة إدارة المسار." : "Official recorded communication channel between author and track chairs."}
-        </p>
+      {/* Stage 2 Modal: Upload Blinded Full Paper */}
+      {stage2Open && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-lg w-full p-6 sm:p-8 space-y-6">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/30 uppercase">
+                  Stage 2: Full Paper
+                </span>
+                <span className="text-xs text-slate-400">{paper.paperCode}</span>
+              </div>
+              <h3 className="text-xl font-bold text-white">
+                {isRtl ? "رفع الورقة الكاملة المقنّعة" : "Upload Blinded Full Paper"}
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                {isRtl
+                  ? "يجب أن تكون الورقة بصيغة PDF بحد أقصى 10 صفحات وبدون ذكر أسماء المؤلفين أو انتماءاتهم داخل البحث."
+                  : "PDF format, maximum 10 pages. Must be completely anonymized (no author names, institutions, or self-citations)."}
+              </p>
+            </div>
 
-        {/* Messages List */}
-        <div className="space-y-3 mb-6 max-h-80 overflow-y-auto p-4 rounded-xl bg-ink-raised border border-border">
-          {paper.messages.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4">
-              {isRtl ? "لا توجد رسائل سابقة. يمكنك إرسال استفسار حول هذه الورقة هنا." : "No messages yet. Send an inquiry regarding this manuscript below."}
-            </p>
-          ) : (
-            paper.messages.map((msg) => {
-              const isMe = msg.senderRole === "author";
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isMe ? "items-end text-end" : "items-start text-start"}`}
-                >
-                  <div
-                    className={`p-3.5 rounded-xl max-w-lg text-xs leading-relaxed ${
-                      isMe
-                        ? "bg-brand-lime/10 text-foreground border border-brand-lime/30"
-                        : "bg-ink-surface text-foreground border border-border"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 mb-1 text-[10px] font-bold text-muted-foreground">
-                      <span>{msg.senderName}</span>
-                      <span className="uppercase text-[9px] px-1 rounded bg-white/5">
-                        {msg.senderRole}
-                      </span>
-                    </div>
-                    <p>{msg.content}</p>
-                    <span className="block text-[9px] text-muted-foreground mt-1">
-                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+            {stage2Error && (
+              <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                <span>{stage2Error}</span>
+              </div>
+            )}
 
-        {/* Message Input Box */}
-        <form onSubmit={handleSendMessage} className="flex gap-2">
-          <input
-            type="text"
-            required
-            value={messageInput}
-            onChange={(e) => setMessageInput(e.target.value)}
-            placeholder={isRtl ? "اكتب رسالتك للأمانة العامة للمؤتمر..." : "Type your inquiry to the editorial desk..."}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={sendingMsg}
-            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{isRtl ? "إرسال" : "Send"}</span>
-          </button>
-        </form>
-      </div>
-
-      {/* Revision Modal */}
-      {revisionOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-2xl border border-white/15 bg-ink-surface p-6 sm:p-8 shadow-2xl">
-            <h3 className="text-lg font-bold font-display text-foreground mb-2">
-              {isRtl ? "رفع النسخة المعدلة من البحث" : "Upload Revised Manuscript"}
-            </h3>
-            <p className="text-xs text-muted-foreground mb-6">
-              {isRtl
-                ? "قم برفع ملف البحث المحدّث مستجيباً لملاحظات المحكمين مع كتابة ملخص للتعديلات."
-                : "Attach the updated PDF/DOCX incorporating the reviewer suggestions."}
-            </p>
-
-            <form onSubmit={handleUploadRevision} className="space-y-4">
+            <form onSubmit={handleUploadFullPaper} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                  {isRtl ? "ملف النسخة الجديدة (PDF أو DOCX) *" : "Updated Manuscript File *"}
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  {isRtl ? "ملف الورقة المقنّعة (PDF حتى 10 صفحات)" : "Blinded Manuscript PDF (Max 10 Pages)"} <span className="text-lime-400">*</span>
                 </label>
                 <input
                   type="file"
+                  accept=".pdf"
+                  onChange={(e) => setBlindedFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-lime-400 file:text-slate-950 hover:file:bg-lime-300 cursor-pointer bg-[#0b0f19] p-2 rounded-xl border border-slate-700"
                   required
-                  accept=".pdf,.docx"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setRevisionFile(e.target.files[0]);
-                    }
-                  }}
-                  className="w-full text-xs text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-lime/10 file:text-brand-lime hover:file:bg-brand-lime/20"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-500/30 text-xs text-blue-300">
+                <p className="font-semibold">{isRtl ? "تذكير بالتحكيم المقنّع:" : "Double-Blind Check:"}</p>
+                <ul className="list-disc list-inside mt-1 space-y-0.5 text-slate-300 text-[11px]">
+                  <li>{isRtl ? "لا تضع أسماء المؤلفين تحت العنوان" : "Do not list author names or affiliations"}</li>
+                  <li>{isRtl ? "احذف أي شكر وتقدير لمشاريع معلنة" : "Omit acknowledgments of funding/grants"}</li>
+                  <li>{isRtl ? "تأكد من عدم وجود اسمك في خصائص الـ PDF" : "Ensure file properties do not contain metadata"}</li>
+                </ul>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStage2Open(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition-colors"
+                >
+                  {isRtl ? "إلغاء" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={uploadingStage2 || !blindedFile}
+                  className="px-6 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition-all shadow-lg shadow-lime-400/20 disabled:opacity-50"
+                >
+                  {uploadingStage2 ? (isRtl ? "جاري الرفع..." : "Uploading...") : (isRtl ? "تأكيد الرفع" : "Upload Manuscript")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Stage 3 Modal: Camera-Ready Submission */}
+      {cameraReadyOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-lg w-full p-6 sm:p-8 space-y-6">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-400/10 text-emerald-400 border border-emerald-400/30 uppercase">
+                  Stage 3: Camera-Ready
+                </span>
+                <span className="text-xs text-slate-400">{paper.paperCode}</span>
+              </div>
+              <h3 className="text-xl font-bold text-white">
+                {isRtl ? "تقديم النسخة النهائية ونموذج حقوق النشر" : "Submit Camera-Ready & Copyright"}
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                {isRtl
+                  ? "تهانينا! يرجى رفع النسخة النهائية غير المقنّعة (متضمنة أسماء المؤلفين) ونموذج حقوق النشر الموقع."
+                  : "Congratulations on acceptance! Upload the unblinded camera-ready PDF and the signed copyright form."}
+              </p>
+            </div>
+
+            <form onSubmit={handleUploadCameraReady} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  {isRtl ? "النسخة النهائية الكاملة غير المقنّعة (PDF)" : "Final Unblinded Manuscript (PDF)"} <span className="text-emerald-400">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => setCameraReadyFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-400 file:text-slate-950 hover:file:bg-emerald-300 cursor-pointer bg-[#0b0f19] p-2 rounded-xl border border-slate-700"
+                  required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                  {isRtl ? "تقرير الرد على ملاحظات المحكمين *" : "Response to Reviewer Critiques *"}
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  {isRtl ? "نموذج حقوق النشر الموقّع (PDF)" : "Signed Copyright Form (PDF)"} <span className="text-emerald-400">*</span>
                 </label>
-                <textarea
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => setCopyrightFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-400 file:text-slate-950 hover:file:bg-emerald-300 cursor-pointer bg-[#0b0f19] p-2 rounded-xl border border-slate-700"
                   required
-                  rows={4}
-                  value={revisionNotes}
-                  onChange={(e) => setRevisionNotes(e.target.value)}
-                  placeholder="Summarize the modifications made in response to reviewer comments..."
-                  className="w-full px-3.5 py-2 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
                 />
               </div>
 
-              <div className="pt-4 flex justify-end gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  {isRtl ? "رد المؤلف على ملاحظات المحكمين (اختياري)" : "Author Rebuttal / Response to Reviewers"}
+                </label>
+                <textarea
+                  rows={3}
+                  value={rebuttalNotes}
+                  onChange={(e) => setRebuttalNotes(e.target.value)}
+                  placeholder={isRtl ? "لخص التعديلات التي قمت بإجرائها بناءً على ملاحظات التحكيم..." : "Summarize changes made addressing reviewer suggestions..."}
+                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white text-xs focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setRevisionOpen(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold border border-border text-muted-foreground hover:text-foreground"
+                  onClick={() => setCameraReadyOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition-colors"
                 >
-                  {t("ui.cancel")}
+                  {isRtl ? "إلغاء" : "Cancel"}
                 </button>
                 <button
                   type="submit"
-                  disabled={submittingRevision}
-                  className="px-5 py-2 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-opacity disabled:opacity-50"
+                  disabled={uploadingStage3 || !cameraReadyFile || !copyrightFile}
+                  className="px-6 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition-all shadow-lg shadow-emerald-400/20 disabled:opacity-50"
                 >
-                  {submittingRevision ? t("ui.loading") : (isRtl ? "تأكيد رفع النسخة المعدلة" : "Confirm Revision Upload")}
+                  {uploadingStage3 ? (isRtl ? "جاري الحفظ..." : "Submitting...") : (isRtl ? "تأكيد التقديم النهائي" : "Submit Camera-Ready")}
                 </button>
               </div>
             </form>

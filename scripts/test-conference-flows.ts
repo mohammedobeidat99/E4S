@@ -146,8 +146,8 @@ async function runTests() {
   });
 
   assert(!!newPaper.id, "New paper submitted successfully: " + newPaper.id);
-  assert(newPaper.paperCode.startsWith("XM-"), "Paper code follows standard format: " + newPaper.paperCode);
-  assert(newPaper.status === "submitted", "Initial paper status is 'submitted'");
+  assert(newPaper.paperCode.startsWith("XM-") || newPaper.paperCode.startsWith("E4S-"), "Paper code follows standard format: " + newPaper.paperCode);
+  assert(newPaper.status === "submitted" || newPaper.status === "abstract_submitted", "Initial paper status is 'submitted' or 'abstract_submitted'");
 
   // -------------------------------------------------------------------
   // TEST SUITE 4: Review Scoring & Evaluation Synthesis
@@ -259,6 +259,192 @@ async function runTests() {
   assert(Array.isArray(testStudentAuthor.roles) && testStudentAuthor.roles.includes("author"), "Multi-role array contains author role");
   assert(testStudentAuthor.studentDetails?.universityName === "North Carolina A&T State University", "Student details persisted properly");
   assert(testStudentAuthor.verificationStatus === "pending_verification", "Student ID document requires pending_verification");
+
+  // -------------------------------------------------------------------
+  // TEST SUITE 8: Two-Stage Submission & Double-Blind Review Engine (M4)
+  // -------------------------------------------------------------------
+  console.log("\x1b[34m[Suite 8] Two-Stage Submission & Double-Blind Review Engine (M4)\x1b[0m");
+
+  // 1. Abstract Submission Validation (<= 300 words allowed, > 300 words rejected)
+  const validAbstractText = "This research paper proposes a novel decentralized energy management framework for smart grids powered by renewable energy sources. The methodology integrates real-time load forecasting with solar and wind intermittency modeling. Experimental validation demonstrates a 23 percent improvement in grid efficiency and substantial carbon emission reductions across microgrid clusters.";
+  const longAbstractText = Array(350).fill("sustainability").join(" ");
+
+  let wordCountErrorCaught = false;
+  try {
+    await paperService.submitAbstract(
+      "author-test-01",
+      { name: "Dr. Sarah Mitchell", email: "sarah.mitchell@ncat.edu", affiliation: "North Carolina A&T State University" },
+      {
+        title: "Decentralized Energy Management in Smart Grids",
+        abstract: longAbstractText,
+        keywords: ["Energy", "Smart Grid", "Renewable", "Efficiency"],
+        trackId: "energy",
+        topic: "Smart Grids & Power Systems",
+        coAuthors: [],
+        declarations: {
+          originalWork: true,
+          ethicsCompliance: true,
+          noConflictsOfInterest: true,
+          agreedToPublicationTerms: true,
+        },
+      }
+    );
+  } catch (err: any) {
+    if (err.message.includes("exceeds limit of 300 words")) {
+      wordCountErrorCaught = true;
+    }
+  }
+  assert(wordCountErrorCaught === true, "Abstract exceeding 300 words is strictly rejected");
+
+  // Valid submission
+  const newAbstract = await paperService.submitAbstract(
+    "author-test-01",
+    { name: "Dr. Sarah Mitchell", email: "sarah.mitchell@ncat.edu", affiliation: "North Carolina A&T State University" },
+    {
+      title: "Decentralized Energy Management in Smart Grids",
+      abstract: validAbstractText,
+      keywords: ["Energy", "Smart Grid", "Renewable", "Efficiency"],
+      trackId: "energy",
+      topic: "Smart Grids & Power Systems",
+      coAuthors: [
+        {
+          name: "Dr. Mark Thorne",
+          email: "m.thorne@mit.edu",
+          affiliation: "MIT Energy Initiative",
+          country: "USA",
+          isCorresponding: false,
+        },
+      ],
+      declarations: {
+        originalWork: true,
+        ethicsCompliance: true,
+        noConflictsOfInterest: true,
+        agreedToPublicationTerms: true,
+      },
+    }
+  );
+
+  assert(newAbstract.status === "abstract_submitted", "Initial submission status is abstract_submitted");
+  assert(newAbstract.stage === "stage_1_abstract", "Initial stage is stage_1_abstract");
+  assert(newAbstract.paperCode.startsWith("E4S-ENER-"), "Paper code follows official E4S pattern (E4S-ENER-XXX)");
+
+  // 2. Stage 2 Full Paper Lock Gate: Must be blocked before abstract acceptance
+  let fullPaperLockedGateBlocked = false;
+  try {
+    await paperService.submitFullPaper(newAbstract.id, "author-test-01", {
+      name: "SmartGrid_FullManuscript.pdf",
+      size: 4200000,
+    });
+  } catch (err: any) {
+    if (err.message.includes("Stage 2 Full Paper submission is locked")) {
+      fullPaperLockedGateBlocked = true;
+    }
+  }
+  assert(fullPaperLockedGateBlocked === true, "Stage 2 Full Paper upload is strictly locked before abstract acceptance");
+
+  // 3. Double-Blind Reviewer Masking
+  const blindedView = await paperService.getBlindedPaperForReviewer(newAbstract.id);
+  assert(blindedView !== null, "Blinded paper view generated");
+  assert((blindedView as any).primaryAuthorName === undefined, "Reviewer view does NOT contain primary author name");
+  assert((blindedView as any).primaryAuthorEmail === undefined, "Reviewer view does NOT contain primary author email");
+  assert((blindedView as any).primaryAuthorAffiliation === undefined, "Reviewer view does NOT contain author affiliation");
+  assert((blindedView as any).coAuthors === undefined, "Reviewer view does NOT contain co-authors list");
+  assert(blindedView?.title === newAbstract.title, "Blinded view retains manuscript title");
+  assert((blindedView?.wordCount ?? 0) > 0, "Blinded view calculates word count correctly");
+
+  // 4. Conflict of Interest (COI) Detection
+  const reviewerSameInstitution = {
+    id: "rev-ncat-01",
+    name: "Dr. Alan NCAT",
+    email: "alan@ncat.edu",
+    affiliation: "North Carolina A&T State University",
+  };
+  const reviewerIndependent = {
+    id: "rev-stanford-01",
+    name: "Prof. Emily Stanford",
+    email: "emily@stanford.edu",
+    affiliation: "Stanford University",
+  };
+
+  const coiAssignmentResult = await paperService.assignReviewersWithCoiCheck(
+    newAbstract.id,
+    [reviewerSameInstitution, reviewerIndependent]
+  );
+
+  assert(coiAssignmentResult.conflicts.length === 1, "Conflict of interest identified for reviewer sharing institution");
+  assert(coiAssignmentResult.conflicts[0].reviewerId === "rev-ncat-01", "NCAT reviewer correctly flagged with COI");
+  assert(coiAssignmentResult.paper.assignedReviewerIds.includes("rev-stanford-01"), "Independent reviewer successfully assigned");
+  assert(!coiAssignmentResult.paper.assignedReviewerIds.includes("rev-ncat-01"), "Conflicted reviewer excluded from assignment");
+
+  // 5. 5-Criteria Rubric Scoring & Weighted Calculation
+  const rubricScores = {
+    originality: 5,        // 5 * 0.20 = 1.00
+    technicalQuality: 4,   // 4 * 0.25 = 1.00
+    relevance: 5,          // 5 * 0.20 = 1.00
+    clarity: 4,            // 4 * 0.15 = 0.60
+    significance: 5,       // 5 * 0.20 = 1.00
+  };
+  // Total weighted = 4.60 out of 5 -> ((4.60 - 1) / 4) * 100 = (3.60 / 4) * 100 = 90%
+  const reviewSubmission = await reviewService.createReviewAssignment(newAbstract.id, "rev-stanford-01");
+  const completedReview = await reviewService.submitDoubleBlindReview(reviewSubmission.id, {
+    scores: rubricScores,
+    recommendation: "accept",
+    constructiveCommentsToAuthor: "Excellent methodology and clear relevance to sustainable microgrids.",
+    confidentialCommentsToChair: "Strong candidate for best paper award in Energy track.",
+  });
+
+  assert(completedReview.isCompleted === true, "Review status marked as completed");
+  assert(completedReview.weightedScore === 90, "Weighted score calculated accurately (90% out of 100)");
+
+  // 6. Editorial Decision: Accept Abstract (Unlocks Stage 2)
+  const decisionResult = await paperService.issueEditorialDecision(
+    newAbstract.id,
+    "abstract_accepted",
+    "Abstract accepted. Please submit full manuscript for double-blind review.",
+    undefined,
+    "usr-admin",
+    "Dr. Zaid Al-Qadi"
+  );
+
+  assert(decisionResult.paper.status === "abstract_accepted", "Paper status updated to abstract_accepted");
+  assert(decisionResult.paper.stage === "stage_2_full_paper", "Stage automatically advanced to stage_2_full_paper");
+  assert(decisionResult.emailSent === true, "Notification email successfully dispatched to author");
+
+  // 7. Stage 2 Full Paper Submission Unlocked
+  const fullPaperSubmitted = await paperService.submitFullPaper(newAbstract.id, "author-test-01", {
+    name: "E4S_Energy_Blinded_Manuscript.pdf",
+    size: 5120000,
+  });
+
+  assert(fullPaperSubmitted.status === "full_paper_submitted", "Full paper status is full_paper_submitted");
+  assert(fullPaperSubmitted.blindedPdfFileName === "E4S_Energy_Blinded_Manuscript.pdf", "Blinded PDF filename registered");
+  assert(fullPaperSubmitted.versions.length > 0, "Manuscript version added to version history");
+
+  // 8. Editorial Decision: Accept Paper (Unlocks Stage 3 Camera-Ready)
+  const fullPaperAccepted = await paperService.issueEditorialDecision(
+    newAbstract.id,
+    "accepted",
+    "Full manuscript accepted after double-blind peer review.",
+    undefined,
+    "usr-admin",
+    "Dr. Zaid Al-Qadi"
+  );
+
+  assert(fullPaperAccepted.paper.status === "accepted", "Paper status is accepted");
+  assert(fullPaperAccepted.paper.stage === "stage_3_camera_ready", "Stage advanced to stage_3_camera_ready");
+
+  // 9. Stage 3 Camera-Ready Submission
+  const cameraReadySubmitted = await paperService.submitCameraReady(
+    newAbstract.id,
+    "author-test-01",
+    { name: "Final_Unblinded_E4S_Energy.pdf", size: 5200000 },
+    { name: "Signed_E4S_Copyright_Form.pdf", size: 450000 },
+    "All minor reviewer suggestions incorporated in Section 4."
+  );
+
+  assert(cameraReadySubmitted.status === "camera_ready_submitted", "Camera ready status is camera_ready_submitted");
+  assert(cameraReadySubmitted.copyrightFormUrl !== undefined, "Signed copyright form URL attached");
+
 
   // -------------------------------------------------------------------
   // SUMMARY

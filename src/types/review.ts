@@ -1,21 +1,26 @@
 export type ReviewRecommendation =
-  | "strong_accept"
   | "accept"
+  | "minor_revision"
+  | "major_revision"
+  | "reject"
+  // Legacy compatibility recommendations
+  | "strong_accept"
   | "weak_accept"
   | "accept_with_minor_revision"
   | "borderline"
   | "revision_required"
   | "weak_reject"
-  | "reject"
   | "strong_reject"
   | string;
 
 export interface ReviewCriteriaScores {
-  originality: number; // 1-5
-  methodology: number; // 1-5
-  relevance: number;   // 1-5
-  clarity: number;     // 1-5
-  overallScore: number;// 1-5
+  originality: number;     // 1-5 (Weight 20%)
+  methodology?: number;    // legacy
+  technicalQuality?: number;// 1-5 (Weight 25%)
+  relevance: number;       // 1-5 (Weight 20%)
+  clarity: number;         // 1-5 (Weight 15%)
+  significance?: number;   // 1-5 (Weight 20%)
+  overallScore: number;    // 1-5 or weighted 0-100
 }
 
 export interface Review {
@@ -26,7 +31,9 @@ export interface Review {
   reviewerId: string;
   reviewerName: string;
   reviewerEmail: string;
+  reviewerAffiliation?: string;
   scores: ReviewCriteriaScores;
+  weightedScore?: number; // 0 - 100
   recommendation: ReviewRecommendation;
   commentsToAuthor: string;
   confidentialCommentsToChair?: string;
