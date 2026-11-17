@@ -9,6 +9,8 @@ import { paperService } from "../src/services/paperService";
 import { reviewService } from "../src/services/reviewService";
 import { auditService } from "../src/services/auditService";
 import { authService } from "../src/services/authService";
+import { programService } from "../src/services/programService";
+import { challengesService } from "../src/services/challengesService";
 import { hasPermission, canAccessAdmin, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { PaperStatus } from "../src/types/paper";
 import { VerificationStatus } from "../src/types/user";
@@ -444,6 +446,65 @@ async function runTests() {
 
   assert(cameraReadySubmitted.status === "camera_ready_submitted", "Camera ready status is camera_ready_submitted");
   assert(cameraReadySubmitted.copyrightFormUrl !== undefined, "Signed copyright form URL attached");
+
+  // -------------------------------------------------------------------
+  // TEST SUITE 9: Program Scheduling, iCalendar & Innovation Challenges (M5)
+  // -------------------------------------------------------------------
+  console.log("\x1b[34m[Suite 9] Program Scheduling, iCalendar (.ics) & Innovation Challenges (M5)\x1b[0m");
+
+  // 1. Program Sessions for June 15 & 16, 2027
+  const day1Sessions = await programService.listSessions({ day: 1 });
+  const day2Sessions = await programService.listSessions({ day: 2 });
+  assert(day1Sessions.length >= 3, `Day 1 (June 15, 2027) has scheduled sessions: ${day1Sessions.length}`);
+  assert(day2Sessions.length >= 3, `Day 2 (June 16, 2027) has scheduled sessions: ${day2Sessions.length}`);
+  assert(day1Sessions.every((s) => s.date === "2027-06-15"), "Day 1 sessions match official date 2027-06-15");
+  assert(day2Sessions.every((s) => s.date === "2027-06-16"), "Day 2 sessions match official date 2027-06-16");
+
+  // 2. Paper Slotting: Assign accepted camera-ready paper to technical session
+  const targetSession = day1Sessions.find((s) => s.type === "technical_session" && s.trackId === "energy");
+  assert(targetSession !== undefined, "Found Energy technical session on Day 1");
+  if (targetSession) {
+    const updatedSession = await programService.assignPaperToSession(targetSession.id, cameraReadySubmitted.id);
+    assert(updatedSession.assignedPaperIds.includes(cameraReadySubmitted.id), "Accepted camera-ready paper successfully assigned to session slot");
+  }
+
+  // 3. RFC 5545 iCalendar (.ics) Generation
+  const sampleSession = day1Sessions[0];
+  const icsString = await programService.generateIcsForSession(sampleSession.id);
+  assert(icsString.includes("BEGIN:VCALENDAR"), "iCalendar contains RFC 5545 BEGIN:VCALENDAR header");
+  assert(icsString.includes("BEGIN:VEVENT"), "iCalendar contains BEGIN:VEVENT block");
+  assert(icsString.includes("DTSTART:20270615T090000Z"), "iCalendar DTSTART formatted correctly for June 15 09:00");
+  assert(icsString.includes("North Carolina A&T State University"), "iCalendar LOCATION includes North Carolina A&T host campus");
+
+  // 4. Startup Innovation Challenge Rubric Scoring
+  const startups = await challengesService.listStartupEntries();
+  assert(startups.length >= 3, `Preloaded startup challenge entries found: ${startups.length}`);
+
+  const testStartup = startups[0];
+  // Rubric: marketFit: 5 (25%), tech: 5 (25%), sustainability: 5 (30%), team: 5 (20%) -> 100%
+  const scoredStartup = await challengesService.scoreStartupEntry(
+    testStartup.id,
+    { marketFit: 5, technologyInnovation: 5, sustainabilityImpact: 5, executionTeam: 5 },
+    "Top rated finalist for climate tech oral pitch.",
+    "shortlisted_finalist"
+  );
+  assert(scoredStartup.weightedScore === 100, "Perfect startup rubric yields 100% weighted score");
+  assert(scoredStartup.status === "shortlisted_finalist", "Startup successfully marked as shortlisted_finalist");
+
+  // 5. Student Innovation Challenge Rubric Scoring
+  const students = await challengesService.listStudentEntries();
+  assert(students.length >= 3, `Preloaded student challenge competitors found: ${students.length}`);
+
+  const testStudent = students[0];
+  // Rubric: academicRigor: 5 (25%), creativity: 5 (25%), sustainability: 5 (30%), presentation: 5 (20%) -> 100%
+  const scoredStudent = await challengesService.scoreStudentEntry(
+    testStudent.id,
+    { academicRigor: 5, creativity: 5, sustainabilitySolution: 5, presentationQuality: 5 },
+    "Outstanding experimental rigor and oral defense.",
+    "winner"
+  );
+  assert(scoredStudent.weightedScore === 100, "Perfect student rubric yields 100% weighted score");
+  assert(scoredStudent.status === "winner", "Student recognized as official challenge winner");
 
 
   // -------------------------------------------------------------------

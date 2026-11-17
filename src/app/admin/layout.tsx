@@ -20,6 +20,7 @@ import {
   Bell,
   Menu,
   X,
+  Award,
 } from "lucide-react";
 
 const ADMIN_ROLES = new Set(["admin", "administrator", "super_admin"]);
@@ -57,6 +58,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/papers", labelEn: "Papers & Review Hub", labelAr: "إدارة الأوراق والتحكيم", icon: FileText, count: "12" },
     { href: "/admin/reviewers", labelEn: "Reviewers Pool", labelAr: "هيئة المحكمين والتعيينات", icon: Users },
     { href: "/admin/program", labelEn: "Program & Sessions", labelAr: "البرنامج والجدول الزمني", icon: Calendar },
+    { href: "/admin/challenges", labelEn: "Innovation Challenges", labelAr: "مسابقات الابتكار والتحديات", icon: Award },
     { href: "/admin/communications", labelEn: "Communication & Emails", labelAr: "المراسلات والتعميمات", icon: Mail },
     { href: "/admin/audit", labelEn: "Security Audit Log", labelAr: "سجل التدقيق الأمني", icon: Shield },
     { href: "/admin/settings", labelEn: "Conference Settings", labelAr: "إعدادات المؤتمر والسياسات", icon: Settings },

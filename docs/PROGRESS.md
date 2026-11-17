@@ -14,9 +14,10 @@
 | **M0** | **Audit of current repo/site + E4S re-brand plan + Architecture + Backlog** | **Nov 17, 2026** | **COMPLETED & APPROVED** | **Signed off by Client** |
 | **M1** | **E4S Brand UI overhaul + Firebase Auth, custom claims, Security Rules, secured `/admin`, Emulator Suite** | **Nov 17, 2026** | **COMPLETED & APPROVED** | **Signed off by Client** |
 | **M2** | **Dynamic CMS: Home blocks engine, 4 Tracks, 3 Timelines, 3 Special Programs, bilingual EN/AR, seed script** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
-| **M3** | **7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications** | **Nov 17, 2026** | **COMPLETED & TESTED** | **Live on Production (Build verified)** |
-| **M4** | **Two-stage submission: Abstract submission + Reviewer matching + Double-blind scoring + Decisions** | **Nov 17, 2026** | **COMPLETED & TESTED** | **71/71 Tests Passed, Build Verified** |
-| **M5** | Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges | Dec 16 – Dec 30, 2026 | Next Milestone | Opens post-Abstract cycle |
+| **M3** | **7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
+| **M4** | **Two-stage submission: Abstract submission + Reviewer matching + Double-blind scoring + Decisions** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
+| **M5** | **Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges** | **Nov 17, 2026** | **COMPLETED & TESTED** | **87/87 Tests Passed, 32 Routes Compiled** |
+| **M6** | Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR | Jan 05 – Jan 20, 2027 | Next Milestone | Depends on Sponsor timeline |
 | **M6** | Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR | Jan 05 – Jan 20, 2027 | Planned | Depends on Sponsor timeline |
 | **M7** | Security audit, App Check, automated backups, Playwright E2E suite, UAT & Production Launch | Jan 21 – Feb 05, 2027 | Planned | Final DoD gate |
 

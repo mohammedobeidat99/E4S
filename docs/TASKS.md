@@ -1,6 +1,20 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M4 (Two-Stage Submission & Double-Blind Review Engine)  
+**Current Milestone:** Milestone M5 (Program Builder, iCalendar & Innovation Challenges)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
+
+---
+
+## Milestone M5: Program Builder, iCalendar & Innovation Challenges
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M5-T01** | Publish Program & Innovation Challenge Contracts | `architect` | None | `DONE` | `src/contracts/program.ts` defining halls, sessions, RFC 5545 .ics generation, and challenge rubrics |
+| **M5-T02** | Conference Program & Session Slotting Service | `backend` | M5-T01 | `DONE` | `src/services/programService.ts` with session CRUD, paper-to-session assignment, and .ics export |
+| **M5-T03** | Startup & Student Innovation Challenges Service | `backend` | M5-T01 | `DONE` | `src/services/challengesService.ts` with multi-tier rubric scoring and weighted calculations (0-100) |
+| **M5-T04** | Public 2-Day Interactive Schedule & iCal UI | `frontend` | M5-T02 | `DONE` | `src/app/schedule/page.tsx` for June 15-16, 2027 with track filters, paper slots, and 1-click .ics download |
+| **M5-T05** | Admin Program Schedule & Hall Allocator | `admin_cms` | M5-T02 | `DONE` | `src/app/admin/program/page.tsx` with Day 1 & Day 2 slotting, hall capacities, and paper assignment drawer |
+| **M5-T06** | Admin Innovation Challenges & Competitions Desk | `admin_cms` | M5-T03 | `DONE` | `src/app/admin/challenges/page.tsx` with startup deck evaluations, student poster scoring, and finalist shortlisting |
+| **M5-T07** | Automated Program & Innovation Challenge Tests | `qa` | All M5 tasks | `DONE` | `scripts/test-conference-flows.ts` Suite 9 passing with 16 assertions: 87/87 tests passing total |
 
 ---
 

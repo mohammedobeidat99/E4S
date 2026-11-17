@@ -6,7 +6,7 @@ export interface AuditLogEntry {
   actorRole: string;
   targetId?: string;
   targetName?: string;
-  targetType?: "user" | "paper" | "review" | "setting";
+  targetType?: "user" | "paper" | "review" | "setting" | "session" | "challenge_entry";
   ipAddress?: string;
   timestamp: string;
   details?: Record<string, any>;

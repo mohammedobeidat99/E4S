@@ -1,188 +1,391 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
-import { SCHEDULE_SLOTS, CONFERENCE_TRACKS } from "@/config/site";
-import { Calendar, Clock, MapPin, Filter, Mic, Award, Download, Check } from "lucide-react";
+import { programService } from "@/services/programService";
+import { ProgramSessionContract, ConferenceHall } from "@/contracts/program";
+import { CONFERENCE_TRACKS } from "@/config/site";
+import { 
+  Calendar, 
+  Clock, 
+  MapPin, 
+  Filter, 
+  Mic, 
+  Award, 
+  Download, 
+  Check, 
+  Search, 
+  FileText,
+  User,
+  Sparkles,
+  Layers
+} from "lucide-react";
 
 export default function SchedulePage() {
-  const { isRtl } = useI18n();
-  const [activeDay, setActiveDay] = useState<number>(1);
+  const { isRtl, t } = useI18n();
+  const [activeDay, setActiveDay] = useState<1 | 2>(1);
   const [selectedTrack, setSelectedTrack] = useState<string>("all");
-  const [downloaded, setDownloaded] = useState(false);
+  const [selectedType, setSelectedType] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sessions, setSessions] = useState<ProgramSessionContract[]>([]);
+  const [halls, setHalls] = useState<ConferenceHall[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [downloadedSessionId, setDownloadedSessionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadSchedule() {
+      try {
+        const [sessList, hallList] = await Promise.all([
+          programService.listSessions(),
+          programService.getHalls(),
+        ]);
+        setSessions(sessList);
+        setHalls(hallList);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadSchedule();
+  }, []);
 
   const days = [
-    { day: 1, date: "Dec 15, 2027", labelEn: "Day 1: Opening & Keynotes", labelAr: "اليوم الأول: الافتتاح والجلسات الرئيسية" },
-    { day: 2, date: "Dec 16, 2027", labelEn: "Day 2: Technical Sessions", labelAr: "اليوم الثاني: الجلسات التقنية المتخصصة" },
-    { day: 3, date: "Dec 17, 2027", labelEn: "Day 3: Posters & Awards", labelAr: "اليوم الثالث: الملصقات والتكريم الختامي" },
+    { 
+      day: 1 as const, 
+      date: "June 15, 2027", 
+      labelEn: "Day 1: Tuesday, June 15, 2027", 
+      labelAr: "اليوم الأول: الثلاثاء، 15 يونيو 2027",
+      subEn: "Opening Plenary, Energy & Engineering Tracks, Startup Pitches",
+      subAr: "حفل الافتتاح، مسارات الطاقة والهندسة، عروض الشركات الناشئة"
+    },
+    { 
+      day: 2 as const, 
+      date: "June 16, 2027", 
+      labelEn: "Day 2: Wednesday, June 16, 2027", 
+      labelAr: "اليوم الثاني: الأربعاء، 16 يونيو 2027",
+      subEn: "Environment & Sustainability Tracks, Student Posters, Awards",
+      subAr: "مسارات البيئة والاستدامة، ملصقات الطلاب، حفل التكريم"
+    },
   ];
 
-  const filteredSlots = SCHEDULE_SLOTS.filter((slot) => {
-    if (slot.day !== activeDay) return false;
-    if (selectedTrack !== "all" && slot.trackId && slot.trackId !== selectedTrack) return false;
+  const filteredSessions = sessions.filter((session) => {
+    if (session.day !== activeDay) return false;
+    if (selectedTrack !== "all" && session.trackId !== selectedTrack && session.trackId !== "multidisciplinary") {
+      return false;
+    }
+    if (selectedType !== "all" && session.type !== selectedType) {
+      return false;
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchTitle = (session.titleEn + " " + session.titleAr).toLowerCase().includes(q);
+      const matchDesc = (session.descriptionEn || "").toLowerCase().includes(q);
+      const matchChair = (session.chairName || "").toLowerCase().includes(q);
+      const matchSpeaker = (session.speakers || []).some((s) => s.name.toLowerCase().includes(q));
+      if (!matchTitle && !matchDesc && !matchChair && !matchSpeaker) return false;
+    }
     return true;
   });
 
-  const handleDownload = () => {
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 3000);
+  const handleDownloadIcs = async (session: ProgramSessionContract) => {
+    const icsContent = await programService.generateIcsForSession(session.id);
+    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `E4S_2027_${session.id}.ics`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setDownloadedSessionId(session.id);
+    setTimeout(() => setDownloadedSessionId(null), 2500);
+  };
+
+  const handleDownloadFullCalendar = () => {
+    const allIcsEvents = sessions.map((s) => {
+      const formatDateToIcs = (dateStr: string, timeStr: string) => {
+        const cleanDate = dateStr.replace(/-/g, "");
+        const cleanTime = timeStr.replace(/:/g, "") + "00";
+        return `${cleanDate}T${cleanTime}Z`;
+      };
+      const now = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      return [
+        "BEGIN:VEVENT",
+        `UID:e4s-2027-${s.id}@e4s-conference.org`,
+        `DTSTAMP:${now}`,
+        `DTSTART:${formatDateToIcs(s.date, s.startTime)}`,
+        `DTEND:${formatDateToIcs(s.date, s.endTime)}`,
+        `SUMMARY:${s.titleEn}`,
+        `DESCRIPTION:${(s.descriptionEn || "").replace(/\n/g, "\\n")}`,
+        `LOCATION:${s.hallNameEn || s.hallId}, North Carolina A&T State University, Greensboro, NC`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT",
+      ].join("\r\n");
+    });
+
+    const fullCalendar = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//E4S Conference 2027 Full Program//EN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      ...allIcsEvents,
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([fullCalendar], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `E4S_2027_Full_Program.ics`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-12 sm:py-16 bg-[#0b0f19] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-8 border-b border-border gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-8 border-b border-slate-800 gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/20 text-brand-lime text-xs font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-400/10 border border-lime-400/20 text-lime-400 text-xs font-semibold mb-3">
               <Calendar className="w-3.5 h-3.5" />
-              <span>{isRtl ? "برنامج المؤتمر الرسمي" : "OFFICIAL CONFERENCE SCHEDULE"}</span>
+              <span>{isRtl ? "البرنامج العلمي الرسمي" : "OFFICIAL CONFERENCE SCHEDULE"}</span>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black font-display text-foreground tracking-tight">
-              {isRtl ? "جدول أعمال وجلسات المؤتمر" : "Conference Program & Sessions"}
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+              {isRtl ? "جدول أعمال وجلسات مؤتمر E4S 2027" : "Conference Program & Sessions"}
             </h1>
-            <p className="mt-3 text-sm text-muted-foreground max-w-xl">
+            <p className="mt-3 text-sm text-slate-400 max-w-2xl leading-relaxed">
               {isRtl
-                ? "ثلاثة أيام من الكلمات الرئيسية، والجلسات العلمية المحكمة، وورش العمل التفاعلية في مركز الحسين الثقافي."
-                : "Three full days of visionary keynotes, peer-reviewed technical tracks, and panels at King Hussein Cultural Center."}
+                ? "يومان من الكلمات الرئيسية، والجلسات العلمية المحكّمة، ومسابقات الابتكار للشركات الناشئة والطلاب في جامعة ولاية كارولاينا الشمالية الزراعية والتقنية (North Carolina A&T State University)."
+                : "Two full days of visionary keynotes, peer-reviewed technical tracks, and innovation challenges at North Carolina A&T State University, Greensboro, NC, USA."}
             </p>
           </div>
 
           <button
-            onClick={handleDownload}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-ink-surface hover:border-brand-lime text-xs font-semibold text-foreground transition-all"
+            onClick={handleDownloadFullCalendar}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-700 bg-[#141c2e] hover:border-lime-400 text-xs font-bold text-white transition-all shadow-lg hover:shadow-lime-400/10 shrink-0"
           >
-            {downloaded ? <Check className="w-4 h-4 text-emerald-400" /> : <Download className="w-4 h-4 text-brand-lime" />}
-            <span>{downloaded ? (isRtl ? "تم تحميل البرنامج" : "Program Downloaded") : (isRtl ? "تحميل البرنامج كاملاً (PDF)" : "Download Full Program (PDF)")}</span>
+            <Download className="w-4 h-4 text-lime-400" />
+            <span>{isRtl ? "تحميل التقويم الكامل (.ics)" : "Add Full Schedule to Calendar (.ics)"}</span>
           </button>
         </div>
 
         {/* Day Navigation Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-          {days.map((d) => (
-            <button
-              key={d.day}
-              onClick={() => setActiveDay(d.day)}
-              className={`p-4 rounded-xl border text-start transition-all ${
-                activeDay === d.day
-                  ? "border-brand-lime bg-brand-lime/10 shadow-glow-sm"
-                  : "border-border bg-ink-surface hover:border-border"
-              }`}
-            >
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="font-mono font-bold text-muted-foreground uppercase">
-                  {d.date}
-                </span>
-                {activeDay === d.day && (
-                  <span className="w-2 h-2 rounded-full bg-brand-lime animate-pulse" />
-                )}
-              </div>
-              <h3 className="text-sm font-bold text-foreground">
-                {isRtl ? d.labelAr : d.labelEn}
-              </h3>
-            </button>
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          {days.map((d) => {
+            const isActive = activeDay === d.day;
+            return (
+              <button
+                key={d.day}
+                onClick={() => setActiveDay(d.day)}
+                className={`text-left p-5 rounded-2xl border transition-all ${
+                  isActive
+                    ? "bg-[#141c2e] border-lime-400/80 shadow-xl shadow-lime-400/5 ring-1 ring-lime-400/40"
+                    : "bg-[#141c2e]/50 border-slate-800 hover:border-slate-700 opacity-80 hover:opacity-100"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className={`text-xs font-mono font-bold uppercase tracking-wider ${isActive ? "text-lime-400" : "text-slate-500"}`}>
+                    {d.date}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    isActive ? "bg-lime-400/20 text-lime-300" : "bg-slate-800 text-slate-500"
+                  }`}>
+                    Day {d.day}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white">
+                  {isRtl ? d.labelAr : d.labelEn}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isRtl ? d.subAr : d.subEn}
+                </p>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Track Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2 mb-8 p-2 rounded-xl bg-ink-surface border border-border">
-          <div className="flex items-center gap-1.5 px-3 text-xs text-muted-foreground font-semibold">
-            <Filter className="w-3.5 h-3.5 text-brand-lime" />
-            <span>{isRtl ? "تصفية حسب المسار:" : "Filter by Track:"}</span>
+        {/* Filter & Search Bar */}
+        <div className="p-4 rounded-2xl border border-slate-800 bg-[#141c2e] mb-8 flex flex-col lg:flex-row gap-4 items-center justify-between">
+          <div className="relative w-full lg:w-80">
+            <Search className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isRtl ? "بحث بالجلسة، المتحدث، أو العنوان..." : "Search session, speaker, or title..."}
+              className="w-full ps-9 pe-4 py-2.5 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none placeholder-slate-500"
+            />
           </div>
 
-          <button
-            onClick={() => setSelectedTrack("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              selectedTrack === "all"
-                ? "bg-white/10 text-brand-lime border border-brand-lime/30"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {isRtl ? "جميع المسارات" : "All Tracks"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            {/* Track Filter */}
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-slate-400">{isRtl ? "المسار:" : "Track:"}</span>
+              <select
+                value={selectedTrack}
+                onChange={(e) => setSelectedTrack(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none"
+              >
+                <option value="all">All Tracks</option>
+                <option value="energy">Energy Track</option>
+                <option value="engineering">Engineering Track</option>
+                <option value="environment">Environment Track</option>
+                <option value="sustainability">Sustainability Track</option>
+                <option value="multidisciplinary">Multidisciplinary & Plenary</option>
+              </select>
+            </div>
 
-          {CONFERENCE_TRACKS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setSelectedTrack(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                selectedTrack === t.id
-                  ? "bg-brand-lime text-ink-void font-bold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-              }`}
-            >
-              {t.code}
-            </button>
-          ))}
+            {/* Type Filter */}
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-slate-400">{isRtl ? "النوع:" : "Type:"}</span>
+              <select
+                value={selectedType}
+                onChange={(e) => setSelectedType(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none"
+              >
+                <option value="all">All Session Types</option>
+                <option value="ceremony">Ceremony & Keynotes</option>
+                <option value="technical_session">Technical Oral Sessions</option>
+                <option value="startup_pitch">Startup Innovation Challenge</option>
+                <option value="student_competition">Student Innovation Challenge</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        {/* Session Slots Timeline */}
-        <div className="space-y-4">
-          {filteredSlots.length === 0 ? (
-            <div className="p-12 text-center rounded-xl border border-border bg-ink-surface text-muted-foreground text-sm">
-              {isRtl ? "لا توجد جلسات تطابق هذا المسار في اليوم المحدد." : "No sessions found matching this track on the selected day."}
-            </div>
-          ) : (
-            filteredSlots.map((slot) => {
-              const typeColorMap = {
-                keynote: "bg-brand-gradient text-ink-void font-bold",
-                technical_session: "bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20",
-                workshop: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
-                panel: "bg-purple-500/10 text-purple-400 border border-purple-500/20",
-                break: "bg-white/5 text-muted-foreground",
-                ceremony: "bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold",
-              };
+        {/* Sessions List */}
+        {isLoading ? (
+          <div className="text-center py-16 text-slate-400 text-sm">
+            {t("ui.loading")}
+          </div>
+        ) : filteredSessions.length === 0 ? (
+          <div className="text-center py-16 bg-[#141c2e] rounded-2xl border border-slate-800 p-8">
+            <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-white mb-1">
+              {isRtl ? "لا توجد جلسات مطابقة لمعايير البحث" : "No sessions match your filter"}
+            </h3>
+            <p className="text-xs text-slate-400">
+              {isRtl ? "جرّب تغيير فلتر المسار أو مسح نص البحث." : "Try adjusting your track filter or clearing your search term."}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredSessions.map((session) => {
+              const isDownloaded = downloadedSessionId === session.id;
 
               return (
                 <div
-                  key={slot.id}
-                  className="rounded-xl border border-border bg-ink-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-brand-lime/30 transition-all"
+                  key={session.id}
+                  className="bg-[#141c2e] border border-slate-800 hover:border-slate-700 rounded-2xl p-6 sm:p-7 transition-all shadow-md group"
                 >
-                  {/* Left: Time & Room */}
-                  <div className="md:w-56 shrink-0 flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2 text-sm font-black font-display text-foreground">
-                      <Clock className="w-4 h-4 text-brand-lime shrink-0" />
-                      <span>{slot.startTime} – {slot.endTime}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MapPin className="w-3.5 h-3.5 text-brand-emerald shrink-0" />
-                      <span>{isRtl ? slot.roomAr : slot.roomEn}</span>
-                    </div>
-                    <div>
-                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] uppercase font-bold mt-1 ${typeColorMap[slot.type]}`}>
-                        {slot.type.replace("_", " ")}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Middle: Title & Speakers */}
-                  <div className="flex-1">
-                    <h4 className="text-base font-bold text-foreground leading-snug">
-                      {isRtl ? slot.titleAr : slot.titleEn}
-                    </h4>
-
-                    {slot.speakers && slot.speakers.length > 0 && (
-                      <div className="mt-2 flex items-center gap-2 text-xs text-brand-emerald">
-                        <Mic className="w-3.5 h-3.5 shrink-0" />
-                        <span className="font-semibold">{slot.speakers.join(", ")}</span>
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+                    {/* Time & Location */}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b0f19] border border-slate-800 text-lime-400 font-mono text-xs font-bold">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{session.startTime} – {session.endTime}</span>
                       </div>
-                    )}
+
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b0f19] border border-slate-800 text-slate-300 text-xs font-medium">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>{isRtl ? session.hallNameAr : session.hallNameEn}</span>
+                      </div>
+
+                      <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                        session.type === "ceremony"
+                          ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                          : session.type === "startup_pitch" || session.type === "student_competition"
+                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                          : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                      }`}>
+                        {session.type.replace(/_/g, " ")}
+                      </span>
+
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Track: {session.trackId.toUpperCase()}
+                      </span>
+                    </div>
+
+                    {/* Add to Calendar Button */}
+                    <button
+                      onClick={() => handleDownloadIcs(session)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-700 hover:border-lime-400 bg-[#0b0f19] text-xs font-semibold text-slate-300 hover:text-lime-400 transition-all self-start lg:self-center"
+                    >
+                      {isDownloaded ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-emerald-400">{isRtl ? "تمت الإضافة" : "Added to .ics"}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3.5 h-3.5 text-lime-400" />
+                          <span>{isRtl ? "إضافة للتقويم (.ics)" : "Add to Calendar"}</span>
+                        </>
+                      )}
+                    </button>
                   </div>
 
-                  {/* Right Track Code Tag */}
-                  {slot.trackId && (
-                    <div className="shrink-0">
-                      <span className="px-3 py-1 rounded text-xs font-mono font-bold bg-white/5 text-brand-lime border border-brand-lime/20">
-                        {slot.trackId.toUpperCase()}
+                  {/* Title & Description */}
+                  <div className="pt-4">
+                    <h2 className="text-lg sm:text-xl font-bold text-white group-hover:text-lime-400 transition-colors">
+                      {isRtl ? session.titleAr : session.titleEn}
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed max-w-4xl">
+                      {isRtl ? session.descriptionAr : session.descriptionEn}
+                    </p>
+                  </div>
+
+                  {/* Session Chair & Keynote Speakers */}
+                  {(session.chairName || (session.speakers && session.speakers.length > 0)) && (
+                    <div className="mt-4 pt-4 border-t border-slate-800/60 flex flex-wrap items-center gap-4 text-xs">
+                      {session.chairName && (
+                        <div className="flex items-center gap-1.5 text-slate-400">
+                          <User className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Session Chair:</span>
+                          <span className="font-semibold text-white">{session.chairName}</span>
+                          {session.chairAffiliation && (
+                            <span className="text-slate-500">({session.chairAffiliation})</span>
+                          )}
+                        </div>
+                      )}
+
+                      {session.speakers?.map((spk) => (
+                        <div key={spk.id} className="flex items-center gap-1.5 text-slate-400">
+                          <Mic className="w-3.5 h-3.5 text-lime-400" />
+                          <span className="font-semibold text-white">{spk.name}</span>
+                          <span className="text-slate-500">({spk.affiliation})</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Assigned Research Papers (if any) */}
+                  {session.assignedPaperIds && session.assignedPaperIds.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-slate-800/40">
+                      <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">
+                        Scheduled Research Presentations ({session.assignedPaperIds.length} Papers)
                       </span>
+                      <div className="flex flex-wrap gap-2">
+                        {session.assignedPaperIds.map((pid) => (
+                          <span
+                            key={pid}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#0b0f19] border border-slate-800 text-lime-400"
+                          >
+                            <FileText className="w-3 h-3 text-slate-500" />
+                            {pid.toUpperCase()}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
