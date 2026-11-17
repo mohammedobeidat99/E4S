@@ -15,6 +15,7 @@ import {
   Mail,
   Shield,
   Settings,
+  Layers,
   Search,
   Bell,
   Menu,
@@ -51,6 +52,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Dedicated navigation for the Primary Admin who oversees the entire conference
   const navItems = [
     { href: "/admin", labelEn: "Overview & Analytics", labelAr: "المؤشرات والتحليلات المركزية", icon: LayoutDashboard },
+    { href: "/admin/content", labelEn: "Content & CMS Blocks", labelAr: "إدارة المحتوى وفقرات الصفحة", icon: Layers },
     { href: "/admin/users", labelEn: "Users & ID Verification", labelAr: "المستخدمون وتدقيق الهويات", icon: UserCheck, count: "4" },
     { href: "/admin/papers", labelEn: "Papers & Review Hub", labelAr: "إدارة الأوراق والتحكيم", icon: FileText, count: "12" },
     { href: "/admin/reviewers", labelEn: "Reviewers Pool", labelAr: "هيئة المحكمين والتعيينات", icon: Users },
