@@ -21,6 +21,8 @@ import {
   Menu,
   X,
   Award,
+  DollarSign,
+  QrCode,
 } from "lucide-react";
 
 const ADMIN_ROLES = new Set(["admin", "administrator", "super_admin"]);
@@ -59,6 +61,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/reviewers", labelEn: "Reviewers Pool", labelAr: "هيئة المحكمين والتعيينات", icon: Users },
     { href: "/admin/program", labelEn: "Program & Sessions", labelAr: "البرنامج والجدول الزمني", icon: Calendar },
     { href: "/admin/challenges", labelEn: "Innovation Challenges", labelAr: "مسابقات الابتكار والتحديات", icon: Award },
+    { href: "/admin/sponsors", labelEn: "Sponsors & Invoicing", labelAr: "الرعاة والمعارض والفواتير", icon: DollarSign },
+    { href: "/admin/checkin", labelEn: "On-Site Check-In", labelAr: "تسجيل الوصول والبطاقات", icon: QrCode },
     { href: "/admin/communications", labelEn: "Communication & Emails", labelAr: "المراسلات والتعميمات", icon: Mail },
     { href: "/admin/audit", labelEn: "Security Audit Log", labelAr: "سجل التدقيق الأمني", icon: Shield },
     { href: "/admin/settings", labelEn: "Conference Settings", labelAr: "إعدادات المؤتمر والسياسات", icon: Settings },

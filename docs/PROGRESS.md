@@ -16,10 +16,9 @@
 | **M2** | **Dynamic CMS: Home blocks engine, 4 Tracks, 3 Timelines, 3 Special Programs, bilingual EN/AR, seed script** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
 | **M3** | **7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
 | **M4** | **Two-stage submission: Abstract submission + Reviewer matching + Double-blind scoring + Decisions** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
-| **M5** | **Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges** | **Nov 17, 2026** | **COMPLETED & TESTED** | **87/87 Tests Passed, 32 Routes Compiled** |
-| **M6** | Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR | Jan 05 – Jan 20, 2027 | Next Milestone | Depends on Sponsor timeline |
-| **M6** | Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR | Jan 05 – Jan 20, 2027 | Planned | Depends on Sponsor timeline |
-| **M7** | Security audit, App Check, automated backups, Playwright E2E suite, UAT & Production Launch | Jan 21 – Feb 05, 2027 | Planned | Final DoD gate |
+| **M5** | **Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
+| **M6** | **Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR** | **Nov 17, 2026** | **COMPLETED & TESTED** | **111/111 Tests Passed, Full Test Suite Verified** |
+| **M7** | Security audit, App Check, automated backups, Playwright E2E suite, UAT & Production Launch | Jan 21 – Feb 05, 2027 | Next Milestone | Final DoD gate |
 
 ---
 

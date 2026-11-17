@@ -12,6 +12,7 @@ import {
   FileText,
   PlusCircle,
   Award,
+  Building2,
   User,
   ShieldCheck,
   AlertCircle,
@@ -49,6 +50,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     { href: "/portal/submissions", labelEn: "My Research Papers", labelAr: "أوراقي البحثية", icon: FileText },
     { href: "/portal/submissions/new", labelEn: "New Submission", labelAr: "تقديم ورقة جديدة", icon: PlusCircle },
     { href: "/portal/badge", labelEn: "Pass & Certificate", labelAr: "البطاقة والشهادة", icon: Award },
+    { href: "/portal/sponsor", labelEn: "Sponsor & Booth", labelAr: "بوابة الرعاة والعارضين", icon: Building2 },
     { href: "/portal/profile", labelEn: "Profile & Identity", labelAr: "الملف والوثائق", icon: User },
   ];
 

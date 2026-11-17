@@ -1,6 +1,23 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M5 (Program Builder, iCalendar & Innovation Challenges)  
+**Current Milestone:** Milestone M6 (Sponsors, Exhibitors, Invoicing & QR Accreditation Badges)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
+
+---
+
+## Milestone M6: Sponsors, Exhibitors, Invoicing & QR Accreditation Badges
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M6-T01** | Publish Sponsor, Invoicing & Badge Contracts | `architect` | None | `DONE` | `src/contracts/sponsors.ts` & `src/contracts/badges.ts` defining tiers, booths, invoices, and QR token payloads |
+| **M6-T02** | Sponsors & Exhibitors Backend Service | `backend` | M6-T01 | `DONE` | `src/services/sponsorService.ts` with tier config, inquiry submission, and booth reservation |
+| **M6-T03** | Invoicing & Payment Billing Service | `backend` | M6-T01 | `DONE` | `src/services/invoiceService.ts` with tax calculation, automatic invoice numbering, and wire/stripe status tracking |
+| **M6-T04** | Digital Badges & On-Site Check-In Service | `backend` | M6-T01 | `DONE` | `src/services/badgeService.ts` with QR generation, scan validation, gate check-in, and duplicate warning detection |
+| **M6-T05** | Public Sponsorship Packages & Expo UI | `frontend` | M6-T02 | `DONE` | `src/app/sponsors/page.tsx` with confirmed partner showcase, tier comparison, booth specs, and live inquiry modal |
+| **M6-T06** | Digital Pass & Verifiable Attendance Certificate | `frontend` | M6-T04 | `DONE` | `src/app/portal/badge/page.tsx` re-branded to E4S 2027 with dynamic SVG QR code and print optimization |
+| **M6-T07** | Sponsor & Exhibitor Company Portal | `frontend` | M6-T02, M6-T03 | `DONE` | `src/app/portal/sponsor/page.tsx` for branding asset uploads, booth specs, delegate badges, and billing |
+| **M6-T08** | Admin Sponsors & Invoicing Management Desk | `admin_cms` | M6-T02, M6-T03 | `DONE` | `src/app/admin/sponsors/page.tsx` with partner approvals, invoice generation, payment records, and booth allocator |
+| **M6-T09** | Admin On-Site Accreditation & Gate Scanner | `admin_cms` | M6-T04 | `DONE` | `src/app/admin/checkin/page.tsx` with live attendee search, QR scanning, duplicate check detection, and badge print preview |
+| **M6-T10** | Automated Sponsors, Invoicing & QR Pass Tests | `qa` | All M6 tasks | `DONE` | `scripts/test-conference-flows.ts` Suite 10 passing with 24 assertions: 111/111 total tests passing |
 
 ---
 

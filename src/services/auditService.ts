@@ -46,3 +46,7 @@ class MockAuditService implements IAuditService {
 }
 
 export const auditService: IAuditService = new MockAuditService();
+
+export function recordAuditLog(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry> {
+  return auditService.logAction(entry);
+}

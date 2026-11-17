@@ -11,6 +11,11 @@ import { auditService } from "../src/services/auditService";
 import { authService } from "../src/services/authService";
 import { programService } from "../src/services/programService";
 import { challengesService } from "../src/services/challengesService";
+import * as sponsorService from "../src/services/sponsorService";
+import * as invoiceService from "../src/services/invoiceService";
+import * as badgeService from "../src/services/badgeService";
+import { SPONSOR_TIER_CONFIG, calculateInvoiceTotals } from "../src/contracts/sponsors";
+import { generateBadgeQrPayload, parseBadgeQrPayload } from "../src/contracts/badges";
 import { hasPermission, canAccessAdmin, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { PaperStatus } from "../src/types/paper";
 import { VerificationStatus } from "../src/types/user";
@@ -505,6 +510,114 @@ async function runTests() {
   );
   assert(scoredStudent.weightedScore === 100, "Perfect student rubric yields 100% weighted score");
   assert(scoredStudent.status === "winner", "Student recognized as official challenge winner");
+
+  // -------------------------------------------------------------------
+  // TEST SUITE 10: Sponsors, Exhibitors, Invoicing & QR Badges (M6)
+  // -------------------------------------------------------------------
+  console.log("\x1b[34m[Suite 10] Sponsors, Exhibitors, Invoicing & QR Accreditation Badges (M6)\x1b[0m");
+
+  // 1. Sponsor Tier Config & Benefits
+  assert(SPONSOR_TIER_CONFIG.diamond.priceUsd === 25000, "Diamond Tier is configured for $25,000 USD");
+  assert(SPONSOR_TIER_CONFIG.diamond.boothSizeM2 === 24, "Diamond Tier includes 24 m² prime booth");
+  assert(SPONSOR_TIER_CONFIG.diamond.delegatePasses === 10, "Diamond Tier includes 10 full VIP delegate passes");
+  assert(SPONSOR_TIER_CONFIG.platinum.priceUsd === 15000, "Platinum Tier is configured for $15,000 USD");
+  assert(SPONSOR_TIER_CONFIG.gold.delegatePasses === 4, "Gold Tier includes 4 delegate passes");
+
+  // 2. Submit Sponsor Inquiry
+  const testInquiry = await sponsorService.submitSponsorInquiry({
+    companyName: "CleanEnergy Ventures North America",
+    contactPerson: "Dr. Evelyn Reed",
+    email: "evelyn.reed@cleanenergy-va.com",
+    country: "United States",
+    targetTier: "platinum",
+    message: "Seeking 16 m2 booth in the Innovation Pavilion with EV fast charger display.",
+  });
+  assert(testInquiry.status === "pending", "New sponsor inquiry created with pending status");
+  assert(testInquiry.targetTier === "platinum", "Target tier recorded as platinum");
+
+  // 3. Exhibitor Booth Reservation
+  const initialBooths = await sponsorService.getExhibitorBooths();
+  const availableBooth = initialBooths.find((b) => b.status === "available");
+  assert(availableBooth !== undefined, "Available exhibition booth found in expo hall");
+  if (availableBooth) {
+    const reserveSuccess = await sponsorService.reserveBooth(
+      availableBooth.boothNumber,
+      "sp-test-01",
+      "CleanEnergy Ventures North America"
+    );
+    assert(reserveSuccess === true, `Successfully reserved booth ${availableBooth.boothNumber}`);
+  }
+
+  // 4. Invoicing Totals Calculation & Invoice Creation
+  const sampleItems = [
+    { description: "E4S 2027 Platinum Sponsorship Package", quantity: 1, unitPriceUsd: 15000, totalUsd: 15000 },
+    { description: "Additional Gala Dinner Pass", quantity: 2, unitPriceUsd: 150, totalUsd: 300 },
+  ];
+  const calculatedTotals = calculateInvoiceTotals(sampleItems, 0);
+  assert(calculatedTotals.subtotal === 15300, "Invoice subtotal correctly calculated as $15,300");
+  assert(calculatedTotals.total === 15300, "Invoice total with 0% tax is $15,300");
+
+  const newInvoice = await invoiceService.createInvoice({
+    recipientName: "Dr. Evelyn Reed",
+    recipientEmail: "evelyn.reed@cleanenergy-va.com",
+    organization: "CleanEnergy Ventures North America",
+    billingAddress: "100 Clean Tech Pkwy, Raleigh, NC 27601",
+    items: sampleItems,
+    operatorUid: "usr-admin",
+  });
+  assert(newInvoice.status === "issued", "Invoice successfully issued with status 'issued'");
+  assert(newInvoice.invoiceNumber.startsWith("INV-2027-E4S-"), "Invoice number formatted with prefix INV-2027-E4S-");
+
+  // Mark invoice as paid
+  const paySuccess = await invoiceService.markInvoicePaid(
+    newInvoice.id,
+    "bank_wire",
+    "WIRE-TEST-881920",
+    "usr-admin"
+  );
+  assert(paySuccess === true, "Invoice marked as paid via bank wire transfer");
+
+  // 5. Digital Badges, QR Cryptographic Payload & Verification
+  const testBadge = await badgeService.issueBadge({
+    userId: "usr-test-speaker-01",
+    fullName: "Prof. Tariq Al-Mansoor",
+    fullNameAr: "أ.د. طارق المنصور",
+    institution: "King Abdullah University of Science and Technology (KAUST)",
+    country: "Saudi Arabia",
+    category: "speaker",
+    trackAffiliation: "Energy",
+    paperTitle: "Perovskite-Silicon Tandem Solar Cells for Desert Climates",
+  });
+  assert(testBadge.badgeId.startsWith("E4S-2027-D-"), "Badge ID formatted with E4S-2027-D- prefix");
+  assert(testBadge.category === "speaker", "Badge category is speaker");
+
+  // QR Payload parsing
+  const parsedQr = parseBadgeQrPayload(testBadge.qrPayload);
+  assert(parsedQr.valid === true, "Verifiable QR payload validated successfully");
+  assert(parsedQr.badgeId === testBadge.badgeId, "Parsed badgeId matches issued badge ID");
+
+  // 6. On-Site Check-In at Gate A
+  const checkInResult1 = await badgeService.executeCheckIn({
+    badgeIdentifier: testBadge.qrPayload,
+    gateName: "Gate A - Main Concourse",
+    operatorUid: "staff-gate-a",
+  });
+  assert(checkInResult1.success === true, "First check-in at Gate A succeeded");
+  assert(checkInResult1.isDuplicate === false, "First check-in is not flagged as duplicate");
+  assert(checkInResult1.badge?.isCheckedIn === true, "Badge state updated to isCheckedIn = true");
+
+  // 7. Duplicate Check-In Detection at Gate B
+  const checkInResult2 = await badgeService.executeCheckIn({
+    badgeIdentifier: testBadge.badgeId,
+    gateName: "Gate B - Innovation Pavilion",
+    operatorUid: "staff-gate-b",
+  });
+  assert(checkInResult2.success === true, "Duplicate scan accepted for logging");
+  assert(checkInResult2.isDuplicate === true, "Duplicate scan successfully flagged with isDuplicate = true warning");
+
+  // 8. Check-in Audit Logs
+  const checkInLogs = await badgeService.getCheckInLogs();
+  assert(checkInLogs.length >= 2, "Both check-in attempts logged in on-site audit trail");
 
 
   // -------------------------------------------------------------------
