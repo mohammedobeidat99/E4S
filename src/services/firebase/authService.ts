@@ -31,6 +31,7 @@ import {
   VerificationStatus,
 } from "@/types/user";
 import type { IAuthService } from "@/services/authService";
+import { storageService } from "@/services/storageService";
 import { getFirebaseAuth, requireFirebaseServices } from "./app";
 
 export interface FirebaseCustomClaims {
@@ -541,14 +542,28 @@ export class FirebaseAuthService implements IAuthService {
         : roles[0];
     const nowIso = new Date().toISOString();
 
+    let idDocumentUrl =
+      formData.idDocumentStoragePath ||
+      formData.idDocumentFileUrl ||
+      `/protected_documents/${fbUser.uid}/id-document`;
+
+    if (formData.idDocumentFile && typeof window !== "undefined") {
+      try {
+        const uploadRes = await storageService.uploadFile(
+          formData.idDocumentFile,
+          `protected_documents/${fbUser.uid}`
+        );
+        idDocumentUrl = uploadRes.fileUrl;
+      } catch (uploadErr) {
+        console.warn("Storage upload fallback:", uploadErr);
+      }
+    }
+
     const idDocument: IdDocument = {
       type: formData.idDocumentType,
       documentNumber: formData.idDocumentNumber,
       expiryDate: formData.idExpiryDate,
-      fileUrl:
-        formData.idDocumentStoragePath ||
-        formData.idDocumentFileUrl ||
-        `/protected_documents/${fbUser.uid}/id-document`,
+      fileUrl: idDocumentUrl,
       fileName: formData.idDocumentFileName || "Identity_Document_Scan.pdf",
       fileSize: formData.idDocumentFile?.size || 0,
       uploadedAt: nowIso,
