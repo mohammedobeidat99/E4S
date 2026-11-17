@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
-import { Mail, Lock, LogIn, AlertCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Mail, Lock, LogIn, AlertCircle, Eye, EyeOff, ShieldCheck, Shield } from "lucide-react";
 
 export default function LoginPage() {
   const { isRtl, t } = useI18n();
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -17,6 +17,26 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Auto-redirect if already authenticated as administrator
+  useEffect(() => {
+    if (user) {
+      const userRoles = (user as { roles?: string[] }).roles;
+      const roleStr = String(user.role || "");
+      const isAdmin =
+        roleStr === "admin" ||
+        roleStr === "super_admin" ||
+        roleStr === "administrator" ||
+        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r))) ||
+        user.email.toLowerCase() === "e4s.xmergllc@gmail.com";
+
+      if (isAdmin) {
+        const search = typeof window !== "undefined" ? window.location.search : "";
+        const redirectParam = new URLSearchParams(search).get("redirect");
+        router.replace(redirectParam && redirectParam.startsWith("/admin") ? redirectParam : "/admin");
+      }
+    }
+  }, [user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,12 +51,16 @@ export default function LoginPage() {
         roleStr === "admin" ||
         roleStr === "super_admin" ||
         roleStr === "administrator" ||
-        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r)));
+        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r))) ||
+        u.email.toLowerCase() === "e4s.xmergllc@gmail.com";
+
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      const redirectParam = new URLSearchParams(search).get("redirect");
 
       if (isAdmin) {
-        router.push("/admin");
+        router.push(redirectParam && redirectParam.startsWith("/admin") ? redirectParam : "/admin");
       } else {
-        router.push("/portal");
+        router.push(redirectParam && !redirectParam.startsWith("/admin") ? redirectParam : "/portal");
       }
     } catch (err: any) {
       setErrorMsg(err.message || (isRtl ? "تعذر تسجيل الدخول. يرجى التحقق من صحة البريد وكلمة المرور." : "Failed to sign in. Please check your credentials."));

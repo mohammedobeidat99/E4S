@@ -18,6 +18,8 @@ import {
   FileText,
   LogOut,
   ChevronDown,
+  UserCheck,
+  BookOpen,
 } from "lucide-react";
 
 export function Navbar() {
@@ -29,6 +31,12 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  const isAdmin =
+    user?.role === "admin" ||
+    (user as any)?.roles?.includes("admin") ||
+    (user as any)?.roles?.includes("administrator") ||
+    user?.email?.toLowerCase() === "e4s.xmergllc@gmail.com";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -126,14 +134,34 @@ export function Navbar() {
                 <div className="relative">
                   <button
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-2 ps-3 pe-2 py-1.5 rounded-xl border border-border bg-card hover:border-brand-lime transition-all text-xs font-semibold shadow-sm whitespace-nowrap"
+                    className={`flex items-center gap-2 ps-3 pe-2 py-1.5 rounded-xl border transition-all text-xs font-semibold shadow-sm whitespace-nowrap ${
+                      isAdmin
+                        ? "border-amber-500/40 bg-amber-500/5 hover:border-amber-500"
+                        : "border-border bg-card hover:border-brand-lime"
+                    }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-brand-lime shrink-0" />
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isAdmin ? "bg-amber-400 animate-pulse" : "bg-brand-lime"
+                      }`}
+                    />
                     <span className="max-w-[120px] truncate text-foreground">
                       {isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-muted text-foreground/80 border border-border">
-                      {isRtl ? "باحث" : "Author"}
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${
+                        isAdmin
+                          ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
+                          : "bg-muted text-foreground/80 border-border"
+                      }`}
+                    >
+                      {isAdmin
+                        ? isRtl
+                          ? "مدير المؤتمر"
+                          : "Administrator"
+                        : isRtl
+                        ? "باحث"
+                        : "Author"}
                     </span>
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   </button>
@@ -145,7 +173,16 @@ export function Navbar() {
                       onMouseLeave={() => setUserDropdownOpen(false)}
                     >
                       <div className="px-4 py-2.5 border-b border-border">
-                        <p className="font-bold text-foreground truncate text-sm">{user.fullName}</p>
+                        <div className="flex items-center justify-between">
+                          <p className="font-bold text-foreground truncate text-sm">
+                            {user.fullName}
+                          </p>
+                          {isAdmin && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-500 uppercase">
+                              Admin
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
                         <div className="mt-1.5 flex items-center gap-1.5">
                           <span
@@ -164,29 +201,50 @@ export function Navbar() {
                       </div>
 
                       <div className="p-1 space-y-0.5">
+                        {/* Administrator Section */}
+                        {isAdmin ? (
+                          <>
+                            <Link
+                              href="/admin"
+                              onClick={() => setUserDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-500/15 text-amber-500 font-bold hover:bg-amber-500 hover:text-ink-void transition-colors shadow-sm"
+                            >
+                              <Shield className="w-4 h-4 shrink-0" />
+                              <span>{isRtl ? "لوحة الإدارة الرئيسية" : "Main Admin Dashboard"}</span>
+                            </Link>
+
+                            <Link
+                              href="/admin/users"
+                              onClick={() => setUserDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              <UserCheck className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                              <span>{isRtl ? "إدارة المستخدمين والتوثيق" : "Users & Verification"}</span>
+                            </Link>
+
+                            <Link
+                              href="/admin/papers"
+                              onClick={() => setUserDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              <BookOpen className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                              <span>{isRtl ? "إدارة الأوراق والمحكمين" : "Papers & Reviewers"}</span>
+                            </Link>
+                          </>
+                        ) : null}
+
+                        {/* Author / Portal Section */}
                         <Link
                           href="/portal"
                           onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-brand-lime/10 text-brand-lime font-bold hover:bg-brand-lime hover:text-ink-void transition-colors"
+                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors ${
+                            isAdmin
+                              ? "hover:bg-muted text-muted-foreground hover:text-foreground"
+                              : "bg-brand-lime/10 text-brand-lime font-bold hover:bg-brand-lime hover:text-ink-void"
+                          }`}
                         >
                           <FileText className="w-4 h-4 shrink-0" />
-                          <span>{isRtl ? "الدخول لبوابة الباحث" : "Go to Author Portal"}</span>
-                        </Link>
-
-                        <Link
-                          href="/portal/submissions"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <span>{isRtl ? "أوراقي البحثية المقدمة" : "My Submitted Papers"}</span>
-                        </Link>
-
-                        <Link
-                          href="/portal/submissions/new"
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <span>{isRtl ? "تقديم ورقة جديدة" : "Submit New Paper"}</span>
+                          <span>{isRtl ? "بوابة الأوراق والباحث" : "Author Portal"}</span>
                         </Link>
 
                         <Link
@@ -274,11 +332,11 @@ export function Navbar() {
                       <span>{isRtl ? "الدخول لبوابة الباحث" : "Go to Author Portal"}</span>
                     </Link>
 
-                    {user.role === "admin" && (
+                    {isAdmin && (
                       <Link
                         href="/admin"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="px-3 py-2.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-500 flex items-center gap-2"
+                        className="px-3 py-2.5 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-500 flex items-center gap-2"
                       >
                         <Shield className="w-4 h-4 text-amber-500" />
                         <span>{isRtl ? "لوحة الإدارة الرئيسية" : "Main Admin Dashboard"}</span>

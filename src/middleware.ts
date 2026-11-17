@@ -343,6 +343,11 @@ function hasAdminRoleClaim(payload: JwtPayload): boolean {
     );
   }
 
+  const masterEmail = (process.env.ADMIN_EMAIL || "e4s.xmergllc@gmail.com").toLowerCase();
+  if (typeof payload.email === "string" && payload.email.toLowerCase() === masterEmail) {
+    return true;
+  }
+
   return false;
 }
 

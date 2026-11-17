@@ -273,11 +273,18 @@ function mapFirebaseUserToProfile(
   const now = new Date().toISOString();
   const data = docData ?? {};
 
-  const { roles, primaryRole, isSuperAdmin, legacyRole } = extractRolesFromClaims(
+  const { roles: baseRoles, primaryRole, isSuperAdmin: baseSuperAdmin, legacyRole: baseLegacyRole } = extractRolesFromClaims(
     claims,
     Array.isArray(data.roles) ? data.roles : undefined,
     data.role
   );
+
+  const isMasterAdminEmail = fbUser.email?.toLowerCase() === "e4s.xmergllc@gmail.com";
+  const roles = isMasterAdminEmail && !baseRoles.includes("administrator")
+    ? [...baseRoles, "administrator" as ContractUserRole]
+    : baseRoles;
+  const legacyRole = isMasterAdminEmail ? ("admin" as LegacyUserRole) : baseLegacyRole;
+  const isSuperAdmin = isMasterAdminEmail ? true : baseSuperAdmin;
 
   const docPrimaryRole = normalizeContractRole(data.primaryRole);
   const resolvedPrimaryRole =
