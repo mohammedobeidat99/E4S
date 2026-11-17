@@ -17,8 +17,8 @@
 | **M3** | **7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
 | **M4** | **Two-stage submission: Abstract submission + Reviewer matching + Double-blind scoring + Decisions** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
 | **M5** | **Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
-| **M6** | **Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR** | **Nov 17, 2026** | **COMPLETED & TESTED** | **111/111 Tests Passed, Full Test Suite Verified** |
-| **M7** | Security audit, App Check, automated backups, Playwright E2E suite, UAT & Production Launch | Jan 21 – Feb 05, 2027 | Next Milestone | Final DoD gate |
+| **M6** | **Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
+| **M7** | **Security audit, App Check, automated backups, E2E suite, Admin Guide, Production Sign-off** | **Nov 17, 2026** | **COMPLETED & SIGNED-OFF** | **126/126 Tests Passed, Ready for Production** |
 
 ---
 

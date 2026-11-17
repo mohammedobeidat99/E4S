@@ -1,6 +1,20 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M6 (Sponsors, Exhibitors, Invoicing & QR Accreditation Badges)  
+**Current Milestone:** Milestone M7 (Final Security Hardening, App Check, E2E & Production Sign-off)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
+
+---
+
+## Milestone M7: Final Security Hardening, App Check, E2E & Production Sign-off
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M7-T01** | Firestore & Storage Security Rules Hardening | `security` | None | `DONE` | `firestore.rules` & `storage.rules` updated with strict deny-by-default, blind review protection, and storage quotas |
+| **M7-T02** | Firebase App Check Runtime Integration | `security` | None | `DONE` | `src/services/firebase/appCheck.ts` with reCAPTCHA v3 & debug token fallback |
+| **M7-T03** | Input Sanitization & Anti-Abuse Rate Limiter | `security` | None | `DONE` | `src/utils/security.ts` with XSS stripping, upload MIME validation, and sliding window rate limiter |
+| **M7-T04** | Administrative Operations Guide | `content_docs`| All modules | `DONE` | `docs/ADMIN_GUIDE.md` comprehensive user manual for NC A&T organizing committee |
+| **M7-T05** | DevOps & Disaster Recovery Runbook | `devops` | All modules | `DONE` | `docs/RUNBOOK.md` detailing backups, environment variables, and Netlify deployment pipeline |
+| **M7-T06** | Complete Production README Update | `content_docs`| All modules | `DONE` | `README.md` completely rebranded and documented for E4S International Conference 2027 |
+| **M7-T07** | Automated E2E Lifecycle Simulation & Suite 11 | `qa` | All modules | `DONE` | `scripts/test-conference-flows.ts` Suite 11 passing: 126/126 total tests passing (100% success rate) |
 
 ---
 

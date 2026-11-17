@@ -19,6 +19,7 @@ import { generateBadgeQrPayload, parseBadgeQrPayload } from "../src/contracts/ba
 import { hasPermission, canAccessAdmin, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { PaperStatus } from "../src/types/paper";
 import { VerificationStatus } from "../src/types/user";
+import { sanitizeInput, validateUploadFile, checkClientRateLimit } from "../src/utils/security";
 
 let passed = 0;
 let failed = 0;
@@ -618,6 +619,173 @@ async function runTests() {
   // 8. Check-in Audit Logs
   const checkInLogs = await badgeService.getCheckInLogs();
   assert(checkInLogs.length >= 2, "Both check-in attempts logged in on-site audit trail");
+
+  // -------------------------------------------------------------------
+  // TEST SUITE 11: Security Hardening, App Check & E2E Conference Simulation (M7)
+  // -------------------------------------------------------------------
+  console.log("\x1b[34m[Suite 11] Security Hardening, Input Sanitization & E2E Conference Lifecycle (M7)\x1b[0m");
+
+  // 1. Input Sanitization (XSS Defense)
+  const maliciousInput = '<script>alert("pwned")</script>Dr. Sarah Jenkins <b>PhD</b>';
+  const cleanInput = sanitizeInput(maliciousInput);
+  assert(!cleanInput.includes("<script>"), "Input sanitizer removes <script> tags");
+  assert(!cleanInput.includes("<b>"), "Input sanitizer strips HTML formatting tags");
+  assert(cleanInput.includes("Dr. Sarah Jenkins PhD"), "Legitimate text content preserved");
+
+  // 2. File Upload Validation (MIME & Size Defense)
+  const validFile = { name: "Manuscript_Final.pdf", size: 4500000 };
+  const oversizedFile = { name: "Huge_Dataset.pdf", size: 60000000 };
+  const invalidExtFile = { name: "Exploit_Payload.exe", size: 200000 };
+
+  const validRes = validateUploadFile(validFile, [".pdf", ".docx"], 25 * 1024 * 1024);
+  assert(validRes.valid === true, "Valid 4.5MB PDF accepted within 25MB limit");
+
+  const oversizedRes = validateUploadFile(oversizedFile, [".pdf", ".docx"], 25 * 1024 * 1024);
+  assert(oversizedRes.valid === false, "Oversized 60MB file strictly rejected");
+
+  const invalidExtRes = validateUploadFile(invalidExtFile, [".pdf", ".docx"], 25 * 1024 * 1024);
+  assert(invalidExtRes.valid === false, "Disallowed .exe executable strictly rejected");
+
+  // 3. Client Rate Limiter (Anti-Abuse)
+  const rateLimitKey = "register_test_candidate_ip";
+  let allowedCount = 0;
+  for (let i = 0; i < 5; i++) {
+    if (checkClientRateLimit(rateLimitKey, 5, 60000)) allowedCount++;
+  }
+  assert(allowedCount === 5, "Initial 5 requests allowed by sliding window rate limiter");
+  const throttledAttempt = checkClientRateLimit(rateLimitKey, 5, 60000);
+  assert(throttledAttempt === false, "6th request within window is successfully throttled");
+
+  // 4. End-to-End Conference Lifecycle Full Simulation
+  console.log("\x1b[34m    -> Executing Full E2E Lifecycle Simulation across all modules...\x1b[0m");
+
+  // E2E Step 1: Registration
+  const e2eUser = await authService.signUp({
+    email: `e2e.author.${Date.now()}@ncat.edu`,
+    password: "SecurePassword2027!#",
+    confirmPassword: "SecurePassword2027!#",
+    fullName: "Dr. Maya Lin",
+    fullNameArabic: "د. مايا لين",
+    gender: "female",
+    dateOfBirth: "1988-06-15",
+    nationality: "American",
+    countryOfResidence: "United States",
+    city: "Greensboro",
+    phoneNumber: "+1 336 555 0188",
+    title: "Dr.",
+    institution: "North Carolina A&T State University",
+    department: "Electrical and Computer Engineering",
+    position: "Associate Professor",
+    academicDegree: "Ph.D.",
+    participationType: "Presenter",
+    selectedRoles: ["author"],
+    attendanceMode: "in_person",
+    idDocumentType: "passport",
+    idDocumentNumber: "US-PASS-884920",
+    idExpiryDate: "2029-06-15",
+    termsAccepted: true,
+    privacyAccepted: true,
+    dataProcessingConsent: true,
+  });
+  assert(e2eUser !== undefined && e2eUser.email.startsWith("e2e.author"), "E2E: Author account registered via signUp");
+
+  // E2E Step 2: Stage 1 Abstract Submission
+  const e2eAbstract = await paperService.submitAbstract(
+    e2eUser.id,
+    { name: e2eUser.fullName, email: e2eUser.email, affiliation: e2eUser.institution },
+    {
+      title: "AI-Optimized Microgrid Resiliency for Sustainable University Campuses",
+      abstract: "This paper presents an autonomous reinforcement learning control framework for multi-source microgrids deployed across university campus environments to optimize carbon reduction and peak load response.",
+      keywords: ["Microgrids", "Smart Grids", "AI Resiliency", "Sustainability"],
+      trackId: "energy",
+      topic: "Smart Grids & Power Systems",
+      coAuthors: [{ name: "Dr. Ken Adams", email: "k.adams@ncat.edu", affiliation: "North Carolina A&T State University", country: "United States", isCorresponding: false }],
+      declarations: {
+        originalWork: true,
+        ethicsCompliance: true,
+        noConflictsOfInterest: true,
+        agreedToPublicationTerms: true,
+      },
+    }
+  );
+  assert(e2eAbstract.status === "abstract_submitted", "E2E: Stage 1 Abstract submitted");
+
+  // E2E Step 3: Double-Blind Evaluation & Review
+  const e2eBlinded = await paperService.getBlindedPaperForReviewer(e2eAbstract.id);
+  assert(!("primaryAuthorName" in (e2eBlinded || {})), "E2E: Author identity hidden in double-blind review");
+
+  const e2eAssignment = await reviewService.createReviewAssignment(e2eAbstract.id, "rev-stanford-01");
+  await reviewService.submitDoubleBlindReview(e2eAssignment.id, {
+    scores: {
+      originality: 5,
+      technicalQuality: 5,
+      relevance: 5,
+      clarity: 5,
+      significance: 5,
+    },
+    recommendation: "accept",
+    constructiveCommentsToAuthor: "Groundbreaking implementation of campus microgrid automation.",
+    confidentialCommentsToChair: "Exceptional paper.",
+  });
+
+  // E2E Step 4: Editorial Decision & Stage Advancement
+  await paperService.issueEditorialDecision(
+    e2eAbstract.id,
+    "abstract_accepted",
+    "Stage 1 Abstract accepted. Please upload Stage 2 full paper.",
+    undefined,
+    "usr-admin",
+    "General Conference Chair"
+  );
+  const updatedAbstract = await paperService.getPaperById(e2eAbstract.id);
+  assert(updatedAbstract?.stage === "stage_2_full_paper", "E2E: Paper advanced to Stage 2 full paper");
+
+  // E2E Step 5: Full Paper & Camera Ready
+  await paperService.submitFullPaper(e2eAbstract.id, e2eUser.id, {
+    name: "Blinded_Microgrid_E4S_FullPaper.pdf",
+    size: 4800000,
+  });
+  await paperService.issueEditorialDecision(
+    e2eAbstract.id,
+    "accepted",
+    "Paper accepted for oral presentation in Track Energy.",
+    undefined,
+    "usr-admin",
+    "General Conference Chair"
+  );
+  await paperService.submitCameraReady(
+    e2eAbstract.id,
+    e2eUser.id,
+    { name: "CameraReady_Microgrid_E4S.pdf", size: 4900000 },
+    { name: "Signed_Copyright_Form.pdf", size: 300000 },
+    "Final camera-ready version."
+  );
+
+  // E2E Step 6: Session Scheduling
+  const day1EnergySession = (await programService.listSessions({ day: 1 }))[0];
+  await programService.assignPaperToSession(day1EnergySession.id, e2eAbstract.id);
+  const scheduledSession = await programService.getSessionById(day1EnergySession.id);
+  assert(Boolean(scheduledSession?.assignedPaperIds.includes(e2eAbstract.id)), "E2E: Paper scheduled into Day 1 Session");
+
+  // E2E Step 7: Digital Badge Pass & On-site Gate Verification
+  const e2eBadge = await badgeService.issueBadge({
+    userId: e2eUser.id,
+    fullName: "Dr. Maya Lin",
+    fullNameAr: "د. مايا لين",
+    institution: "North Carolina A&T State University",
+    country: "United States",
+    category: "speaker",
+    trackAffiliation: "Energy",
+    paperTitle: e2eAbstract.title,
+    paperId: e2eAbstract.paperCode,
+  });
+  const gateCheckIn = await badgeService.executeCheckIn({
+    badgeIdentifier: e2eBadge.qrPayload,
+    gateName: "Gate A - Main Concourse",
+    operatorUid: "staff-gate-a",
+  });
+  assert(gateCheckIn.success === true, "E2E: Attendee successfully checked in at venue gate");
+  assert(gateCheckIn.isDuplicate === false, "E2E: Check-in verified as original arrival");
 
 
   // -------------------------------------------------------------------
