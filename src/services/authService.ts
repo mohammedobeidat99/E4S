@@ -26,12 +26,6 @@ function getStoredUsers(): UserProfile[] {
       users = MOCK_USERS;
     }
   }
-  // Guarantee master admin account always exists
-  const masterAdmin = MOCK_USERS[0];
-  if (!users.some((u) => u.email.toLowerCase() === masterAdmin.email.toLowerCase())) {
-    users = [masterAdmin, ...users];
-    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
-  }
   return users;
 }
 

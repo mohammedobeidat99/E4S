@@ -159,27 +159,14 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Dedicated Admin Link & Quick Fill */}
-        <div className="text-center pt-2 space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("e4s.xmergllc@gmail.com");
-              setPassword("E4S2027Admin!#");
-            }}
-            className="text-xs text-muted-foreground hover:text-brand-lime font-medium transition-colors inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-border hover:border-brand-lime/40"
+        {/* Dedicated Admin Link */}
+        <div className="text-center pt-2">
+          <Link
+            href="/admin"
+            className="text-[11px] text-muted-foreground/75 hover:text-amber-500 transition-colors inline-block"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-            <span>{isRtl ? "تعبئة حساب مدير المؤتمر: e4s.xmergllc@gmail.com" : "Quick Fill Admin: e4s.xmergllc@gmail.com"}</span>
-          </button>
-          <div>
-            <Link
-              href="/admin"
-              className="text-[11px] text-muted-foreground/75 hover:text-amber-500 transition-colors inline-block"
-            >
-              <span>{isRtl ? "الانتقال المباشر للوحة الإدارة الرئيسية ←" : "Direct access to Admin Dashboard →"}</span>
-            </Link>
-          </div>
+            <span>{isRtl ? "لوحة الإدارة الرئيسية للمنظمين ←" : "Conference Organizers Admin Portal →"}</span>
+          </Link>
         </div>
       </div>
     </div>
