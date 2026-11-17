@@ -5,25 +5,26 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
-  title: "Xmerg Conference — 1st Edition | Innovations Start Here",
+  title: "E4S International Conference 2027 — Ideas • Innovation • Impact",
   description:
-    "The inaugural international scientific conference on Artificial Intelligence, Distributed Networks, Cyber-Physical Security, and CleanTech. December 15–17, 2027 • San Francisco, California, USA.",
+    "Energy, Engineering, and Environment for Sustainability. June 15–16, 2027 • Hosted by North Carolina A&T State University, Greensboro, NC, USA.",
   keywords: [
-    "Xmerg",
-    "Xmerg Conference",
-    "Innovations Start Here",
-    "Artificial Intelligence",
-    "Autonomous Systems",
-    "Distributed Networks",
-    "Cyber Security",
+    "E4S",
+    "E4S Conference 2027",
+    "Energy Engineering Environment Sustainability",
+    "North Carolina A&T State University",
+    "Ideas Innovation Impact",
+    "Renewable Energy",
     "CleanTech",
-    "San Francisco USA",
-    "California",
+    "Sustainable Engineering",
+    "Climate Change",
+    "Green Infrastructure",
   ],
-  authors: [{ name: "Xmerg Scientific Secretariat" }],
+  authors: [{ name: "E4S Scientific Secretariat & Organizing Committee" }],
   openGraph: {
-    title: "Xmerg Conference — 1st Edition | Innovations Start Here",
-    description: "Converging Frontier Science & Sovereign Technologies. December 15–17, 2027, San Francisco, California, USA.",
+    title: "E4S International Conference 2027 — Ideas • Innovation • Impact",
+    description:
+      "Energy, Engineering, and Environment for Sustainability. June 15–16, 2027 • North Carolina A&T State University.",
     type: "website",
     locale: "en_US",
   },
@@ -35,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-brand-lime selection:text-ink-void transition-colors duration-200">
         <AppProviders>
           <Navbar />
