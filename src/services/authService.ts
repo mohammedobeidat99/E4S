@@ -193,7 +193,12 @@ class MockAuthService implements IAuthService {
   }
 }
 
-export const USE_FIREBASE_AUTH = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+import { isFirebaseConfigured } from "./firebase/app";
+
+export const USE_FIREBASE_AUTH =
+  typeof window !== "undefined"
+    ? isFirebaseConfigured() && process.env.NEXT_PUBLIC_USE_FIREBASE !== "false"
+    : process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
 
 export const mockAuthService: IAuthService = new MockAuthService();
 export { firebaseAuthService };

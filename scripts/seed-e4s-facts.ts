@@ -14,12 +14,12 @@ import { DEFAULT_HOME_BLOCKS } from "../src/contracts/cms";
 import { CONFERENCE_TRACKS, IMPORTANT_DATES, SPECIAL_PROGRAMS } from "../src/config/site";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyMockKeyForE4SConference2027",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyBSCsr45_HLlgpyti7VpnQU4ov2DcKFuoQ",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "e4s-website.firebaseapp.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "e4s-website",
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "e4s-website.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "100000000000",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:100000000000:web:mocke4sappid",
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "250889090123",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:250889090123:web:eac42a27dfd3b1f16449ce",
 };
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
