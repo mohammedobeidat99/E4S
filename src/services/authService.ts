@@ -70,11 +70,19 @@ class MockAuthService implements IAuthService {
 
     // Check duplicate document number
     const dupDoc = users.find(
-      (u) => u.idDocument.documentNumber.toLowerCase() === formData.idDocumentNumber.toLowerCase()
+      (u) =>
+        u.idDocument?.documentNumber &&
+        formData.idDocumentNumber &&
+        u.idDocument.documentNumber.toLowerCase() === formData.idDocumentNumber.toLowerCase()
     );
     if (dupDoc) {
       throw new Error("A user account with this National ID / Passport number is already registered.");
     }
+
+    const selectedRoles = (formData.selectedRoles && formData.selectedRoles.length > 0)
+      ? formData.selectedRoles
+      : (["author"] as UserRole[]);
+    const primaryRole = selectedRoles[0];
 
     const newUser: UserProfile = {
       id: `usr-${Date.now().toString(36)}`,
@@ -105,9 +113,16 @@ class MockAuthService implements IAuthService {
         fileSize: 1048576,
         uploadedAt: new Date().toISOString(),
       },
-      role: "author",
+      role: primaryRole,
+      roles: selectedRoles,
+      studentDetails: formData.studentDetails,
+      startupDetails: formData.startupDetails,
+      sponsorDetails: formData.sponsorDetails,
+      exhibitorDetails: formData.exhibitorDetails,
+      attendanceMode: formData.attendanceMode || "in_person",
+      dietaryPreferences: formData.dietaryPreferences,
       verificationStatus: "pending_verification",
-      statusNotes: "Your identity document is currently undergoing administrative review by the verification committee.",
+      statusNotes: "Your credentials and registration documents are currently queued for administrative review by the committee.",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       isEmailVerified: true,

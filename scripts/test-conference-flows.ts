@@ -8,6 +8,7 @@ import { userService } from "../src/services/userService";
 import { paperService } from "../src/services/paperService";
 import { reviewService } from "../src/services/reviewService";
 import { auditService } from "../src/services/auditService";
+import { authService } from "../src/services/authService";
 import { hasPermission, canAccessAdmin, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { PaperStatus } from "../src/types/paper";
 import { VerificationStatus } from "../src/types/user";
@@ -213,6 +214,51 @@ async function runTests() {
   assert(calcStrength("short") === 0, "Weak password (<8 chars) scores 0");
   assert(calcStrength("password123") === 2, "Alphanumeric password scores 2 (Fair)");
   assert(calcStrength("Xmerg@2026Secure!") === 4, "Strong complex password scores 4 (Strong)");
+
+  // -------------------------------------------------------------------
+  // TEST SUITE 7: Multi-Role Registration Wizard & ID Accreditation
+  // -------------------------------------------------------------------
+  console.log("\n\x1b[34m[Suite 7] Multi-Role Registration & ID Verification\x1b[0m");
+
+  const testStudentAuthor = await authService.signUp({
+    email: `student-${Date.now()}@ncat.edu`,
+    password: "Password@12345",
+    confirmPassword: "Password@12345",
+    fullName: "Alex Rivera",
+    fullNameArabic: "أليكس ريفيرا",
+    gender: "male",
+    dateOfBirth: "2001-04-12",
+    nationality: "American",
+    countryOfResidence: "United States",
+    city: "Greensboro",
+    phoneNumber: "+1 336 555 0199",
+    title: "Mr.",
+    institution: "North Carolina A&T State University",
+    department: "College of Engineering",
+    position: "Graduate Research Assistant",
+    academicDegree: "B.Sc.",
+    participationType: "Student",
+    selectedRoles: ["student_competitor", "author"],
+    attendanceMode: "in_person",
+    studentDetails: {
+      universityName: "North Carolina A&T State University",
+      degreeLevel: "masters",
+      expectedGraduation: "2027-05",
+      advisorName: "Prof. Davis",
+    },
+    idDocumentType: "student_id",
+    idDocumentNumber: "NCAT-STUDENT-9942",
+    idExpiryDate: "2028-06-01",
+    idDocumentFileName: "NCAT_Student_ID.png",
+    termsAccepted: true,
+    privacyAccepted: true,
+    dataProcessingConsent: true,
+  });
+
+  assert(testStudentAuthor.role === "student_competitor", "Primary role assigned correctly to student_competitor");
+  assert(Array.isArray(testStudentAuthor.roles) && testStudentAuthor.roles.includes("author"), "Multi-role array contains author role");
+  assert(testStudentAuthor.studentDetails?.universityName === "North Carolina A&T State University", "Student details persisted properly");
+  assert(testStudentAuthor.verificationStatus === "pending_verification", "Student ID document requires pending_verification");
 
   // -------------------------------------------------------------------
   // SUMMARY

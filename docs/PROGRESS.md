@@ -12,9 +12,9 @@
 | Milestone | Scope & Deliverables | Target Window | Status | Blockers / Sign-off |
 | :--- | :--- | :--- | :--- | :--- |
 | **M0** | **Audit of current repo/site + E4S re-brand plan + Architecture + Backlog** | **Nov 17, 2026** | **COMPLETED & APPROVED** | **Signed off by Client** |
-| **M1** | **E4S Brand UI overhaul + Firebase Auth, custom claims, Security Rules, secured `/admin`, Emulator Suite** | **Nov 17, 2026** | **COMPLETED** | **Awaiting M1 Client Review & Sign-Off to proceed to M2** |
-| **M2** | Dynamic CMS: Settings, Home blocks, 4 Tracks, 3 Timelines, bilingual EN/AR, public site live query | Nov 18 – Nov 24, 2026 | Planned | Depends on M1 sign-off |
-| **M3** | 7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications | Dec 02 – Dec 08, 2026 | Planned | **CRITICAL: Must ship before Dec 15, 2026** |
+| **M1** | **E4S Brand UI overhaul + Firebase Auth, custom claims, Security Rules, secured `/admin`, Emulator Suite** | **Nov 17, 2026** | **COMPLETED & APPROVED** | **Signed off by Client** |
+| **M2** | **Dynamic CMS: Home blocks engine, 4 Tracks, 3 Timelines, 3 Special Programs, bilingual EN/AR, seed script** | **Nov 17, 2026** | **COMPLETED & DEPLOYED** | **Live on Production** |
+| **M3** | 7-Role Registration Wizard + ID/proof upload + Admin verification + Email notifications | Dec 02 – Dec 08, 2026 | Next Milestone | **CRITICAL: Must ship before Dec 15, 2026** |
 | **M4** | Two-stage submission: Abstract submission + Reviewer matching + Double-blind scoring + Decisions | Dec 09 – Dec 14, 2026 | Planned | **CRITICAL: Must ship before Dec 15, 2026** |
 | **M5** | Full paper workflow, Program & Session drag-and-drop builder, Startup & Student Challenges | Dec 16 – Dec 30, 2026 | Planned | Opens post-Abstract cycle |
 | **M6** | Sponsors & Exhibitors portals, invoicing/payments module, badges & staff check-in QR | Jan 05 – Jan 20, 2027 | Planned | Depends on Sponsor timeline |

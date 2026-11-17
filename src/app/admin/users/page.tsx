@@ -219,10 +219,16 @@ export default function AdminUsersPage() {
               className="px-3 py-1.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
             >
               <option value="all">{isRtl ? "جميع الأدوار" : "All Roles"}</option>
-              <option value="author">{isRtl ? "مؤلف / باحث" : "Author"}</option>
-              <option value="reviewer">{isRtl ? "محكّم علمي" : "Reviewer"}</option>
-              <option value="admin">{isRtl ? "مدير" : "Admin"}</option>
-              <option value="attendee">{isRtl ? "مشارك" : "Attendee"}</option>
+              <option value="author">{isRtl ? "مؤلف / باحث (Author)" : "Research Author"}</option>
+              <option value="attendee">{isRtl ? "مشارك عام (Attendee)" : "Attendee / Delegate"}</option>
+              <option value="student_competitor">{isRtl ? "طالب منافس (Student Challenge)" : "Student Competitor"}</option>
+              <option value="startup_participant">{isRtl ? "شركة ناشئة (Startup Challenge)" : "Startup Participant"}</option>
+              <option value="reviewer">{isRtl ? "محكّم علمي (Reviewer)" : "Peer Reviewer"}</option>
+              <option value="sponsor">{isRtl ? "راعٍ رسمي (Sponsor)" : "Corporate Sponsor"}</option>
+              <option value="exhibitor">{isRtl ? "عارض (Exhibitor)" : "Exhibitor"}</option>
+              <option value="speaker">{isRtl ? "متحدث (Speaker)" : "Keynote Speaker"}</option>
+              <option value="session_chair">{isRtl ? "رئيس جلسة (Session Chair)" : "Session Chair"}</option>
+              <option value="administrator">{isRtl ? "مدير النظام (Admin)" : "Administrator"}</option>
             </select>
           </div>
         </div>
@@ -287,9 +293,16 @@ export default function AdminUsersPage() {
 
                     {/* Role */}
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-white/5 border border-border text-foreground">
-                        {u.role}
-                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {(u.roles && u.roles.length > 0 ? u.roles : [u.role]).map((r) => (
+                          <span
+                            key={r}
+                            className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-lime/10 text-brand-lime border border-brand-lime/25"
+                          >
+                            {r.replace("_", " ")}
+                          </span>
+                        ))}
+                      </div>
                     </td>
 
                     {/* Status Badge */}
@@ -377,15 +390,76 @@ export default function AdminUsersPage() {
                     <span className="block text-muted-foreground font-mono">{selectedUser.phoneNumber}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">Institution & Role</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground block">Institution & Roles</span>
                     <span className="text-foreground">{selectedUser.institution}</span>
                     <span className="block text-muted-foreground">{selectedUser.position} • {selectedUser.department}</span>
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {(selectedUser.roles && selectedUser.roles.length > 0 ? selectedUser.roles : [selectedUser.role]).map((r) => (
+                        <span key={r} className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-lime/15 text-brand-lime border border-brand-lime/30">
+                          {r.replace("_", " ")}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <span className="text-[10px] uppercase font-bold text-muted-foreground block">Nationality & Country</span>
                     <span className="text-foreground">{selectedUser.nationality} • {selectedUser.city}, {selectedUser.countryOfResidence}</span>
+                    {selectedUser.attendanceMode && (
+                      <span className="block text-[11px] text-brand-lime mt-0.5">
+                        Mode: {selectedUser.attendanceMode === "in_person" ? "In-Person (Greensboro, NC)" : "Virtual Delegate"}
+                      </span>
+                    )}
                   </div>
                 </div>
+
+                {/* Role Specific Details If Present */}
+                {selectedUser.studentDetails && (
+                  <div className="p-3.5 rounded-xl border border-brand-lime/20 bg-brand-lime/5 space-y-1 text-xs">
+                    <span className="text-[10px] uppercase font-bold text-brand-lime block">Student Challenge Details</span>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">University:</span>
+                      <span className="font-semibold text-foreground">{selectedUser.studentDetails.universityName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Degree Level:</span>
+                      <span className="font-semibold text-foreground capitalize">{selectedUser.studentDetails.degreeLevel}</span>
+                    </div>
+                    {selectedUser.studentDetails.advisorName && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Advisor:</span>
+                        <span className="text-foreground">{selectedUser.studentDetails.advisorName}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {selectedUser.startupDetails && (
+                  <div className="p-3.5 rounded-xl border border-brand-emerald/20 bg-brand-emerald/5 space-y-1 text-xs">
+                    <span className="text-[10px] uppercase font-bold text-brand-emerald block">Startup Venture Details</span>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Startup Name:</span>
+                      <span className="font-semibold text-foreground">{selectedUser.startupDetails.startupName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Track & Stage:</span>
+                      <span className="font-semibold text-foreground capitalize">{selectedUser.startupDetails.targetTrack} • {selectedUser.startupDetails.prototypeStage}</span>
+                    </div>
+                  </div>
+                )}
+
+                {selectedUser.sponsorDetails && (
+                  <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-1 text-xs">
+                    <span className="text-[10px] uppercase font-bold text-amber-400 block">Sponsor Interest</span>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Entity:</span>
+                      <span className="font-semibold text-foreground">{selectedUser.sponsorDetails.organizationName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Tier:</span>
+                      <span className="font-bold text-amber-400 uppercase">{selectedUser.sponsorDetails.tierInterest}</span>
+                    </div>
+                  </div>
+                )}
 
                 {/* ID Claimed Details */}
                 <div className="p-4 rounded-xl border border-brand-lime/20 bg-brand-lime/5 space-y-1.5 text-xs">

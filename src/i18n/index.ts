@@ -355,4 +355,8 @@ export const E4S_ROLE_KEYS: Record<UserRole, { labelKey: string; descriptionKey:
     labelKey: "role.administrator",
     descriptionKey: "roleDesc.administrator",
   },
+  admin: {
+    labelKey: "role.admin",
+    descriptionKey: "roleDesc.admin",
+  },
 };

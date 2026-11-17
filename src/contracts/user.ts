@@ -18,6 +18,7 @@ export const ADMIN_ASSIGNED_ROLES = [
   "session_chair",
   "committee_member",
   "administrator",
+  "admin",
 ] as const;
 
 export const ALL_ROLES = [...SELF_REGISTRATION_ROLES, ...ADMIN_ASSIGNED_ROLES] as const;

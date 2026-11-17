@@ -58,7 +58,7 @@ export default function ProfilePage() {
       if (user.idDocument) {
         setDocType(user.idDocument.type);
         setDocNumber(user.idDocument.documentNumber);
-        setDocExpiry(user.idDocument.expiryDate);
+        setDocExpiry(user.idDocument.expiryDate || "");
       }
     }
   }, [user]);

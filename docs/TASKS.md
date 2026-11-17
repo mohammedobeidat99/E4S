@@ -1,6 +1,21 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M1 (E4S Re-Brand & Firebase Foundation)  
+**Current Milestone:** Milestone M2 (Dynamic CMS Core & Section Engine)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
+
+---
+
+## Milestone M2: Dynamic CMS Core & Section Engine
+
+| Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M2-T01** | Publish CMS & Section Contracts | `architect` | None | `DONE` | `src/contracts/cms.ts` defining `HomeBlock`, `DEFAULT_HOME_BLOCKS`, `SpecialProgramContract` |
+| **M2-T02** | Firestore Home Blocks Service | `backend` | M2-T01 | `DONE` | `src/services/firebase/homeBlocksService.ts` with reordering, visibility toggle, caching and seed defaults |
+| **M2-T03** | Admin Home Blocks Manager UI | `admin_cms` | M2-T02 | `DONE` | `src/app/admin/content/page.tsx` with up/down reorder, visibility toggles, inline bilingual copy editing, and live preview |
+| **M2-T04** | Dynamic Home Blocks Page Wiring | `frontend` | M2-T02 | `DONE` | `src/app/page.tsx` dynamically renders enabled blocks in user-specified order with zero SSR layout shift |
+| **M2-T05** | Special Programs & Innovation Challenges Component | `frontend` | M2-T01 | `DONE` | `src/components/home/SpecialProgramsSection.tsx` rendering International Research, Startup, and Student challenges |
+| **M2-T06** | Section A Facts Master Seed Script | `backend` | M2-T01 | `DONE` | `scripts/seed-e4s-facts.ts` populating Firestore with all 4 tracks, 24 topics, 3 timelines, 3 programs |
+| **M2-T07** | Theme & Visual Aesthetic Restoration | `designer` | None | `DONE` | Restored original dark futuristic theme, neon lime/emerald accents, glowing cards, and dark default mode per user request |
+| **M2-T08** | Full Platform Verification & Automated Tests | `qa` | All M2 tasks | `DONE` | 39/39 tests passed, 31/31 routes compiled, 0 type errors |
 
 ---
 
