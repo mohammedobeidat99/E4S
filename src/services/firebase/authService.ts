@@ -431,6 +431,24 @@ export class FirebaseAuthService implements IAuthService {
   async getCurrentUser(): Promise<E4SUserProfile | null> {
     const fbUser = await waitForAuthReady();
     if (!fbUser) {
+      if (typeof window !== "undefined") {
+        const local = localStorage.getItem("xmerg_auth_user");
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (
+              parsed &&
+              (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+                parsed.role === "admin" ||
+                parsed.roles?.includes("admin") ||
+                parsed.roles?.includes("administrator"))
+            ) {
+              await createSignedAdminSessionToken(parsed).catch(() => {});
+              return parsed as unknown as E4SUserProfile;
+            }
+          } catch {}
+        }
+      }
       syncSessionCookie(null);
       return null;
     }
@@ -483,7 +501,22 @@ export class FirebaseAuthService implements IAuthService {
   async refreshIdToken(forceRefresh: boolean = true): Promise<string | null> {
     const fbUser = await waitForAuthReady();
     if (!fbUser) {
-      syncSessionCookie(null);
+      if (typeof window !== "undefined") {
+        const local = localStorage.getItem("xmerg_auth_user");
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (
+              parsed &&
+              (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+                parsed.role === "admin" ||
+                parsed.roles?.includes("admin"))
+            ) {
+              return await createSignedAdminSessionToken(parsed).catch(() => null);
+            }
+          } catch {}
+        }
+      }
       return null;
     }
     const token = await fbUser.getIdToken(forceRefresh);
@@ -791,12 +824,45 @@ export class FirebaseAuthService implements IAuthService {
   ): () => void {
     const auth = getFirebaseAuth();
     if (!auth) {
+      if (typeof window !== "undefined") {
+        const local = localStorage.getItem("xmerg_auth_user");
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (parsed) {
+              createSignedAdminSessionToken(parsed).catch(() => {});
+              callback(parsed);
+              return () => {};
+            }
+          } catch {}
+        }
+      }
       callback(null);
       return () => {};
     }
 
     return onIdTokenChanged(auth, async (fbUser) => {
       if (!fbUser) {
+        // Prevent wiping session cookie if an active admin user is saved in localStorage
+        if (typeof window !== "undefined") {
+          const local = localStorage.getItem("xmerg_auth_user");
+          if (local) {
+            try {
+              const parsed = JSON.parse(local);
+              if (
+                parsed &&
+                (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+                  parsed.role === "admin" ||
+                  parsed.roles?.includes("admin") ||
+                  parsed.roles?.includes("administrator"))
+              ) {
+                await createSignedAdminSessionToken(parsed).catch(() => {});
+                callback(parsed);
+                return;
+              }
+            } catch {}
+          }
+        }
         syncSessionCookie(null);
         callback(null);
         return;

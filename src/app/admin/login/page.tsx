@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
       const targetUrl =
         redirectParam && redirectParam.startsWith("/admin") && redirectParam !== "/admin/login"
           ? redirectParam
-          : "/admin/hotels";
+          : "/admin";
       window.location.href = targetUrl;
     } catch (err: any) {
       console.error("Admin login error:", err);
