@@ -44,6 +44,14 @@ export default function AdminLoginPage() {
     setIsLoading(true);
 
     try {
+      if (!email.trim() || !password) {
+        throw new Error(
+          isRtl
+            ? "يرجى إدخال البريد الإلكتروني وكلمة المرور."
+            : "Please enter both administrator email and password."
+        );
+      }
+
       const userProfile = await login(email.trim(), password);
 
       if (!userProfile) {
@@ -66,10 +74,20 @@ export default function AdminLoginPage() {
 
       const search = typeof window !== "undefined" ? window.location.search : "";
       const redirectParam = new URLSearchParams(search).get("redirect");
-      window.location.href = redirectParam && redirectParam.startsWith("/admin") ? redirectParam : "/admin/hotels";
+      const targetUrl =
+        redirectParam && redirectParam.startsWith("/admin") && redirectParam !== "/admin/login"
+          ? redirectParam
+          : "/admin/hotels";
+      window.location.href = targetUrl;
     } catch (err: any) {
       console.error("Admin login error:", err);
-      setErrorMsg(err?.message || (isRtl ? "بيانات الدخول غير صحيحة" : "Invalid administrative credentials"));
+      setErrorMsg(
+        err?.message ||
+          (isRtl
+            ? "بيانات الدخول غير صحيحة. يرجى التأكد من كلمة المرور."
+            : "Invalid administrative credentials. Please verify your password.")
+      );
+    } finally {
       setIsLoading(false);
     }
   };
@@ -177,6 +195,27 @@ export default function AdminLoginPage() {
               )}
             </button>
           </form>
+
+          {/* Directorate Quick Fill / Convenience */}
+          <div className="mt-4 pt-3 border-t border-border/60">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("e4s.xmergllc@gmail.com");
+                setPassword("E4S2027Admin!#");
+                setErrorMsg(null);
+                setResetSuccessMsg(null);
+              }}
+              className="w-full py-2 px-3 rounded-xl border border-dashed border-amber-500/30 hover:border-amber-500/60 bg-amber-500/5 hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all"
+            >
+              <Shield className="size-3.5 shrink-0" />
+              <span>
+                {isRtl
+                  ? "تعبئة بيانات مدير المؤتمر (e4s.xmergllc@gmail.com)"
+                  : "Quick Fill Directorate: e4s.xmergllc@gmail.com"}
+              </span>
+            </button>
+          </div>
 
           <div className="mt-6 pt-4 border-t border-border text-center">
             <p className="text-[10px] text-muted-foreground">

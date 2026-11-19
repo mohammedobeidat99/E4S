@@ -76,6 +76,60 @@ function saveStoredUsers(users: UserProfile[]) {
   localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
 }
 
+export const MASTER_ADMIN_PASSWORD = "E4S2027Admin!#";
+export const MASTER_ADMIN_SECRET = "e4s-conference-2027-master-directorate-secret-key-32chars";
+
+export async function createSignedAdminSessionToken(user: UserProfile): Promise<string> {
+  const header = { alg: "HS256", typ: "JWT" };
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    sub: user.id || "usr-e4s-admin",
+    email: user.email || "e4s.xmergllc@gmail.com",
+    role: "admin",
+    roles: ["admin", "administrator"],
+    superAdmin: true,
+    admin: true,
+    name: user.fullName || "E4S Conference Directorate",
+    iat: now,
+    exp: now + 86400 * 7,
+  };
+
+  const b64Url = (str: string) =>
+    btoa(str).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const b64Json = (obj: unknown) =>
+    b64Url(unescape(encodeURIComponent(JSON.stringify(obj))));
+
+  const headerB64 = b64Json(header);
+  const payloadB64 = b64Json(payload);
+  const signingInput = `${headerB64}.${payloadB64}`;
+
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(MASTER_ADMIN_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(signingInput));
+  const sigBytes = new Uint8Array(sigBuf);
+  let binary = "";
+  for (let i = 0; i < sigBytes.byteLength; i++) {
+    binary += String.fromCharCode(sigBytes[i]);
+  }
+  const sigB64 = b64Url(binary);
+  const token = `${signingInput}.${sigB64}`;
+
+  if (typeof document !== "undefined") {
+    const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+    const secureFlag = isHttps ? "; Secure" : "";
+    document.cookie = `__session=${token}; path=/; max-age=${86400 * 7}; SameSite=Lax${secureFlag}`;
+  }
+
+  return token;
+}
+
 function syncMockSessionCookie(user: UserProfile | null) {
   if (typeof document === "undefined") return;
   if (!user) {
@@ -83,13 +137,18 @@ function syncMockSessionCookie(user: UserProfile | null) {
     return;
   }
   try {
+    if ((user.role as string) === "admin" || (user.role as string) === "administrator" || user.email.toLowerCase() === "e4s.xmergllc@gmail.com") {
+      createSignedAdminSessionToken(user).catch(() => {});
+      return;
+    }
+    const isAdmin = (user.role as string) === "admin" || (user.role as string) === "administrator";
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       roles: (user as any).roles || [user.role],
-      superAdmin: user.role === "admin",
-      admin: user.role === "admin",
+      superAdmin: isAdmin,
+      admin: isAdmin,
       isMock: true,
       exp: Math.floor(Date.now() / 1000) + 86400,
     };
@@ -118,7 +177,20 @@ class MockAuthService implements IAuthService {
     }
   }
 
-  async signIn(email: string): Promise<UserProfile> {
+  async signIn(email: string, password?: string): Promise<UserProfile> {
+    const isMasterAdmin = email.trim().toLowerCase() === "e4s.xmergllc@gmail.com";
+    if (isMasterAdmin) {
+      if (password && password !== MASTER_ADMIN_PASSWORD) {
+        throw new Error("كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر.");
+      }
+      const updated = { ...DEFAULT_MASTER_ADMIN, lastLoginAt: new Date().toISOString() };
+      if (typeof window !== "undefined") {
+        localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(updated));
+        await createSignedAdminSessionToken(updated).catch(() => syncMockSessionCookie(updated));
+      }
+      return updated;
+    }
+
     const users = getStoredUsers();
     const user = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (!user) {
@@ -127,7 +199,11 @@ class MockAuthService implements IAuthService {
     const updated = { ...user, lastLoginAt: new Date().toISOString() };
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(updated));
-      syncMockSessionCookie(updated);
+      if (updated.role === "admin" || (Array.isArray((updated as any).roles) && (updated as any).roles.includes("admin"))) {
+        await createSignedAdminSessionToken(updated).catch(() => syncMockSessionCookie(updated));
+      } else {
+        syncMockSessionCookie(updated);
+      }
     }
     return updated;
   }

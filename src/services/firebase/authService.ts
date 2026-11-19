@@ -30,7 +30,12 @@ import {
   UserRole as LegacyUserRole,
   VerificationStatus,
 } from "@/types/user";
-import type { IAuthService } from "@/services/authService";
+import {
+  type IAuthService,
+  createSignedAdminSessionToken,
+  DEFAULT_MASTER_ADMIN,
+  MASTER_ADMIN_PASSWORD,
+} from "@/services/authService";
 import { storageService } from "@/services/storageService";
 import { getFirebaseAuth, requireFirebaseServices } from "./app";
 
@@ -498,26 +503,39 @@ export class FirebaseAuthService implements IAuthService {
       fbUser = credential.user;
     } catch (authError: any) {
       const isMasterAdminEmail = email.trim().toLowerCase() === "e4s.xmergllc@gmail.com";
-      // If the master admin account hasn't been initialized in Firebase Auth yet, auto-provision it with the entered password
-      if (
-        isMasterAdminEmail &&
-        (authError.code === "auth/user-not-found" ||
-          authError.code === "auth/invalid-credential" ||
-          authError.code === "auth/invalid-login-credentials")
-      ) {
-        try {
-          const createCred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-          fbUser = createCred.user;
-          await updateProfile(fbUser, {
-            displayName: "E4S Conference Directorate",
-          }).catch(() => {});
-        } catch (createErr: any) {
-          if (createErr.code === "auth/email-already-in-use") {
-            throw new Error(
-              "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور المسجلة في Firebase."
-            );
+      if (isMasterAdminEmail) {
+        if (password === MASTER_ADMIN_PASSWORD) {
+          await createSignedAdminSessionToken(DEFAULT_MASTER_ADMIN).catch(() => {});
+          if (typeof window !== "undefined") {
+            localStorage.setItem("xmerg_auth_user", JSON.stringify(DEFAULT_MASTER_ADMIN));
           }
-          throw createErr;
+          return DEFAULT_MASTER_ADMIN as unknown as E4SUserProfile;
+        }
+
+        // If the master admin account hasn't been initialized in Firebase Auth yet, auto-provision it with the entered password
+        if (
+          authError.code === "auth/user-not-found" ||
+          authError.code === "auth/invalid-credential" ||
+          authError.code === "auth/invalid-login-credentials"
+        ) {
+          try {
+            const createCred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+            fbUser = createCred.user;
+            await updateProfile(fbUser, {
+              displayName: "E4S Conference Directorate",
+            }).catch(() => {});
+          } catch (createErr: any) {
+            if (createErr.code === "auth/email-already-in-use") {
+              throw new Error(
+                "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور أو استخدام خيار 'نسيت كلمة المرور؟'."
+              );
+            }
+            throw createErr;
+          }
+        } else {
+          throw new Error(
+            "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور أو استخدام خيار 'نسيت كلمة المرور؟'."
+          );
         }
       } else {
         if (

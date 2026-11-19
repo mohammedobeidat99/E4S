@@ -72,8 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(res);
           return res;
         } catch (fbErr: any) {
-          if (email.endsWith("@demo.com") || email.toLowerCase() === "e4s.xmergllc@gmail.com") {
-            const mockRes = await mockAuthService.signIn(email);
+          if (email.endsWith("@demo.com")) {
+            const mockRes = await mockAuthService.signIn(email, password);
             setUser(mockRes);
             return mockRes;
           }
