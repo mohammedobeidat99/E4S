@@ -93,14 +93,14 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-2 sm:gap-4">
           {/* Brand Logo - Responsive sizing to prevent mobile header overflow */}
-          <div className="shrink-0 flex items-center">
+          <div className="shrink-0 flex items-center" dir="ltr">
             <div className="sm:hidden">
-              <Link href="/" className="inline-flex items-center gap-1.5 p-1 -m-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
+              <Link href="/" dir="ltr" className="inline-flex items-center gap-1.5 p-1 -m-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
                 <E4SMark className="h-8 w-auto" />
                 <span className="text-xs font-extrabold tracking-wider text-foreground">2027</span>
               </Link>
             </div>
-            <div className="hidden sm:block">
+            <div className="hidden sm:block" dir="ltr">
               <E4SLogo size="md" showTagline={true} />
             </div>
           </div>

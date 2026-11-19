@@ -136,6 +136,7 @@ export function E4SMark({
       viewBox="0 0 118 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      style={{ direction: "ltr" }}
       className={cn("shrink-0", className)}
       role="img"
       aria-label="E4S Conference Mark"
@@ -176,6 +177,7 @@ export function E4SLogo({
       viewBox={viewBox}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      style={{ direction: "ltr" }}
       className={cn(
         "select-none transition-transform duration-200 group-hover:scale-[1.01]",
         sizeMap[size],
@@ -207,6 +209,10 @@ export function E4SLogo({
         x="136"
         y={showTagline ? "34" : "40"}
         className={tones.navyFill}
+        direction="ltr"
+        textAnchor="start"
+        unicodeBidi="bidi-override"
+        style={{ direction: "ltr", textAnchor: "start" }}
         fontFamily="var(--font-display), 'Plus Jakarta Sans', system-ui, sans-serif"
         fontSize="24"
         fontWeight="800"
@@ -221,6 +227,10 @@ export function E4SLogo({
           x="137"
           y="53"
           className={tones.taglineFill}
+          direction="ltr"
+          textAnchor="start"
+          unicodeBidi="bidi-override"
+          style={{ direction: "ltr", textAnchor: "start" }}
           fontFamily="var(--font-display), 'Plus Jakarta Sans', system-ui, sans-serif"
           fontSize="12.5"
           fontWeight="600"
@@ -237,6 +247,7 @@ export function E4SLogo({
     return (
       <Link
         href="/"
+        dir="ltr"
         className="inline-flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md p-1 -m-1"
         aria-label="E4S Conference Home"
       >
@@ -245,5 +256,9 @@ export function E4SLogo({
     );
   }
 
-  return <div className="inline-flex items-center group">{svgElement}</div>;
+  return (
+    <div dir="ltr" className="inline-flex items-center group">
+      {svgElement}
+    </div>
+  );
 }
