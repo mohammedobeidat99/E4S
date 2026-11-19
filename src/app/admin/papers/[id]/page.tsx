@@ -98,12 +98,14 @@ export default function AdminPaperDetailPage() {
         ? "The reviewers and editorial board are pleased to accept your full manuscript for presentation and inclusion in the E4S 2027 Conference Proceedings."
         : decision === "revision_required"
         ? "The reviewers have requested revisions to the manuscript. Please address the feedback in your response before submitting a revised version."
-        : "After careful review, we regret to inform you that your submission cannot be accepted for E4S 2027.";
+        : decision === "abstract_rejected"
+        ? "Thank you for your submission. After careful review, your abstract has not been accepted for this edition."
+        : "Your manuscript has concluded editorial evaluation.";
 
     setDecisionNotes(defaultNotes);
-    setEmailSubject(`[E4S 2027] Editorial Decision: ${paper.paperCode} - ${decision.replace(/_/g, " ").toUpperCase()}`);
+    setEmailSubject(`[E4S 2027] Official Editorial Decision: ${paper.paperCode}`);
     setEmailBody(
-      `Dear ${paper.primaryAuthorName},\n\nThe Editorial Board for Track "${paper.trackId.toUpperCase()}" has reached an official decision regarding your submission:\n\nTitle: "${paper.title}"\nReference Code: ${paper.paperCode}\nDecision: ${decision.replace(/_/g, " ").toUpperCase()}\n\nEditorial Notes:\n${defaultNotes}\n\nPlease visit the E4S 2027 Author Portal at https://conference.xmergllc.com/portal/submissions/${paper.id} to take the necessary next steps.\n\nSincerely,\nDr. Zaid Al-Qadi\nGeneral Chair, E4S International Conference 2027\nNorth Carolina A&T State University`
+      `Dear ${paper.primaryAuthorName},\n\nWe have completed the editorial review for your submission:\n\nPaper Code: ${paper.paperCode}\nTitle: "${paper.title}"\nTrack: ${paper.trackId.toUpperCase()}\n\nOfficial Decision: ${decision.replace(/_/g, " ").toUpperCase()}\n\nNotes from Editorial Committee:\n${defaultNotes}\n\nPlease visit the Participant Portal to review full reviewer remarks and download any attachments.\n\nWarm regards,\nE4S 2027 Conference Editorial Secretariat\nNorth Carolina A&T State University`
     );
     setDecisionModalOpen(true);
   };
@@ -124,7 +126,7 @@ export default function AdminPaperDetailPage() {
       setFeedbackNotice(`Decision "${selectedDecision}" recorded successfully. Notification dispatched to ${res.recipient}.`);
       setDecisionModalOpen(false);
     } catch (err: any) {
-      alert(err.message || "Failed to issue decision");
+      alert(err?.message || "Failed to issue decision");
     } finally {
       setIsIssuingDecision(false);
     }
@@ -135,7 +137,6 @@ export default function AdminPaperDetailPage() {
     if (!paper) return;
     setIsSubmittingReview(true);
     try {
-      // Find or create review assignment
       let rev = reviews.find((r) => r.reviewerId === (user?.id || "admin-rev"));
       let revId = rev?.id;
       if (!revId) {
@@ -159,8 +160,12 @@ export default function AdminPaperDetailPage() {
         confidentialCommentsToChair: confidentialComments,
       });
 
+      setFeedbackNotice("Review rubric submitted and saved successfully.");
+      setCommentsToAuthor("");
+      setConfidentialComments("");
       await loadData();
-      setFeedbackNotice("Evaluation submitted successfully. Scores and weighted average updated.");
+    } catch (err: any) {
+      alert(err?.message || "Failed to submit review");
     } finally {
       setIsSubmittingReview(false);
     }
@@ -175,14 +180,14 @@ export default function AdminPaperDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="p-12 text-center text-slate-400 text-sm">Loading submission details...</div>;
+    return <div className="p-12 text-center text-muted-foreground text-sm">Loading submission details...</div>;
   }
 
   if (!paper) {
     return (
-      <div className="p-12 text-center rounded-2xl border border-slate-800 bg-[#141c2e]">
-        <h2 className="text-base font-bold text-white">Submission Not Found</h2>
-        <Link href="/admin/papers" className="mt-4 inline-block text-xs text-lime-400 hover:underline">
+      <div className="p-12 text-center rounded-2xl border border-border bg-card">
+        <h2 className="text-base font-bold text-foreground">Submission Not Found</h2>
+        <Link href="/admin/papers" className="mt-4 inline-block text-xs text-amber-500 font-semibold hover:underline">
           Back to Submissions
         </Link>
       </div>
@@ -195,26 +200,26 @@ export default function AdminPaperDetailPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto py-6 px-4">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <Link
             href="/admin/papers"
-            className="text-xs text-slate-400 hover:text-lime-400 flex items-center gap-1 mb-2 font-semibold"
+            className="text-xs text-muted-foreground hover:text-amber-500 flex items-center gap-1 mb-2 font-semibold transition-colors"
           >
-            <span>← Back to Submissions Desk</span>
+            <span>← {isRtl ? "العودة إلى مكتب الأوراق العلمية" : "Back to Submissions Desk"}</span>
           </Link>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-lime-400/10 text-lime-400 border border-lime-400/30">
+            <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
               {paper.paperCode}
             </span>
-            <span className="text-xs text-slate-400 uppercase font-bold">
+            <span className="text-xs text-muted-foreground uppercase font-bold">
               Track: {paper.trackId.toUpperCase()}
             </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/20 text-blue-300 border border-blue-500/30">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
               {paper.stage?.replace(/_/g, " ") || "Stage 1: Abstract"}
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold font-display text-foreground mt-1">
             {paper.title}
           </h1>
         </div>
@@ -225,8 +230,8 @@ export default function AdminPaperDetailPage() {
             onClick={handleTogglePublishFeedback}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
               paper.feedbackPublished
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
-                : "bg-slate-800 border-slate-700 text-slate-300 hover:text-white"
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                : "bg-card border-border text-foreground hover:bg-muted"
             }`}
           >
             {paper.feedbackPublished ? "Feedback Published to Author" : "Publish Feedback to Author"}
@@ -235,29 +240,29 @@ export default function AdminPaperDetailPage() {
       </div>
 
       {feedbackNotice && (
-        <div className="p-4 rounded-xl bg-lime-950/40 border border-lime-500/40 text-lime-300 text-xs flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-lime-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-amber-500 shrink-0" />
             <span>{feedbackNotice}</span>
           </div>
-          <button onClick={() => setFeedbackNotice(null)} className="text-slate-400 hover:text-white">
+          <button onClick={() => setFeedbackNotice(null)} className="text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Editorial Decision Command Bar */}
-      <div className="bg-[#141c2e] border border-lime-500/30 rounded-2xl p-6 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800 mb-4">
+      <div className="bg-card border border-amber-500/30 rounded-2xl p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border mb-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-lime-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">
               Editorial Action Desk
             </span>
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-foreground">
               Issue Official Editorial Decision
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Current Status: <span className="text-white font-mono font-bold uppercase">{paper.status.replace(/_/g, " ")}</span>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Current Status: <span className="text-foreground font-mono font-bold uppercase">{paper.status.replace(/_/g, " ")}</span>
             </p>
           </div>
 
@@ -267,20 +272,20 @@ export default function AdminPaperDetailPage() {
               <>
                 <button
                   onClick={() => handleOpenDecisionModal("abstract_accepted")}
-                  className="px-4 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Accept Abstract (Unlock Stage 2)</span>
                 </button>
                 <button
                   onClick={() => handleOpenDecisionModal("abstract_revision_required")}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all"
+                  className="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-bold transition-all"
                 >
                   <span>Request Abstract Revision</span>
                 </button>
                 <button
                   onClick={() => handleOpenDecisionModal("abstract_rejected")}
-                  className="px-4 py-2 rounded-xl bg-red-950/60 border border-red-500/40 hover:bg-red-900/60 text-red-300 text-xs font-bold transition-all"
+                  className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-all"
                 >
                   <span>Reject Abstract</span>
                 </button>
@@ -292,26 +297,26 @@ export default function AdminPaperDetailPage() {
               <>
                 <button
                   onClick={() => handleOpenDecisionModal("accepted")}
-                  className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>Accept Full Paper (Unlock Camera-Ready)</span>
                 </button>
                 <button
                   onClick={() => handleOpenDecisionModal("accepted_with_minor_revision")}
-                  className="px-4 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold transition-all"
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-all"
                 >
                   <span>Accept with Minor Rev</span>
                 </button>
                 <button
                   onClick={() => handleOpenDecisionModal("revision_required")}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all"
+                  className="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-bold transition-all"
                 >
                   <span>Request Major Revision</span>
                 </button>
                 <button
                   onClick={() => handleOpenDecisionModal("rejected")}
-                  className="px-4 py-2 rounded-xl bg-red-950/60 border border-red-500/40 hover:bg-red-900/60 text-red-300 text-xs font-bold transition-all"
+                  className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition-all"
                 >
                   <span>Reject Paper</span>
                 </button>
@@ -325,17 +330,17 @@ export default function AdminPaperDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Abstract & Metadata */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-4 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Abstract Text (Stage 1)
             </h3>
-            <p className="text-sm text-slate-200 leading-relaxed bg-[#0b0f19] p-4 rounded-xl border border-slate-800">
+            <p className="text-sm text-foreground leading-relaxed bg-muted p-4 rounded-xl border border-border">
               {paper.abstract}
             </p>
 
             <div className="flex flex-wrap gap-2 pt-2">
               {paper.keywords.map((kw, i) => (
-                <span key={i} className="px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300">
+                <span key={i} className="px-2.5 py-1 rounded-lg text-xs bg-muted border border-border text-foreground">
                   {kw}
                 </span>
               ))}
@@ -343,28 +348,28 @@ export default function AdminPaperDetailPage() {
           </div>
 
           {/* Files & Manuscripts */}
-          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-3 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Manuscripts & Uploaded Versions
             </h3>
             {paper.versions.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800 text-xs text-slate-400 text-center">
+              <div className="p-4 rounded-xl bg-muted border border-border text-xs text-muted-foreground text-center">
                 No full paper uploaded yet. Currently in Stage 1 Abstract phase.
               </div>
             ) : (
               paper.versions.map((v) => (
-                <div key={v.versionNumber} className="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-800 flex items-center justify-between text-xs">
+                <div key={v.versionNumber} className="p-3.5 rounded-xl bg-muted border border-border flex items-center justify-between text-xs">
                   <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-lime-400" />
+                    <FileText className="w-4 h-4 text-amber-500" />
                     <div>
-                      <span className="font-bold text-white block">v{v.versionNumber}: {v.fileName}</span>
-                      <span className="text-[10px] text-slate-500">{new Date(v.uploadedAt).toLocaleString()} • {(v.fileSize / 1024 / 1024).toFixed(2)} MB</span>
+                      <span className="font-bold text-foreground block">v{v.versionNumber}: {v.fileName}</span>
+                      <span className="text-[10px] text-muted-foreground">{new Date(v.uploadedAt).toLocaleString()} • {(v.fileSize / 1024 / 1024).toFixed(2)} MB</span>
                     </div>
                   </div>
                   <a
                     href={v.fileUrl}
                     download
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-lime-400 text-xs font-semibold flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center gap-1 shadow-sm"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download</span>
@@ -375,20 +380,20 @@ export default function AdminPaperDetailPage() {
           </div>
 
           {/* Authors List (Unblinded for Editor) */}
-          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-3 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Authors & Affiliations (Editorial View)
             </h3>
-            <div className="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-800 text-xs">
-              <span className="text-[10px] font-bold uppercase text-lime-400 block">Primary Author</span>
-              <span className="font-bold text-white block mt-0.5">{paper.primaryAuthorName} ({paper.primaryAuthorEmail})</span>
-              <span className="text-slate-400 block text-[11px]">{paper.primaryAuthorAffiliation}</span>
+            <div className="p-3.5 rounded-xl bg-muted border border-border text-xs">
+              <span className="text-[10px] font-bold uppercase text-amber-500 block">Primary Author</span>
+              <span className="font-bold text-foreground block mt-0.5">{paper.primaryAuthorName} ({paper.primaryAuthorEmail})</span>
+              <span className="text-muted-foreground block text-[11px]">{paper.primaryAuthorAffiliation}</span>
             </div>
             {paper.coAuthors.map((coa, i) => (
-              <div key={i} className="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-800 text-xs">
-                <span className="text-[10px] font-bold uppercase text-emerald-400 block">Co-Author</span>
-                <span className="font-bold text-white block mt-0.5">{coa.name} ({coa.email})</span>
-                <span className="text-slate-400 block text-[11px]">{coa.affiliation} • {coa.country}</span>
+              <div key={i} className="p-3.5 rounded-xl bg-muted border border-border text-xs">
+                <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block">Co-Author</span>
+                <span className="font-bold text-foreground block mt-0.5">{coa.name} ({coa.email})</span>
+                <span className="text-muted-foreground block text-[11px]">{coa.affiliation} • {coa.country}</span>
               </div>
             ))}
           </div>
@@ -396,15 +401,15 @@ export default function AdminPaperDetailPage() {
 
         {/* Right Column: 5-Criteria Rubric Evaluation Form */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div className="bg-card border border-border rounded-2xl p-6 space-y-5 shadow-sm">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
-                <h3 className="text-sm font-bold text-white">5-Criteria Rubric Scoring</h3>
-                <span className="text-xs text-slate-400">Double-Blind Peer Review Metric</span>
+                <h3 className="text-sm font-bold text-foreground">5-Criteria Rubric Scoring</h3>
+                <span className="text-xs text-muted-foreground">Double-Blind Peer Review Metric</span>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-400 block">Weighted Score</span>
-                <span className="text-xl font-bold font-mono text-lime-400">{currentWeighted}%</span>
+                <span className="text-xs text-muted-foreground block">Weighted Score</span>
+                <span className="text-xl font-bold font-mono text-amber-500">{currentWeighted}%</span>
               </div>
             </div>
 
@@ -412,8 +417,8 @@ export default function AdminPaperDetailPage() {
               {/* Criterion 1: Originality */}
               <div>
                 <div className="flex justify-between mb-1">
-                  <label className="font-semibold text-slate-300">1. Originality & Novelty (20%)</label>
-                  <span className="font-bold text-lime-400">{originality} / 5</span>
+                  <label className="font-semibold text-foreground">1. Originality & Novelty (20%)</label>
+                  <span className="font-bold text-amber-500">{originality} / 5</span>
                 </div>
                 <input
                   type="range"
@@ -421,15 +426,15 @@ export default function AdminPaperDetailPage() {
                   max="5"
                   value={originality}
                   onChange={(e) => setOriginality(Number(e.target.value))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-amber-500"
                 />
               </div>
 
               {/* Criterion 2: Technical Quality */}
               <div>
                 <div className="flex justify-between mb-1">
-                  <label className="font-semibold text-slate-300">2. Technical Quality & Rigor (25%)</label>
-                  <span className="font-bold text-lime-400">{technicalQuality} / 5</span>
+                  <label className="font-semibold text-foreground">2. Technical Quality & Rigor (25%)</label>
+                  <span className="font-bold text-amber-500">{technicalQuality} / 5</span>
                 </div>
                 <input
                   type="range"
@@ -437,15 +442,15 @@ export default function AdminPaperDetailPage() {
                   max="5"
                   value={technicalQuality}
                   onChange={(e) => setTechnicalQuality(Number(e.target.value))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-amber-500"
                 />
               </div>
 
               {/* Criterion 3: Relevance */}
               <div>
                 <div className="flex justify-between mb-1">
-                  <label className="font-semibold text-slate-300">3. Relevance to Track Scope (20%)</label>
-                  <span className="font-bold text-lime-400">{relevance} / 5</span>
+                  <label className="font-semibold text-foreground">3. Relevance to Track Scope (20%)</label>
+                  <span className="font-bold text-amber-500">{relevance} / 5</span>
                 </div>
                 <input
                   type="range"
@@ -453,15 +458,15 @@ export default function AdminPaperDetailPage() {
                   max="5"
                   value={relevance}
                   onChange={(e) => setRelevance(Number(e.target.value))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-amber-500"
                 />
               </div>
 
               {/* Criterion 4: Clarity */}
               <div>
                 <div className="flex justify-between mb-1">
-                  <label className="font-semibold text-slate-300">4. Clarity & Presentation (15%)</label>
-                  <span className="font-bold text-lime-400">{clarity} / 5</span>
+                  <label className="font-semibold text-foreground">4. Clarity & Presentation (15%)</label>
+                  <span className="font-bold text-amber-500">{clarity} / 5</span>
                 </div>
                 <input
                   type="range"
@@ -469,15 +474,15 @@ export default function AdminPaperDetailPage() {
                   max="5"
                   value={clarity}
                   onChange={(e) => setClarity(Number(e.target.value))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-amber-500"
                 />
               </div>
 
               {/* Criterion 5: Significance */}
               <div>
                 <div className="flex justify-between mb-1">
-                  <label className="font-semibold text-slate-300">5. Significance & Impact (20%)</label>
-                  <span className="font-bold text-lime-400">{significance} / 5</span>
+                  <label className="font-semibold text-foreground">5. Significance & Impact (20%)</label>
+                  <span className="font-bold text-amber-500">{significance} / 5</span>
                 </div>
                 <input
                   type="range"
@@ -485,17 +490,17 @@ export default function AdminPaperDetailPage() {
                   max="5"
                   value={significance}
                   onChange={(e) => setSignificance(Number(e.target.value))}
-                  className="w-full accent-lime-400"
+                  className="w-full accent-amber-500"
                 />
               </div>
 
               {/* Recommendation */}
               <div className="pt-2">
-                <label className="font-semibold text-slate-300 block mb-1">Reviewer Recommendation</label>
+                <label className="font-semibold text-foreground block mb-1">Reviewer Recommendation</label>
                 <select
                   value={recommendation}
                   onChange={(e) => setRecommendation(e.target.value as ReviewRecommendation)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                 >
                   <option value="accept">Accept</option>
                   <option value="minor_revision">Minor Revision</option>
@@ -506,33 +511,33 @@ export default function AdminPaperDetailPage() {
 
               {/* Constructive Comments */}
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Constructive Comments to Author</label>
+                <label className="font-semibold text-foreground block mb-1">Constructive Comments to Author</label>
                 <textarea
                   rows={4}
                   value={commentsToAuthor}
                   onChange={(e) => setCommentsToAuthor(e.target.value)}
                   placeholder="Provide objective, structured feedback on strengths and areas for improvement..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-amber-500 text-xs"
                   required
                 />
               </div>
 
               {/* Confidential Comments */}
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Confidential Notes to Track Chair</label>
+                <label className="font-semibold text-foreground block mb-1">Confidential Notes to Track Chair</label>
                 <textarea
                   rows={2}
                   value={confidentialComments}
                   onChange={(e) => setConfidentialComments(e.target.value)}
                   placeholder="Private comments visible only to the editorial committee..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-amber-500 text-xs"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmittingReview}
-                className="w-full py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs shadow-lg shadow-lime-400/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm disabled:opacity-50 transition-all flex items-center justify-center gap-2"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSubmittingReview ? "Submitting Evaluation..." : "Save Review Assessment"}</span>
@@ -544,59 +549,59 @@ export default function AdminPaperDetailPage() {
 
       {/* Decision Email Modal */}
       {decisionModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
                   Editorial Decision & Dispatch
                 </span>
-                <h3 className="text-xl font-bold text-white mt-1">
+                <h3 className="text-xl font-bold font-display text-foreground mt-1">
                   Issue Decision: {selectedDecision.replace(/_/g, " ").toUpperCase()}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Confirm the editorial notes and email communication sent to the author.
                 </p>
               </div>
-              <button onClick={() => setDecisionModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setDecisionModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-4 text-xs">
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Editorial Action Note (Logged to Audit Trail)</label>
+                <label className="font-semibold text-foreground block mb-1">Editorial Action Note (Logged to Audit Trail)</label>
                 <textarea
                   rows={2}
                   value={decisionNotes}
                   onChange={(e) => setDecisionNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Email Subject</label>
+                <label className="font-semibold text-foreground block mb-1">Email Subject</label>
                 <input
                   type="text"
                   value={emailSubject}
                   onChange={(e) => setEmailSubject(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Email Body (Variables Interpolated)</label>
+                <label className="font-semibold text-foreground block mb-1">Email Body (Variables Interpolated)</label>
                 <textarea
                   rows={7}
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white font-mono text-xs leading-relaxed focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono text-xs leading-relaxed focus:outline-none focus:border-amber-500"
                 />
               </div>
 
-              <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-500/30 text-blue-300">
-                <p className="font-semibold">Automatic Workflow Trigger:</p>
-                <p className="mt-0.5 text-slate-300 text-[11px]">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-foreground">
+                <p className="font-semibold text-amber-600 dark:text-amber-400">Automatic Workflow Trigger:</p>
+                <p className="mt-0.5 text-muted-foreground text-[11px]">
                   {selectedDecision === "abstract_accepted"
                     ? "Accepting the abstract will automatically unlock Stage 2 in the author's portal, enabling Blinded Full Paper PDF upload."
                     : selectedDecision === "accepted"
@@ -610,7 +615,7 @@ export default function AdminPaperDetailPage() {
               <button
                 type="button"
                 onClick={() => setDecisionModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold"
+                className="px-4 py-2.5 rounded-xl border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -618,7 +623,7 @@ export default function AdminPaperDetailPage() {
                 type="button"
                 onClick={handleConfirmDecision}
                 disabled={isIssuingDecision}
-                className="px-6 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold shadow-lg shadow-lime-400/20 disabled:opacity-50 flex items-center gap-1.5"
+                className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>{isIssuingDecision ? "Dispatching..." : "Confirm & Send Decision Email"}</span>

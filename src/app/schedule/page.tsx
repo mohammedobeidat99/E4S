@@ -173,14 +173,14 @@ export default function SchedulePage() {
         </div>
 
         {/* Day Navigation Tabs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+        <div className="flex md:grid md:grid-cols-2 gap-3 sm:gap-4 mb-8 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-none">
           {days.map((d) => {
             const isActive = activeDay === d.day;
             return (
               <button
                 key={d.day}
                 onClick={() => setActiveDay(d.day)}
-                className={`text-start p-5 rounded-2xl border transition-all ${
+                className={`text-start p-4 sm:p-5 rounded-2xl border transition-all min-w-[270px] sm:min-w-[320px] md:min-w-0 flex-1 snap-start ${
                   isActive
                     ? "bg-card border-brand-lime shadow-lg ring-1 ring-brand-lime/40"
                     : "bg-card/60 border-border hover:border-border/80 opacity-80 hover:opacity-100"

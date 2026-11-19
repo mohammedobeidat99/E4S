@@ -3,8 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
 import { settingsService } from "@/services/settingsService";
+import { userService } from "@/services/userService";
+import { auditService } from "@/services/auditService";
+import { notificationService } from "@/services/notificationService";
 import { EmailTemplate } from "@/types/settings";
-import { Mail, Send, CheckCircle2, Save, FileText, Bell } from "lucide-react";
+import { Mail, Send, CheckCircle2, Save, FileText, Bell, Sparkles } from "lucide-react";
 
 export default function AdminCommunicationsPage() {
   const { isRtl } = useI18n();
@@ -13,6 +16,9 @@ export default function AdminCommunicationsPage() {
   const [broadcastMessage, setBroadcastMessage] = useState("");
   const [broadcastSubject, setBroadcastSubject] = useState("");
   const [broadcastSent, setBroadcastSent] = useState(false);
+  const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -25,18 +31,57 @@ export default function AdminCommunicationsPage() {
 
   const handleSaveTemplate = async () => {
     if (!selectedTemplate) return;
-    await settingsService.updateEmailTemplate(selectedTemplate.id, selectedTemplate);
-    alert("Email template updated successfully!");
+    setIsSavingTemplate(true);
+    try {
+      await settingsService.updateEmailTemplate(selectedTemplate.id, selectedTemplate);
+      setBanner(isRtl ? "تم حفظ وتحديث قالب البريد الإلكتروني في قاعدة البيانات بنجاح!" : "Email template updated live in Firestore!");
+      setTimeout(() => setBanner(null), 3500);
+    } finally {
+      setIsSavingTemplate(false);
+    }
   };
 
-  const handleBroadcast = (e: React.FormEvent) => {
+  const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBroadcastSent(true);
-    setTimeout(() => {
-      setBroadcastSent(false);
-      setBroadcastSubject("");
-      setBroadcastMessage("");
-    }, 4000);
+    if (!broadcastSubject.trim() || !broadcastMessage.trim()) return;
+    setIsSendingBroadcast(true);
+
+    try {
+      const usersRes = await userService.listUsers({ limit: 100 });
+      const recipients = usersRes.users;
+
+      for (const u of recipients) {
+        await notificationService.createNotification({
+          userId: u.id,
+          titleEn: broadcastSubject.trim(),
+          titleAr: broadcastSubject.trim(),
+          messageEn: broadcastMessage.trim(),
+          messageAr: broadcastMessage.trim(),
+          type: "info",
+          actionLink: "/portal",
+        });
+      }
+
+      await auditService.logAction({
+        action: "broadcast_announcement_sent",
+        actorId: "usr-admin",
+        actorName: "E4S Conference Directorate",
+        actorRole: "admin",
+        targetId: "all_users",
+        targetName: broadcastSubject,
+        targetType: "setting",
+        details: { recipientCount: recipients.length },
+      });
+
+      setBroadcastSent(true);
+      setTimeout(() => {
+        setBroadcastSent(false);
+        setBroadcastSubject("");
+        setBroadcastMessage("");
+      }, 4000);
+    } finally {
+      setIsSendingBroadcast(false);
+    }
   };
 
   return (
@@ -50,10 +95,17 @@ export default function AdminCommunicationsPage() {
         </p>
       </div>
 
+      {banner && (
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold flex items-center gap-2 shadow-sm animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4 text-amber-500 shrink-0" />
+          <span>{banner}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Template Selector & Editor */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-2xl border border-border bg-ink-surface p-6">
+          <div className="rounded-2xl border border-border bg-card p-6">
             <h3 className="text-sm font-bold font-display text-foreground mb-4 flex items-center gap-2">
               <Mail className="w-4 h-4 text-brand-lime" />
               <span>{isRtl ? "تعديل قوالب البريد حسب الحدث" : "Transactional Status Email Templates"}</span>
@@ -67,7 +119,7 @@ export default function AdminCommunicationsPage() {
                   onClick={() => setSelectedTemplate(tpl)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     selectedTemplate?.id === tpl.id
-                      ? "bg-brand-lime text-ink-void font-bold"
+                      ? "bg-amber-500 text-foreground font-bold"
                       : "border border-border text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -84,7 +136,7 @@ export default function AdminCommunicationsPage() {
                     type="text"
                     value={selectedTemplate.subjectEn}
                     onChange={(e) => setSelectedTemplate({ ...selectedTemplate, subjectEn: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-ink-raised text-foreground font-semibold"
+                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-muted text-foreground font-semibold"
                   />
                 </div>
 
@@ -94,7 +146,7 @@ export default function AdminCommunicationsPage() {
                     rows={6}
                     value={selectedTemplate.bodyTemplateEn}
                     onChange={(e) => setSelectedTemplate({ ...selectedTemplate, bodyTemplateEn: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground leading-relaxed font-mono text-[11px]"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted text-foreground leading-relaxed font-mono text-[11px]"
                   />
                 </div>
 
@@ -109,10 +161,11 @@ export default function AdminCommunicationsPage() {
 
                 <button
                   onClick={handleSaveTemplate}
-                  className="px-5 py-2 rounded-lg font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all flex items-center gap-1.5"
+                  disabled={isSavingTemplate}
+                  className="px-5 py-2 rounded-lg font-bold bg-amber-500 text-foreground hover:bg-amber-400 transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Save Template Changes</span>
+                  <span>{isSavingTemplate ? "Saving to Firestore..." : "Save Template Changes"}</span>
                 </button>
               </div>
             )}
@@ -121,13 +174,15 @@ export default function AdminCommunicationsPage() {
 
         {/* Broadcast Announcements */}
         <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-border bg-ink-surface p-6">
+          <div className="rounded-2xl border border-border bg-card p-6">
             <h3 className="text-sm font-bold font-display text-foreground mb-2 flex items-center gap-2">
               <Bell className="w-4 h-4 text-brand-emerald" />
               <span>{isRtl ? "إرسال تعميم رسمي لكافة المشاركين" : "Broadcast Official Announcement"}</span>
             </h3>
             <p className="text-[11px] text-muted-foreground mb-6">
-              Sends an immediate in-app and email notification to all 40 registered delegates.
+              {isRtl
+                ? "إرسال إشعار فوري داخل المنصة لجميع الباحثين والمشاركين المسجلين."
+                : "Sends an immediate in-app notification to all registered delegates and authors."}
             </p>
 
             {broadcastSent ? (
@@ -135,7 +190,7 @@ export default function AdminCommunicationsPage() {
                 <CheckCircle2 className="w-10 h-10 text-brand-emerald mx-auto mb-2" />
                 <h4 className="text-sm font-bold text-foreground">Broadcast Dispatched!</h4>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Sent to all verified authors, attendees, and reviewers.
+                  Sent live to all verified authors, attendees, and reviewers.
                 </p>
               </div>
             ) : (
@@ -148,7 +203,7 @@ export default function AdminCommunicationsPage() {
                     value={broadcastSubject}
                     onChange={(e) => setBroadcastSubject(e.target.value)}
                     placeholder="e.g. Schedule Update for Day 2 Keynote Session"
-                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-ink-raised text-foreground font-semibold"
+                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-muted text-foreground font-semibold"
                   />
                 </div>
 
@@ -160,16 +215,17 @@ export default function AdminCommunicationsPage() {
                     value={broadcastMessage}
                     onChange={(e) => setBroadcastMessage(e.target.value)}
                     placeholder="Enter announcement text to broadcast..."
-                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-ink-raised text-foreground"
+                    className="w-full px-3.5 py-2 rounded-lg border border-border bg-muted text-foreground"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-lg font-bold bg-brand-emerald text-white hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
+                  disabled={isSendingBroadcast}
+                  className="w-full py-2.5 rounded-lg font-bold bg-amber-500 text-foreground hover:bg-amber-400 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Broadcast Now</span>
+                  <span>{isSendingBroadcast ? "Dispatching..." : "Send Broadcast Now"}</span>
                 </button>
               </form>
             )}
@@ -179,3 +235,4 @@ export default function AdminCommunicationsPage() {
     </div>
   );
 }
+

@@ -1,14 +1,60 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
 import { IMPORTANT_DATES } from "@/config/site";
+import { settingsService } from "@/services/settingsService";
+import { HomeBlock } from "@/contracts/cms";
 import { Calendar, ArrowRight, ArrowLeft, CalendarPlus, AlertCircle } from "lucide-react";
 
-export function KeyDatesTimeline() {
+interface KeyDatesTimelineProps {
+  block?: HomeBlock;
+}
+
+export function KeyDatesTimeline({ block }: KeyDatesTimelineProps) {
   const { t, isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  const [dates, setDates] = useState<any[]>(IMPORTANT_DATES);
+
+  useEffect(() => {
+    async function loadTimelines() {
+      try {
+        if ("getTimelines" in settingsService) {
+          const liveTimelines = await (settingsService as any).getTimelines();
+          if (liveTimelines && liveTimelines.length > 0) {
+            const authorTimeline = liveTimelines.find((tl: any) => tl.id === "authors") || liveTimelines[0];
+            if (authorTimeline?.milestones && authorTimeline.milestones.length > 0) {
+              const mapped = authorTimeline.milestones.map((m: any) => ({
+                id: m.id,
+                titleEn: m.actionEn,
+                titleAr: m.actionAr,
+                date: m.date,
+                isCritical: m.deadlineType === "submission_close" || m.deadlineType === "event",
+              }));
+              setDates(mapped);
+            }
+          }
+        }
+      } catch {}
+    }
+    loadTimelines();
+  }, []);
+
+  const badgeText = isRtl
+    ? block?.badgeAr || "المواعيد النهائية والجدول الزمني"
+    : block?.badgeEn || "IMPORTANT MILESTONES";
+
+  const headlineText = isRtl
+    ? block?.headlineAr || "المواعيد الهامة ومراحل التسليم"
+    : block?.headlineEn || "Important Dates & Submission Deadlines";
+
+  const subtitleText = isRtl
+    ? block?.subtitleAr ||
+      "يُرجى الالتزام التام بالمواعيد المحددة لضمان استكمال إجراءات التحكيم وإدراج الأبحاث في وقائع المؤتمر."
+    : block?.subtitleEn ||
+      "Strict adherence to submission deadlines is required. Dates apply to all four technical tracks.";
 
   const handleDownloadCalendar = () => {
     const icsContent = `BEGIN:VCALENDAR
@@ -43,15 +89,13 @@ END:VCALENDAR`;
           <div>
             <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-lime">
               <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
-              <span>{isRtl ? "المواعيد النهائية والجدول الزمني" : "IMPORTANT MILESTONES"}</span>
+              <span>{badgeText}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-foreground tracking-tight text-balance">
-              {isRtl ? "المواعيد الهامة ومراحل التسليم" : "Important Dates & Submission Deadlines"}
+              {headlineText}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-2xl text-pretty">
-              {isRtl
-                ? "يُرجى الالتزام التام بالمواعيد المحددة لضمان استكمال إجراءات التحكيم وإدراج الأبحاث في وقائع المؤتمر."
-                : "Strict adherence to submission deadlines is required. Dates apply to all four technical tracks."}
+              {subtitleText}
             </p>
           </div>
 
@@ -66,15 +110,15 @@ END:VCALENDAR`;
 
         {/* Milestones Horizontal Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {IMPORTANT_DATES.slice(0, 8).map((milestone, idx) => {
+          {dates.slice(0, 8).map((milestone, idx) => {
             const dateObj = new Date(milestone.date);
-            const day = dateObj.toLocaleDateString("en-US", { day: "numeric" });
-            const month = dateObj.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-            const year = dateObj.toLocaleDateString("en-US", { year: "numeric" });
+            const day = isNaN(dateObj.getTime()) ? "15" : dateObj.toLocaleDateString("en-US", { day: "numeric" });
+            const month = isNaN(dateObj.getTime()) ? "JUN" : dateObj.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+            const year = isNaN(dateObj.getTime()) ? "2027" : dateObj.toLocaleDateString("en-US", { year: "numeric" });
 
             return (
               <div
-                key={milestone.id}
+                key={milestone.id || idx}
                 className={`p-5 rounded-xl border bg-card/80 backdrop-blur-sm transition-all flex flex-col justify-between ${
                   milestone.isCritical
                     ? "border-brand-lime/40 shadow-glow-sm"

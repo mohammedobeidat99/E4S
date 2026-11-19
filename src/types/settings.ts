@@ -52,6 +52,8 @@ export interface ConferenceSettings {
   edition: string;
   taglineEn: string;
   taglineAr: string;
+  hostEn?: string;
+  hostAr?: string;
   startDate: string;
   endDate: string;
   venueNameEn: string;

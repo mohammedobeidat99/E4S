@@ -11,7 +11,7 @@ import { KeyDatesTimeline } from "@/components/home/KeyDatesTimeline";
 import { SponsorsSection } from "@/components/home/SponsorsSection";
 import { FaqSection } from "@/components/home/FaqSection";
 
-const BLOCK_COMPONENTS: Record<HomeBlockId, React.ComponentType> = {
+const BLOCK_COMPONENTS: Record<HomeBlockId, React.ComponentType<{ block?: HomeBlock }>> = {
   hero: HeroSection,
   tracks: TracksSection,
   special_programs: SpecialProgramsSection,
@@ -37,8 +37,24 @@ export function DynamicHomeBlocks() {
       }
     }
     syncBlocks();
+
+    const handleUpdate = (e: any) => {
+      if (e?.detail && Array.isArray(e.detail)) {
+        setBlocks(e.detail);
+      } else {
+        homeBlocksService.getBlocks().then((b) => {
+          if (isMounted && b) setBlocks(b);
+        });
+      }
+    };
+
+    window.addEventListener("e4s_cms_blocks_updated", handleUpdate);
+    window.addEventListener("storage", handleUpdate);
+
     return () => {
       isMounted = false;
+      window.removeEventListener("e4s_cms_blocks_updated", handleUpdate);
+      window.removeEventListener("storage", handleUpdate);
     };
   }, []);
 
@@ -52,7 +68,7 @@ export function DynamicHomeBlocks() {
       {activeBlocks.map((block) => {
         const Component = BLOCK_COMPONENTS[block.id];
         if (!Component) return null;
-        return <Component key={block.id} />;
+        return <Component key={block.id} block={block} />;
       })}
     </div>
   );

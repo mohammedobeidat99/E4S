@@ -5,6 +5,8 @@ import {
   generateIcsCalendar 
 } from "@/contracts/program";
 import { auditService } from "./auditService";
+import { firebaseProgramService } from "./firebase/programService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_SESSIONS = "e4s_conference_sessions";
 
@@ -336,4 +338,6 @@ class ProgramService {
   }
 }
 
-export const programService = new ProgramService();
+export const localProgramService = new ProgramService();
+export const programService = isFirebaseConfigured() ? firebaseProgramService : localProgramService;
+

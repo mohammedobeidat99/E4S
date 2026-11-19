@@ -26,3 +26,17 @@
 * **Status:** Accepted
 * **Decision:** Guard `/admin` and `/portal` using server-side Next.js Edge Middleware (`src/middleware.ts`) inspecting the `__session` cookie.
 * **Reason:** Client-side guards are trivial to bypass in browser developer tools. True security requires server-level rejection before HTML or client JS bundles are delivered.
+
+## ADR-005: Milestone G0 Architecture & Monorepo Separation Strategy
+* **Date:** 2026-11-18
+* **Status:** Proposed for Client Approval
+* **Context:** The client mandated absolute isolation of the Administrator area from public/user pages to ensure zero admin code or route leaks in the public bundle, while keeping the visual design 100% frozen.
+* **Decision:**
+  1. **Target Monorepo Structure:** 
+     - `apps/web`: Public website and delegate portals (`/portal/*`) deployed to `conference.xmergllc.com`.
+     - `apps/admin`: Standalone Admin Console deployed on its own origin (`admin.xmergllc.com`) with independent session cookie (`__admin_session`), dedicated MFA login, and zero public routes.
+     - `packages/contracts`: Single source of truth for types, Zod schemas, permission matrix, and service interfaces.
+     - `packages/firebase`: Shared Client/Admin SDK wrappers, security helpers, and App Check integration.
+     - `packages/ui`: Shared visual component library with design tokens strictly frozen.
+  2. **Single Next.js Route-Group Isolation Fallback:** If hosting single-origin constraints require it, strictly isolate into route groups `app/(public)`, `app/(portal)`, and `app/(admin)` with separate layout boundaries, separate middleware cookie checks, and automated CI AST checks (`npm run verify:bundle-isolation`) preventing any admin component import into public bundles.
+  3. **Zero-Mock Policy:** Remove all mock data files (`mockData.ts`, in-memory caches, localStorage fallbacks) and replace them with real Firebase Firestore, Storage, Auth, and Functions. Retain a single deterministic seed script (`scripts/seed`) containing only verified E4S conference facts.

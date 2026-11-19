@@ -8,6 +8,7 @@ export interface IAuthService {
   signUp(data: RegistrationFormData): Promise<UserProfile>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<boolean>;
+  resendEmailVerification(): Promise<boolean>;
   switchUser(role: UserRole): Promise<UserProfile>;
   updateCurrentUserProfile(data: Partial<UserProfile>): Promise<UserProfile>;
 }
@@ -15,16 +16,57 @@ export interface IAuthService {
 const STORAGE_KEY_AUTH = "xmerg_auth_user";
 const STORAGE_KEY_USERS = "xmerg_all_users";
 
+export const DEFAULT_MASTER_ADMIN: UserProfile = {
+  id: "usr-e4s-admin",
+  email: "e4s.xmergllc@gmail.com",
+  fullName: "E4S Conference Directorate",
+  fullNameArabic: "إدارة مؤتمر E4S الدولي 2027",
+  gender: "other",
+  dateOfBirth: "1980-01-01",
+  nationality: "Jordanian",
+  countryOfResidence: "United States",
+  city: "Greensboro",
+  phoneNumber: "+1 336 555 0100",
+  title: "Directorate",
+  institution: "North Carolina A&T State University",
+  department: "Conference Organizing Committee",
+  position: "General Chair & Primary Administrator",
+  academicDegree: "Ph.D.",
+  participationType: "Speaker",
+  idDocument: {
+    type: "national_id",
+    documentNumber: "E4S-ADMIN-001",
+    expiryDate: "2030-12-31",
+    fileUrl: "/mock-documents/admin-credentials.pdf",
+    fileName: "Directorate_Accreditation.pdf",
+    fileSize: 1048576,
+    uploadedAt: new Date().toISOString(),
+  },
+  role: "admin",
+  roles: ["admin", "administrator"],
+  verificationStatus: "approved",
+  statusNotes: "Master Administrator account with unrestricted platform authority.",
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  isEmailVerified: true,
+  termsAccepted: true,
+  dataProcessingConsent: true,
+};
+
 function getStoredUsers(): UserProfile[] {
-  if (typeof window === "undefined") return MOCK_USERS;
-  const raw = localStorage.getItem(STORAGE_KEY_USERS);
   let users: UserProfile[] = MOCK_USERS;
-  if (raw) {
-    try {
-      users = JSON.parse(raw);
-    } catch {
-      users = MOCK_USERS;
+  if (typeof window !== "undefined") {
+    const raw = localStorage.getItem(STORAGE_KEY_USERS);
+    if (raw) {
+      try {
+        users = JSON.parse(raw);
+      } catch {
+        users = MOCK_USERS;
+      }
     }
+  }
+  if (!users.some((u) => u.email.toLowerCase() === "e4s.xmergllc@gmail.com")) {
+    users = [DEFAULT_MASTER_ADMIN, ...users];
   }
   return users;
 }
@@ -32,6 +74,34 @@ function getStoredUsers(): UserProfile[] {
 function saveStoredUsers(users: UserProfile[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+}
+
+function syncMockSessionCookie(user: UserProfile | null) {
+  if (typeof document === "undefined") return;
+  if (!user) {
+    document.cookie = "__session=; path=/; max-age=0; SameSite=Lax";
+    return;
+  }
+  try {
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      roles: (user as any).roles || [user.role],
+      superAdmin: user.role === "admin",
+      admin: user.role === "admin",
+      isMock: true,
+      exp: Math.floor(Date.now() / 1000) + 86400,
+    };
+    const header = { alg: "none", typ: "JWT" };
+    const b64 = (obj: any) =>
+      btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    const token = `${b64(header)}.${b64(payload)}.mockSignature`;
+    document.cookie = `__session=${token}; path=/; max-age=86400; SameSite=Lax`;
+  } catch {}
 }
 
 class MockAuthService implements IAuthService {
@@ -57,6 +127,7 @@ class MockAuthService implements IAuthService {
     const updated = { ...user, lastLoginAt: new Date().toISOString() };
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(updated));
+      syncMockSessionCookie(updated);
     }
     return updated;
   }
@@ -135,6 +206,7 @@ class MockAuthService implements IAuthService {
 
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(newUser));
+      syncMockSessionCookie(newUser);
     }
 
     return newUser;
@@ -143,10 +215,16 @@ class MockAuthService implements IAuthService {
   async signOut(): Promise<void> {
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_KEY_AUTH);
+      syncMockSessionCookie(null);
     }
   }
 
   async resetPassword(email: string): Promise<boolean> {
+    await new Promise((r) => setTimeout(r, 400));
+    return true;
+  }
+
+  async resendEmailVerification(): Promise<boolean> {
     await new Promise((r) => setTimeout(r, 400));
     return true;
   }
@@ -193,12 +271,7 @@ class MockAuthService implements IAuthService {
   }
 }
 
-import { isFirebaseConfigured } from "./firebase/app";
-
-export const USE_FIREBASE_AUTH =
-  typeof window !== "undefined"
-    ? isFirebaseConfigured() && process.env.NEXT_PUBLIC_USE_FIREBASE !== "false"
-    : process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+export const USE_FIREBASE_AUTH = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
 
 export const mockAuthService: IAuthService = new MockAuthService();
 export { firebaseAuthService };

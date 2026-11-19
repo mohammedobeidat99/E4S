@@ -3,11 +3,30 @@
 import React from "react";
 import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
+import { HomeBlock } from "@/contracts/cms";
 import { ArrowRight, ArrowLeft, Rocket, GraduationCap, BookOpen, CheckCircle2 } from "lucide-react";
 
-export function SpecialProgramsSection() {
+interface SpecialProgramsSectionProps {
+  block?: HomeBlock;
+}
+
+export function SpecialProgramsSection({ block }: SpecialProgramsSectionProps) {
   const { isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  const badgeText = isRtl
+    ? block?.badgeAr || "المبادرات والتحديات الخاصة"
+    : block?.badgeEn || "SPECIAL PROGRAMS & CHALLENGES";
+
+  const headlineText = isRtl
+    ? block?.headlineAr || "البرامج الخاصة وتحديات الابتكار"
+    : block?.headlineEn || "Special Programs & Innovation Challenges";
+
+  const subtitleText = isRtl
+    ? block?.subtitleAr ||
+      "ثلاثة برامج رائدة صُممت خصيصاً لربط الأبحاث الأكاديمية بالحلول الريادية والمواهب الطلابية المتميزة."
+    : block?.subtitleEn ||
+      "Three high-impact flagship programs engineered to bridge scientific research, commercial startup breakthroughs, and student excellence.";
 
   const programs = [
     {
@@ -107,71 +126,90 @@ export function SpecialProgramsSection() {
           <div>
             <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-lime">
               <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
-              <span>{isRtl ? "المبادرات والتحديات الخاصة" : "SPECIAL PROGRAMS & CHALLENGES"}</span>
+              <span>{badgeText}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-foreground tracking-tight text-balance">
-              {isRtl ? "البرامج الخاصة وتحديات الابتكار" : "Special Programs & Innovation Challenges"}
+              {headlineText}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-2xl text-pretty">
-              {isRtl
-                ? "ثلاثة برامج رائدة صُممت خصيصاً لربط الأبحاث الأكاديمية بالحلول الريادية والمواهب الطلابية المتميزة."
-                : "Three high-impact flagship programs engineered to bridge scientific research, commercial startup breakthroughs, and student excellence."}
+              {subtitleText}
             </p>
           </div>
+
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg border border-border/80 bg-card hover:border-brand-lime text-foreground transition-all shrink-0 shadow-sm"
+          >
+            <span>{isRtl ? "استكشف كافة المسابقات والجوائز" : "Explore Challenges & Awards"}</span>
+            <ArrowIcon className="size-3.5" />
+          </Link>
         </div>
 
-        {/* 3 Program Cards */}
+        {/* 3 Specialized Program Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {programs.map((prog) => {
             const Icon = prog.icon;
+            const isEmerald = prog.accent === "emerald";
+
             return (
               <div
                 key={prog.id}
-                className="rounded-2xl border border-border/80 bg-card/80 backdrop-blur-sm p-6 sm:p-7 shadow-sm hover:border-brand-lime/50 hover:shadow-glow-sm transition-all duration-200 flex flex-col justify-between"
+                className="rounded-2xl border border-border/80 bg-card/80 backdrop-blur-sm p-6 sm:p-7 shadow-sm hover:border-brand-lime/50 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
-                  {/* Top Bar */}
-                  <div className="flex items-center justify-between pb-3 border-b border-border/70 mb-5">
-                    <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-xl bg-muted/60 border border-border/80 flex items-center justify-center text-brand-lime">
-                        <Icon className="size-5" />
-                      </div>
-                      <span className="text-xs font-mono font-bold text-muted-foreground">{prog.code}</span>
-                    </div>
+                  <div className="flex items-center justify-between pb-4 border-b border-border/70 mb-5">
+                    <span
+                      className={`size-11 rounded-xl flex items-center justify-center p-2.5 border ${
+                        isEmerald
+                          ? "bg-brand-emerald/10 border-brand-emerald/30 text-brand-emerald"
+                          : "bg-brand-lime/10 border-brand-lime/30 text-brand-lime"
+                      }`}
+                    >
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-muted-foreground">
+                      {prog.code}
+                    </span>
                   </div>
 
-                  {/* Title & Tagline */}
-                  <h3 className="text-xl font-bold text-foreground mb-1 leading-snug">
+                  <h3 className="text-xl font-bold text-foreground leading-snug">
                     {isRtl ? prog.titleAr : prog.titleEn}
                   </h3>
-                  <p className="text-xs font-medium text-brand-lime mb-4">
+
+                  <p
+                    className={`mt-1 text-xs font-medium ${
+                      isEmerald ? "text-brand-emerald" : "text-brand-lime"
+                    }`}
+                  >
                     {isRtl ? prog.taglineAr : prog.taglineEn}
                   </p>
 
-                  {/* Description */}
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-6">
+                  <p className="mt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
                     {isRtl ? prog.descriptionAr : prog.descriptionEn}
                   </p>
 
-                  {/* Highlights Bullet List */}
-                  <div className="space-y-2.5 pt-4 border-t border-border/70">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-2 font-bold">
-                      {isRtl ? "أبرز مميزات البرنامج:" : "PROGRAM HIGHLIGHTS:"}
-                    </span>
-                    {(isRtl ? prog.highlightsAr : prog.highlightsEn).map((h, i) => (
-                      <div key={i} className="flex items-start gap-2 text-xs text-foreground/90">
-                        <CheckCircle2 className="size-3.5 text-brand-lime shrink-0 mt-0.5" />
+                  <div className="mt-5 pt-4 border-t border-border/70 space-y-2">
+                    {(isRtl ? prog.highlightsAr : prog.highlightsEn).map((h, idx) => (
+                      <div key={idx} className="flex items-start gap-2 text-xs text-foreground/90">
+                        <CheckCircle2
+                          className={`size-3.5 mt-0.5 shrink-0 ${
+                            isEmerald ? "text-brand-emerald" : "text-brand-lime"
+                          }`}
+                        />
                         <span>{h}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Footer Button */}
-                <div className="mt-8 pt-5 border-t border-border/70">
+                <div className="mt-7 pt-4 border-t border-border/70">
                   <Link
                     href={prog.ctaUrl}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold border border-border/80 bg-muted/50 hover:bg-brand-lime hover:text-ink-void hover:border-brand-lime text-foreground transition-all shadow-sm"
+                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
+                      isEmerald
+                        ? "bg-brand-emerald/15 hover:bg-brand-emerald hover:text-ink-void text-brand-emerald border border-brand-emerald/30"
+                        : "bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm"
+                    }`}
                   >
                     <span>{isRtl ? prog.ctaTextAr : prog.ctaTextEn}</span>
                     <ArrowIcon className="size-3.5" />

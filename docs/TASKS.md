@@ -1,10 +1,50 @@
 # E4S International Conference 2027 — Engineering Task Board
-**Current Milestone:** Milestone M7 (Final Security Hardening, App Check, E2E & Production Sign-off)  
+**Current Milestone:** Milestone G0 (Complete Architecture Audit, Zero-Mock Inventory, Monorepo Plan & Design Freeze)  
 **Status Key:** `TODO` | `IN_PROGRESS` | `REVIEW` | `DONE` | `BLOCKED`  
 
 ---
 
-## Milestone M7: Final Security Hardening, App Check, E2E & Production Sign-off
+## Milestone G0: Architecture Audit, Zero-Mock Inventory & Team Distribution (ACTIVE)
+
+| Task ID | Stream / Role | Scope & Deliverable | Owner | Dependencies | Status | Acceptance Criteria |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **G0-T01** | `architect` | Full Mock Data & State Inventory | Architect | None | `DONE` | Catalog 100% of mock data sources, localStorages, and fake accounts |
+| **G0-T02** | `architect` | Route Map & Admin/Public Coupling Audit | Architect | None | `DONE` | Complete route audit, bundle leak analysis, and monorepo split specification |
+| **G0-T03** | `security` | 4-Layer Permission Matrix & Gap Analysis | Security | G0-T01 | `DONE` | Formulate role x module x action matrix and identify rule/claim gaps |
+| **G0-T04** | `designer` | Frozen Visual Design Baseline Audit | UX Designer | None | `DONE` | Document baseline tokens, color palettes, responsive states, and freeze rules |
+| **G0-T05** | `devops` | Monorepo Split Plan & CI Guard Architecture | DevOps | G0-T02 | `DONE` | Monorepo directory map, CI mock-guard, and bundle isolation check |
+| **G0-T06** | `qa` | Automated Test Plan & Emulator Strategy | QA Lead | G0-T03 | `DONE` | Strategy for emulator-based integration tests, rules verification, and E2E |
+| **G0-T07** | `backend` | Target Firestore Schema & Cloud Functions Spec | Backend | G0-T01, G0-T03 | `DONE` | Schema paths, indexes, and Cloud Function triggers mapped out |
+| **G0-T08** | `frontend_a` | Public Site Live Data & SSR/ISR Architecture | Frontend A | G0-T02 | `DONE` | Strategy for Firestore-backed public rendering with zero layout shift |
+| **G0-T09** | `frontend_b` | Participant Portals Gating & Verification Flow | Frontend B | G0-T03 | `DONE` | Flowchart for 7 participant roles, ID verification, and submission unlocks |
+| **G0-T10** | `admin_cms` | Admin Console Modularization & Media Library | Admin/CMS | G0-T02 | `DONE` | Spec for 13 admin modules with live aggregation and audit logging |
+| **G0-T11** | `l10n` | Bilingual Dictionary & RTL Governance Audit | L10n | None | `DONE` | Audit all EN/AR dictionaries for 100% parity and zero hardcoded text |
+| **G0-T12** | `coordinator`| Milestone G0 Master Audit Report & Sign-Off | Orchestrator | All G0 tasks | `DONE` | Comprehensive G0 Audit Report presented to client for G1 Go-Ahead |
+
+---
+
+## Milestone G1: Monorepo Foundation, Firebase Emulator & Isolated Admin Console
+*Scope: Monorepo split (`apps/web`, `apps/admin`, `packages/*`), Firebase Emulator Suite, Auth with custom claims, deny-by-default rules, isolated admin application.*
+
+## Milestone G2: CMS Core & Public Site on Live Data
+*Scope: Server-side rendering (SSR/ISR) with on-demand revalidation, seed script with official conference facts, dynamic home blocks.*
+
+## Milestone G3: Multi-Role Registration, ID Verification & Delegate Portals
+*Scope: 7 self-service roles, secure ID upload to Firebase Storage, admin verification desk, gated author portal.*
+
+## Milestone G4: Abstracts, Manuscripts, Double-Blind Peer Review & Feedback
+*Scope: Two-stage submission workflow, double-blind author masking enforced by rules/functions, rubric scoring, editorial decisions.*
+
+## Milestone G5: Sponsors, Exhibitors, Challenges, Program Schedule & QR Badges
+*Scope: Sponsor tiers and invoicing, innovation challenge judging, 2-day conference program with .ics export, verifiable QR passes.*
+
+## Milestone G6: Hardening, Security Review, Performance & Staging UAT
+*Scope: App Check enforcement, MFA for administrators, rate limiting, Lighthouse >= 95, backup jobs, staging verification.*
+
+## Milestone G7: Production Release & Handover
+*Scope: Final production deployment, zero-mock CI verification, runbook handover, documentation.*
+
+---
 
 | Task ID | Title & Scope | Owner | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |

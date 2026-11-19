@@ -50,7 +50,7 @@ export default function AdminAuditPage() {
         </div>
       </div>
 
-      <div className="p-4 rounded-xl border border-border bg-ink-surface flex items-center justify-between">
+      <div className="p-4 rounded-xl border border-border bg-card flex items-center justify-between">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5" />
           <input
@@ -58,7 +58,7 @@ export default function AdminAuditPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search action, actor, target..."
-            className="w-full ps-9 pe-4 py-1.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+            className="w-full ps-9 pe-4 py-1.5 rounded-lg border border-border bg-muted text-foreground text-xs focus:border-brand-lime focus:outline-none"
           />
         </div>
 
@@ -68,11 +68,11 @@ export default function AdminAuditPage() {
       </div>
 
       {/* Audit Table */}
-      <div className="rounded-2xl border border-border bg-ink-surface overflow-hidden shadow-xl">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs">
             <thead>
-              <tr className="border-b border-border bg-ink-raised/60 text-muted-foreground font-semibold">
+              <tr className="border-b border-border bg-muted/60 text-muted-foreground font-semibold">
                 <th className="py-3 px-4 text-start">Timestamp</th>
                 <th className="py-3 px-4 text-start">Action</th>
                 <th className="py-3 px-4 text-start">Actor (Role)</th>
@@ -107,3 +107,4 @@ export default function AdminAuditPage() {
     </div>
   );
 }
+

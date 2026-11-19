@@ -1,6 +1,7 @@
 import { ConferenceSettings, EmailTemplate } from "@/types/settings";
 import { SITE_CONFIG } from "@/config/site";
 import { firebaseSettingsService } from "./firebase/settingsService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 export interface ISettingsService {
   getSettings(): Promise<ConferenceSettings>;
@@ -93,11 +94,11 @@ class MockSettingsService implements ISettingsService {
   }
 }
 
-export const USE_FIREBASE_SETTINGS = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+export const USE_FIREBASE_SETTINGS = isFirebaseConfigured();
 
 export const mockSettingsService: ISettingsService = new MockSettingsService();
 export { firebaseSettingsService };
 
-export const settingsService: ISettingsService = USE_FIREBASE_SETTINGS
+export const settingsService: ISettingsService = isFirebaseConfigured()
   ? firebaseSettingsService
   : mockSettingsService;

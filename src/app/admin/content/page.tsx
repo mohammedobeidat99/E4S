@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useI18n } from "@/context/I18nContext";
 import { homeBlocksService } from "@/services/firebase/homeBlocksService";
+import { storageService } from "@/services/storageService";
 import { HomeBlock, DEFAULT_HOME_BLOCKS } from "@/contracts/cms";
 import {
   Layers,
@@ -17,6 +19,11 @@ import {
   Save,
   CheckCircle2,
   Sparkles,
+  Upload,
+  Trash2,
+  Image as ImageIcon,
+  Loader2,
+  Link as LinkIcon,
 } from "lucide-react";
 
 export default function AdminContentPage() {
@@ -25,7 +32,10 @@ export default function AdminContentPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<HomeBlock>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function load() {
@@ -53,7 +63,7 @@ export default function AdminContentPage() {
     setBlocks(updated);
 
     await homeBlocksService.reorderBlocks(updated.map((b) => b.id));
-    showBanner(isRtl ? "تم تحديث ترتيب الأقسام فوراً!" : "Section order updated live!");
+    showBanner(isRtl ? "تم تحديث ترتيب الأقسام فوراً وعكسه على الموقع!" : "Section order updated & live on site!");
   };
 
   const handleToggle = async (block: HomeBlock) => {
@@ -65,14 +75,48 @@ export default function AdminContentPage() {
     await homeBlocksService.toggleBlock(block.id, nextState);
     showBanner(
       isRtl
-        ? `تم ${nextState ? "تفعيل" : "إخفاء"} قسم ${block.nameAr}`
-        : `${block.nameEn} is now ${nextState ? "enabled" : "hidden"}`
+        ? `تم ${nextState ? "تفعيل وإظهار" : "إخفاء"} قسم ${block.nameAr} فورياً على شاشة المستخدمين!`
+        : `${block.nameEn} is now ${nextState ? "visible" : "hidden"} live for users!`
     );
   };
 
   const startEdit = (block: HomeBlock) => {
     setEditingId(block.id);
     setEditForm({ ...block });
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadProgress(10);
+    try {
+      const result = await storageService.uploadFile(file, "cms_assets", {
+        maxSizeMb: 15,
+        allowedTypes: ["image/jpeg", "image/png", "image/webp", "image/svg+xml"],
+        onProgress: (p) => setUploadProgress(p),
+      });
+
+      setEditForm((prev) => ({
+        ...prev,
+        imageUrl: result.fileUrl,
+      }));
+      showBanner(isRtl ? "تم رفع الصورة بنجاح!" : "Image uploaded successfully to Firebase Storage!");
+    } catch (err: any) {
+      alert(err?.message || "Failed to upload image");
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const removeImage = () => {
+    setEditForm((prev) => ({
+      ...prev,
+      imageUrl: "",
+    }));
   };
 
   const saveEdit = async () => {
@@ -85,11 +129,21 @@ export default function AdminContentPage() {
     setBlocks(updated);
     setIsSaving(false);
     setEditingId(null);
-    showBanner(isRtl ? "تم حفظ وتحديث بيانات القسم!" : "Block content updated successfully!");
+    showBanner(
+      isRtl
+        ? "تم حفظ التعديلات وعكسها فوراً على شاشة المستخدمين!"
+        : "Block content saved and updated live on the public site!"
+    );
   };
 
   const handleReset = async () => {
-    if (!confirm(isRtl ? "هل أنت متأكد من استعادة الترتيب الافتراضي للمحاور؟" : "Reset all home blocks to default configuration?")) {
+    if (
+      !confirm(
+        isRtl
+          ? "هل أنت متأكد من استعادة الترتيب الافتراضي للمحاور؟"
+          : "Reset all home blocks to default configuration?"
+      )
+    ) {
       return;
     }
     await homeBlocksService.seedDefaultBlocks();
@@ -111,8 +165,8 @@ export default function AdminContentPage() {
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {isRtl
-              ? "تحكم في ترتيب الأقسام، وإظهارها أو إخفائها، وتعديل العناوين باللغتين العربية والإنجليزية بشكل حي بدون تعديل كود."
-              : "Reorder home blocks, toggle visibility, and customize bilingual copy live without code deployments."}
+              ? "تحكم في ترتيب الأقسام، ونصوصها، وصورها، وإظهارها أو إخفائها مباشرة على شاشة المستخدم بدون تعديل كود."
+              : "Reorder blocks, edit copy, upload images, and toggle visibility live for delegates without coding."}
           </p>
         </div>
 
@@ -175,6 +229,12 @@ export default function AdminContentPage() {
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted border border-border/70 text-muted-foreground">
                         id: {block.id}
                       </span>
+                      {block.imageUrl && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-lime/15 text-brand-lime border border-brand-lime/30">
+                          <ImageIcon className="size-3" />
+                          <span>Image</span>
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {isRtl ? block.headlineAr : block.headlineEn}
@@ -241,6 +301,7 @@ export default function AdminContentPage() {
               {isEditing && (
                 <div className="p-4 sm:p-5 border-t border-border/70 bg-muted/20 space-y-4 text-xs animate-in slide-in-from-top-2 duration-150">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Headline English */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         Headline (English)
@@ -253,6 +314,7 @@ export default function AdminContentPage() {
                       />
                     </div>
 
+                    {/* Headline Arabic */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         العنوان الرئيسي (بالعربية)
@@ -266,6 +328,7 @@ export default function AdminContentPage() {
                       />
                     </div>
 
+                    {/* Badge English */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         Badge / Pill Label (English)
@@ -278,6 +341,7 @@ export default function AdminContentPage() {
                       />
                     </div>
 
+                    {/* Badge Arabic */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         شارة القسم (بالعربية)
@@ -291,6 +355,7 @@ export default function AdminContentPage() {
                       />
                     </div>
 
+                    {/* Subtitle English */}
                     <div className="md:col-span-2">
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         Subtitle / Description (English)
@@ -303,6 +368,7 @@ export default function AdminContentPage() {
                       />
                     </div>
 
+                    {/* Subtitle Arabic */}
                     <div className="md:col-span-2">
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
                         الوصف التفصيلي (بالعربية)
@@ -315,13 +381,134 @@ export default function AdminContentPage() {
                         className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
                       />
                     </div>
+
+                    {/* CTA Button Text & URL */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                        Call to Action Button Text (English)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Submit Abstract"
+                        value={editForm.ctaTextEn || ""}
+                        onChange={(e) => setEditForm({ ...editForm, ctaTextEn: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                        نص زر الإجراء (بالعربية)
+                      </label>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        placeholder="مثال: تقديم ملخص بحثي"
+                        value={editForm.ctaTextAr || ""}
+                        onChange={(e) => setEditForm({ ...editForm, ctaTextAr: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
+                        CTA Destination URL / الرابط
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <LinkIcon className="size-4 text-muted-foreground" />
+                        <input
+                          type="text"
+                          placeholder="/call-for-papers or https://..."
+                          value={editForm.ctaUrl || ""}
+                          onChange={(e) => setEditForm({ ...editForm, ctaUrl: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-mono text-[11px]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Image Upload & Management Box */}
+                    <div className="md:col-span-2 p-4 rounded-xl border border-border/80 bg-card/60 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <ImageIcon className="size-4 text-brand-lime" />
+                          <span className="font-bold text-foreground">
+                            {isRtl ? "صورة أو خلفية القسم (Firebase Storage)" : "Section Image / Backdrop"}
+                          </span>
+                        </div>
+                        {editForm.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={removeImage}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-600 transition-colors"
+                          >
+                            <Trash2 className="size-3" />
+                            <span>{isRtl ? "إزالة الصورة" : "Remove Image"}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Image Preview */}
+                      {editForm.imageUrl && (
+                        <div className="relative h-40 w-full rounded-lg overflow-hidden border border-border bg-muted">
+                          <Image
+                            src={editForm.imageUrl}
+                            alt="Section preview"
+                            fill
+                            className="object-cover object-center"
+                          />
+                        </div>
+                      )}
+
+                      {/* Upload Controls */}
+                      <div className="flex flex-col sm:flex-row items-center gap-3">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          disabled={isUploading}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border border-border/80 bg-card hover:bg-muted text-foreground transition-all shadow-sm"
+                        >
+                          {isUploading ? (
+                            <Loader2 className="size-3.5 animate-spin text-brand-lime" />
+                          ) : (
+                            <Upload className="size-3.5 text-brand-lime" />
+                          )}
+                          <span>
+                            {isUploading
+                              ? isRtl
+                                ? `جار الرفع (${uploadProgress || 0}%)...`
+                                : `Uploading (${uploadProgress || 0}%)...`
+                              : isRtl
+                              ? "رفع صورة جديدة من الجهاز"
+                              : "Upload Image from Computer"}
+                          </span>
+                        </button>
+
+                        <div className="w-full sm:flex-1">
+                          <input
+                            type="text"
+                            placeholder={isRtl ? "أو الصق رابط صورة مباشر (URL)" : "Or paste a direct image URL"}
+                            value={editForm.imageUrl || ""}
+                            onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
+                            className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-mono text-[11px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex justify-end gap-2 pt-2 border-t border-border/70">
+                  {/* Actions Bar */}
+                  <div className="flex justify-end gap-2 pt-3 border-t border-border/70">
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-border/70 text-muted-foreground hover:bg-muted"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-border/70 text-muted-foreground hover:bg-muted transition-colors"
                     >
                       {isRtl ? "إلغاء" : "Cancel"}
                     </button>
@@ -329,10 +516,18 @@ export default function AdminContentPage() {
                       type="button"
                       disabled={isSaving}
                       onClick={saveEdit}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm"
+                      className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-lg text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm transition-all"
                     >
                       <Save className="size-3.5" />
-                      <span>{isSaving ? (isRtl ? "جار الحفظ..." : "Saving...") : (isRtl ? "حفظ التعديلات" : "Save Changes")}</span>
+                      <span>
+                        {isSaving
+                          ? isRtl
+                            ? "جار الحفظ والمزامنة..."
+                            : "Saving & Syncing..."
+                          : isRtl
+                          ? "حفظ التعديلات وعكسها حياً"
+                          : "Save & Push Live"}
+                      </span>
                     </button>
                   </div>
                 </div>

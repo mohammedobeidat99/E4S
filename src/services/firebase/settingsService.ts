@@ -541,6 +541,8 @@ function toLegacyConferenceSettings(
     edition: siteConfig.edition,
     taglineEn: siteConfig.taglineEn,
     taglineAr: siteConfig.taglineAr,
+    hostEn: siteConfig.hostEn,
+    hostAr: siteConfig.hostAr,
     startDate: siteConfig.startDate,
     endDate: siteConfig.endDate,
     venueNameEn: siteConfig.venueNameEn,

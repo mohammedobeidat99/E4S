@@ -12,14 +12,17 @@ import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, setDoc, writeBatch } from "firebase/firestore";
 import { DEFAULT_HOME_BLOCKS } from "../src/contracts/cms";
 import { CONFERENCE_TRACKS, IMPORTANT_DATES, SPECIAL_PROGRAMS } from "../src/config/site";
+import { INITIAL_E4S_SESSIONS } from "../src/services/programService";
+import { INITIAL_STARTUP_ENTRIES, INITIAL_STUDENT_ENTRIES } from "../src/services/challengesService";
+import { DEFAULT_E4S_EMAIL_TEMPLATES } from "../src/services/firebase/settingsService";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyBSCsr45_HLlgpyti7VpnQU4ov2DcKFuoQ",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyMockKeyForE4SConference2027",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "e4s-website.firebaseapp.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "e4s-website",
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "e4s-website.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "250889090123",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:250889090123:web:eac42a27dfd3b1f16449ce",
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "100000000000",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:100000000000:web:mocke4sappid",
 };
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -122,6 +125,27 @@ export async function seedAllConferenceFacts() {
     },
     { merge: true }
   );
+
+  // 7. Program Sessions (program_sessions/{sessionId})
+  INITIAL_E4S_SESSIONS.forEach((session) => {
+    const sRef = doc(db, "program_sessions", session.id);
+    batch.set(sRef, { ...session, updatedAt: new Date().toISOString() }, { merge: true });
+  });
+
+  // 8. Innovation Challenges
+  INITIAL_STARTUP_ENTRIES.forEach((entry) => {
+    const stRef = doc(db, "startup_challenges", entry.id);
+    batch.set(stRef, entry, { merge: true });
+  });
+
+  INITIAL_STUDENT_ENTRIES.forEach((entry) => {
+    const stuRef = doc(db, "student_challenges", entry.id);
+    batch.set(stuRef, entry, { merge: true });
+  });
+
+  // 9. Email Templates (configs/email_templates)
+  const tplRef = doc(db, "configs", "email_templates");
+  batch.set(tplRef, { templates: DEFAULT_E4S_EMAIL_TEMPLATES, updatedAt: new Date().toISOString() }, { merge: true });
 
   await batch.commit();
   console.log("Successfully committed all Section A E4S facts to Firestore!");

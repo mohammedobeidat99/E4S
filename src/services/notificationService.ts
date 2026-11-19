@@ -1,5 +1,6 @@
 import { AppNotification } from "@/types/audit";
 import { MOCK_NOTIFICATIONS } from "./mockData";
+import { firebaseNotificationService } from "./firebase/notificationService";
 
 export interface INotificationService {
   getNotifications(userId: string): Promise<AppNotification[]>;
@@ -69,4 +70,11 @@ class MockNotificationService implements INotificationService {
   }
 }
 
-export const notificationService: INotificationService = new MockNotificationService();
+export const USE_FIREBASE_NOTIFICATIONS = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+
+export const mockNotificationService: INotificationService = new MockNotificationService();
+export { firebaseNotificationService };
+
+export const notificationService: INotificationService = USE_FIREBASE_NOTIFICATIONS
+  ? firebaseNotificationService
+  : mockNotificationService;

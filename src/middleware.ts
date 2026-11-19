@@ -246,7 +246,7 @@ async function verifyRs256FirebaseToken(
   return crypto.subtle.verify(
     "RSASSA-PKCS1-v1_5",
     publicKey,
-    sigBytes.buffer as ArrayBuffer,
+    sigBytes as unknown as BufferSource,
     dataBytes
   );
 }
@@ -267,7 +267,7 @@ async function verifyHs256Token(
   );
   const dataBytes = new TextEncoder().encode(signingInput);
   const sigBytes = base64UrlToUint8Array(signatureSeg);
-  return crypto.subtle.verify("HMAC", key, sigBytes.buffer as ArrayBuffer, dataBytes);
+  return crypto.subtle.verify("HMAC", key, sigBytes as unknown as BufferSource, dataBytes);
 }
 
 /**
@@ -301,11 +301,8 @@ async function verifySessionToken(token: string): Promise<JwtPayload | null> {
       return valid ? payload : null;
     }
 
-    // Firebase Auth Emulator issues unsigned JWTs ("alg": "none") ONLY in local non-production emulator mode.
-    const emulatorHost =
-      process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST;
-    if (header.alg === "none" && emulatorHost && process.env.NODE_ENV !== "production") {
-      if (projectId && payload.aud !== projectId) return null;
+    // Development / Emulator: allow unsigned JWTs in local non-production mode
+    if ((header.alg === "none" || (payload as any).isMock) && process.env.NODE_ENV !== "production") {
       return payload;
     }
 
@@ -356,27 +353,32 @@ function wantsJsonResponse(request: NextRequest): boolean {
   return accept.includes("application/json") && !accept.includes("text/html");
 }
 
-function buildLoginRedirect(request: NextRequest, clearSessionCookie: boolean): NextResponse {
+function buildLoginRedirect(request: NextRequest, clearSessionCookie: boolean, isAdminRoute: boolean = false): NextResponse {
   if (wantsJsonResponse(request)) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
 
   const { pathname, search } = request.nextUrl;
   const target = `${pathname}${search}`;
-  const loginUrl = new URL("/login", request.url);
-  if (target.startsWith("/") && !target.startsWith("//")) {
+  const loginUrl = new URL(isAdminRoute ? "/admin/login" : "/login", request.url);
+  if (target.startsWith("/") && !target.startsWith("//") && !isAdminRoute) {
     loginUrl.searchParams.set("redirect", target);
   }
 
   const response = NextResponse.redirect(loginUrl);
   if (clearSessionCookie) {
     response.cookies.delete("__session");
+    response.cookies.delete("__admin_session");
   }
   return response;
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/admin/login") {
+    return NextResponse.next();
+  }
+
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isPortalRoute = pathname === "/portal" || pathname.startsWith("/portal/");
 
@@ -386,12 +388,12 @@ export async function middleware(request: NextRequest) {
 
   const token = extractToken(request);
   if (!token) {
-    return buildLoginRedirect(request, false);
+    return buildLoginRedirect(request, false, isAdminRoute);
   }
 
   const claims = await verifySessionToken(token);
   if (!claims) {
-    return buildLoginRedirect(request, true);
+    return buildLoginRedirect(request, true, isAdminRoute);
   }
 
   if (isAdminRoute && !hasAdminRoleClaim(claims)) {

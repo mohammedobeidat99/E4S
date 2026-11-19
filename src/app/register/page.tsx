@@ -406,20 +406,57 @@ function RegisterWizardContent() {
           </div>
 
           <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-brand-emerald/15 text-brand-lime border border-brand-emerald/30">
-            {isRtl ? "تم استلام الطلب وقيد التدقيق" : "SUBMISSION QUEUED FOR ACCREDITATION"}
+            {isRtl ? "تم استلام الطلب وبدء دورة التفعيل" : "REGISTRATION RECEIVED — 2-STEP ACTIVATION"}
           </span>
 
           <h2 className="text-2xl sm:text-3xl font-bold font-display text-foreground mt-4">
-            {isRtl ? "تم تسجيل طلبك بنجاح!" : "Registration & ID Submitted!"}
+            {isRtl ? "تم تسجيل الحساب بنجاح!" : "Account Registered Successfully!"}
           </h2>
 
           <p className="mt-3 text-sm text-muted-foreground leading-relaxed max-w-md mx-auto">
             {isRtl
-              ? `أهلاً بك، د. / أ. ${formData.fullName}. وثائق اعتمادك تم استلامها بأمان وتخضع حالياً للتدقيق والمصادقة من قبل الأمانة العامة لمؤتمر E4S 2027. ستصلك رسالة تأكيد بالبريد الإلكتروني فور الاعتماد.`
-              : `Welcome, ${formData.fullName}. Your registration and identity credentials have been received and are currently queued for verification by the E4S 2027 Secretariat.`}
+              ? `أهلاً بك، ${formData.fullName}. يمر تفعيل حسابك بمرحلتين أساسيتين لضمان المصداقية الأكاديمية ومطابقة الهوية:`
+              : `Welcome, ${formData.fullName}. Your account activation follows a 2-step process for academic authenticity and credential verification:`}
           </p>
 
-          <div className="mt-8 p-4 rounded-xl bg-muted/60 border border-border/70 text-xs text-start space-y-2 max-w-md mx-auto">
+          {/* 2-Step Activation Checklist */}
+          <div className="mt-6 text-start space-y-3 max-w-lg mx-auto">
+            {/* Step 1: Email Verification */}
+            <div className="p-4 rounded-xl border border-brand-lime/30 bg-brand-lime/5 flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand-lime/20 text-brand-lime flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                1
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-foreground">
+                  {isRtl ? "الخطوة الأولى: تأكيد البريد الإلكتروني (Firebase Email Verification)" : "Step 1: Verify Your Email Address"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                  {isRtl
+                    ? `تم إرسال رابط تأكيد من Firebase إلى بريدك (${formData.email}). يرجى فتح البريد والضغط على الرابط لتأكيد ملكية الحساب.`
+                    : `A verification link has been sent to (${formData.email}). Please check your inbox and click the link to activate your email.`}
+                </p>
+              </div>
+            </div>
+
+            {/* Step 2: Admin Accreditation */}
+            <div className="p-4 rounded-xl border border-border bg-muted/40 flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-muted text-muted-foreground flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                2
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-foreground">
+                  {isRtl ? "الخطوة الثانية: تدقيق وموافقة الإدارة (Admin Verification)" : "Step 2: Admin ID Accreditation"}
+                </h4>
+                <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                  {isRtl
+                    ? "تقوم أمانة المؤتمر بتدقيق وثيقة الهوية المرفوعة ومطابقة الصفة الأكاديمية، وبمجرد الموافقة يتم فتح تقديم الأبحاث وتصاريح الحضور."
+                    : "The Conference Directorate verifies your uploaded ID credentials. Once approved, submission and badge privileges unlock."}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 p-4 rounded-xl bg-muted/60 border border-border/70 text-xs text-start space-y-2 max-w-lg mx-auto">
             <div className="flex justify-between">
               <span className="text-muted-foreground">{isRtl ? "البريد الإلكتروني:" : "Email:"}</span>
               <span className="font-semibold text-foreground">{formData.email}</span>
@@ -439,7 +476,7 @@ function RegisterWizardContent() {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">{isRtl ? "حالة التدقيق:" : "Verification Status:"}</span>
+              <span className="text-muted-foreground">{isRtl ? "حالة تدقيق الهوية:" : "ID Accreditation:"}</span>
               <span className="text-amber-400 font-bold font-mono">pending_verification</span>
             </div>
           </div>
@@ -484,7 +521,18 @@ function RegisterWizardContent() {
 
         {/* Wizard Step Progress */}
         <div className="mb-8">
-          <div className="grid grid-cols-5 gap-2">
+          {/* Mobile Compact Step Header */}
+          <div className="sm:hidden flex items-center justify-between mb-2 px-1">
+            <span className="text-xs font-bold text-brand-lime font-mono">
+              {isRtl ? `الخطوة ${step} من 5` : `Step ${step} of 5`}
+            </span>
+            <span className="text-xs font-bold text-foreground truncate max-w-[200px]">
+              {isRtl ? stepLabels[step - 1].labelAr : stepLabels[step - 1].labelEn}
+            </span>
+          </div>
+
+          {/* Desktop 5-step grid */}
+          <div className="hidden sm:grid grid-cols-5 gap-2">
             {stepLabels.map((s) => {
               const isPast = step > s.num;
               const isCurrent = step === s.num;
@@ -504,14 +552,14 @@ function RegisterWizardContent() {
                   <div className="size-6 rounded-full flex items-center justify-center text-xs font-bold mb-1 border border-current">
                     {isPast ? <CheckCircle2 className="size-3.5" /> : s.num}
                   </div>
-                  <span className="text-[11px] font-semibold hidden sm:inline truncate max-w-[90%]">
+                  <span className="text-[11px] font-semibold truncate max-w-[90%]">
                     {isRtl ? s.labelAr : s.labelEn}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="w-full bg-white/5 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div className="w-full bg-muted/60 h-2 rounded-full mt-2 sm:mt-3 overflow-hidden">
             <div
               className="h-full bg-brand-gradient transition-all duration-300"
               style={{ width: `${(step / 5) * 100}%` }}
@@ -1316,25 +1364,25 @@ function RegisterWizardContent() {
           )}
 
           {/* Navigation Buttons */}
-          <div className="mt-8 pt-6 border-t border-border/70 flex items-center justify-between">
+          <div className="mt-8 pt-6 border-t border-border/70 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={prevStep}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold border border-border/80 bg-card hover:bg-muted text-foreground transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold border border-border/80 bg-card hover:bg-muted text-foreground transition-all min-h-[44px]"
               >
                 <ArrowPrev className="size-4" />
                 <span>{isRtl ? "السابق" : "Back"}</span>
               </button>
             ) : (
-              <div />
+              <div className="hidden sm:block" />
             )}
 
             {step < 5 ? (
               <button
                 type="button"
                 onClick={nextStep}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all min-h-[44px]"
               >
                 <span>{isRtl ? "التالي" : "Next Step"}</span>
                 <ArrowNext className="size-4" />
@@ -1344,7 +1392,7 @@ function RegisterWizardContent() {
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleFinalSubmit}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-lg text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-md hover:scale-[1.01] transition-all disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-md hover:scale-[1.01] transition-all disabled:opacity-50 min-h-[44px]"
               >
                 <ShieldCheck className="size-4" />
                 <span>{isSubmitting ? (isRtl ? "جارِ إرسال وتوثيق الطلب..." : "Submitting Credentials...") : (isRtl ? "تأكيد وإرسال طلب التسجيل" : "Confirm & Submit Registration")}</span>

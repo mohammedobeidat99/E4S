@@ -5,6 +5,8 @@ import {
   calculateStudentScore 
 } from "@/contracts/program";
 import { auditService } from "./auditService";
+import { firebaseChallengesService } from "./firebase/challengesService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_STARTUPS = "e4s_startup_challenges";
 const STORAGE_KEY_STUDENTS = "e4s_student_challenges";
@@ -329,4 +331,6 @@ class ChallengesService {
   }
 }
 
-export const challengesService = new ChallengesService();
+export const localChallengesService = new ChallengesService();
+export const challengesService = isFirebaseConfigured() ? firebaseChallengesService : localChallengesService;
+

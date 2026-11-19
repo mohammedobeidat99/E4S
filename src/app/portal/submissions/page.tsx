@@ -6,75 +6,133 @@ import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { paperService } from "@/services/paperService";
 import { Paper } from "@/types/paper";
-import { FileText, PlusCircle, ArrowRight, ArrowLeft, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  FileText,
+  PlusCircle,
+  ArrowRight,
+  ArrowLeft,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
+  ShieldCheck,
+  Award,
+} from "lucide-react";
 
 export default function MySubmissionsPage() {
   const { isRtl, t } = useI18n();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [papers, setPapers] = useState<Paper[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  const activeRole = (role || user?.role || "author") as string;
+  const isReviewer = activeRole === "reviewer";
+  const isInnovation = activeRole === "student_competitor" || activeRole === "startup_participant";
 
   useEffect(() => {
     async function load() {
       if (!user) return;
       try {
-        const res = await paperService.listPapers({ authorId: user.id });
-        setPapers(res.papers);
+        if (isReviewer) {
+          const res = await paperService.listPapers({ reviewerId: user.id });
+          setPapers(res.papers);
+        } else {
+          const res = await paperService.listPapers({ authorId: user.id });
+          setPapers(res.papers);
+        }
       } finally {
         setIsLoading(false);
       }
     }
     load();
-  }, [user]);
+  }, [user, isReviewer]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
         <div>
           <h1 className="text-2xl font-bold font-display text-foreground">
-            {isRtl ? "أوراقي البحثية المقدمة" : "My Research Manuscripts"}
+            {isReviewer
+              ? (isRtl ? "الأبحاث المسندة للتحكيم المزدوج" : "Assigned Manuscripts for Peer Review")
+              : isInnovation
+              ? (isRtl ? "مشاريعي ونماذج الابتكار المقدمة" : "My Innovation & Pitch Submissions")
+              : (isRtl ? "أوراقي البحثية المقدمة" : "My Research Manuscripts")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {isRtl ? "متابعة مسار التحكيم، وقرارات اللجان، وملاحظات المراجعين" : "Track peer-review milestones, reviewer remarks, and version history"}
+            {isReviewer
+              ? (isRtl ? "تحكيم مزدوج لضمان الحيادية والسرية الأكاديمية" : "Double-blind review workspace with author identifiers blinded")
+              : (isRtl ? "متابعة مسار التحكيم، وقرارات اللجان، وملاحظات المراجعين" : "Track peer-review milestones, reviewer remarks, and version history")}
           </p>
         </div>
 
-        <Link
-          href="/portal/submissions/new"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>{isRtl ? "تقديم ورقة جديدة" : "New Submission"}</span>
-        </Link>
+        {!isReviewer && (
+          user?.verificationStatus === "approved" ? (
+            <Link
+              href="/portal/submissions/new"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>
+                {isInnovation
+                  ? (isRtl ? "تقديم مشروع / عرض جديد" : "New Pitch Submission")
+                  : (isRtl ? "تقديم ورقة جديدة" : "New Submission")}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              href="/portal/submissions/new"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-muted/60 text-muted-foreground border border-border hover:bg-muted transition-colors text-center"
+            >
+              <Lock className="w-4 h-4 text-amber-500" />
+              <span>{isRtl ? "تقديم الأوراق مقفل (يتطلب الاعتماد)" : "Submission Locked (Requires Approval)"}</span>
+            </Link>
+          )
+        )}
       </div>
 
       {papers.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-border bg-ink-surface">
+        <div className="p-12 text-center rounded-2xl border border-border bg-card shadow-sm">
           <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-40" />
           <h3 className="text-sm font-bold text-foreground">
-            {isRtl ? "لا توجد أوراق بحثية مسجلة" : "No Manuscripts Found"}
+            {isReviewer
+              ? (isRtl ? "لا توجد أبحاث مسندة إليك حالياً للتحكيم" : "No Manuscripts Assigned for Review")
+              : (isRtl ? "لا توجد أوراق بحثية مسجلة" : "No Manuscripts Found")}
           </h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            {isRtl ? "ابدأ بتقديم ورقتك البحثية للمشاركة في إحدى مسارات المؤتمر الأربعة." : "Submit your research to participate in one of the four technical tracks."}
+            {isReviewer
+              ? (isRtl ? "سيتم إشعارك فور قيام لجنة التحرير بتعيين أوراق في مسار تخصصك." : "You will receive an alert once new papers are assigned to your track queue.")
+              : (isRtl ? "ابدأ بتقديم ورقتك البحثية للمشاركة في إحدى مسارات المؤتمر الأربعة." : "Submit your research to participate in one of the four technical tracks.")}
           </p>
-          <Link
-            href="/portal/submissions/new"
-            className="mt-4 inline-block px-5 py-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-brand-lime hover:text-ink-void border border-border transition-all"
-          >
-            {isRtl ? "تقديم ورقة الآن" : "Submit Paper"}
-          </Link>
+          {!isReviewer && (
+            user?.verificationStatus === "approved" ? (
+              <Link
+                href="/portal/submissions/new"
+                className="mt-4 inline-block px-5 py-2.5 rounded-lg text-xs font-semibold bg-brand-gradient text-ink-void"
+              >
+                {isRtl ? "تقديم ورقة الآن" : "Submit Paper"}
+              </Link>
+            ) : (
+              <Link
+                href="/portal/profile"
+                className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/10 border border-amber-500/20 text-amber-500 hover:bg-amber-500/20 transition-all"
+              >
+                <Lock className="w-4 h-4" />
+                <span>{isRtl ? "تحديث وثيقة الهوية لفك القفل" : "Update ID Scan to Unlock"}</span>
+              </Link>
+            )
+          )}
         </div>
       ) : (
         <div className="space-y-4">
           {papers.map((paper) => (
             <div
               key={paper.id}
-              className="rounded-2xl border border-border bg-ink-surface p-6 hover:border-brand-lime/30 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6"
+              className="rounded-2xl border border-border bg-card p-6 hover:border-brand-lime/30 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm"
             >
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-white/5 text-brand-lime border border-border">
+                  <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
                     {paper.paperCode}
                   </span>
                   <span className="text-xs font-bold uppercase text-muted-foreground">
@@ -83,7 +141,7 @@ export default function MySubmissionsPage() {
                   <span className="text-xs text-muted-foreground">
                     Version v{paper.currentVersion}
                   </span>
-                  {paper.coAuthors.length > 0 && (
+                  {!isReviewer && paper.coAuthors.length > 0 && (
                     <span className="text-[11px] text-muted-foreground">
                       • {paper.coAuthors.length} co-author(s)
                     </span>
@@ -116,7 +174,9 @@ export default function MySubmissionsPage() {
                     {paper.status.replace(/_/g, " ")}
                   </span>
                   <span className="block text-[10px] text-muted-foreground mt-1">
-                    {paper.feedbackPublished
+                    {isReviewer
+                      ? (isRtl ? "جلسة تحكيم مزدوج" : "Double-Blind Review Session")
+                      : paper.feedbackPublished
                       ? (isRtl ? "ملاحظات المحكمين متاحة" : "Review feedback published")
                       : (isRtl ? "قيد المراجعة العلمية" : "Under editorial tracking")}
                   </span>
@@ -124,9 +184,9 @@ export default function MySubmissionsPage() {
 
                 <Link
                   href={`/portal/submissions/${paper.id}`}
-                  className="px-4 py-2.5 rounded-lg border border-border bg-white/5 hover:bg-brand-lime hover:text-ink-void text-xs font-bold transition-all flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-lg border border-border bg-muted/40 hover:bg-brand-lime hover:text-ink-void text-xs font-bold transition-all flex items-center gap-1.5"
                 >
-                  <span>{isRtl ? "تفاصيل الورقة والتحكيم" : "Details & Reviews"}</span>
+                  <span>{isReviewer ? (isRtl ? "بدء التحكيم" : "Score Paper") : (isRtl ? "تفاصيل الورقة" : "Details & Reviews")}</span>
                   <ArrowIcon className="w-3.5 h-3.5" />
                 </Link>
               </div>

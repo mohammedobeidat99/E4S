@@ -142,6 +142,7 @@ export class HomeBlocksService {
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(blocks));
+        window.dispatchEvent(new CustomEvent("e4s_cms_blocks_updated", { detail: blocks }));
       } catch {}
     }
   }

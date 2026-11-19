@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
 import { CONFERENCE_TRACKS, IMPORTANT_DATES, SITE_CONFIG } from "@/config/site";
+import { PaperTemplate, TemplateSectionSettings } from "@/types/template";
+import { templateService, DEFAULT_SECTION_SETTINGS, INITIAL_TEMPLATES } from "@/services/templateService";
 import {
   FileText,
   Download,
@@ -13,16 +15,37 @@ import {
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
+  ExternalLink,
 } from "lucide-react";
 
 export default function CallForPapersPage() {
   const { isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<PaperTemplate[]>(INITIAL_TEMPLATES);
+  const [sectionSettings, setSectionSettings] = useState<TemplateSectionSettings>(DEFAULT_SECTION_SETTINGS);
 
-  const handleDownload = (format: string) => {
-    setDownloadSuccess(format);
-    setTimeout(() => setDownloadSuccess(null), 3000);
+  useEffect(() => {
+    const unsubscribe = templateService.subscribe((tpls, sets) => {
+      setTemplates(tpls);
+      setSectionSettings(sets);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleDownload = (template: PaperTemplate) => {
+    if (template.fileUrl) {
+      // Create download trigger
+      const link = document.createElement("a");
+      link.href = template.fileUrl;
+      link.download = template.fileName || template.titleEn || "template";
+      link.target = "_blank";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    setDownloadSuccess(template.titleEn);
+    setTimeout(() => setDownloadSuccess(null), 3500);
   };
 
   return (
@@ -35,12 +58,12 @@ export default function CallForPapersPage() {
             <span>{isRtl ? "دعوة تقديم الأوراق العلمية" : "CALL FOR RESEARCH PAPERS"}</span>
           </div>
           <h1 className="text-4xl sm:text-5xl font-black font-display text-foreground tracking-tight">
-            {isRtl ? "دعوة تقديم الأوراق البحثية — الدورة الأولى" : "Call for Papers — 1st Edition"}
+            {isRtl ? "دعوة تقديم الأوراق البحثية — مؤتمر E4S 2027" : "Call for Papers — E4S 2027 Edition"}
           </h1>
           <p className="mt-4 text-base text-muted-foreground leading-relaxed">
             {isRtl
-              ? "يدعو مؤتمر إكسميرج (Xmerg 2027) الباحثين والعلماء وخبراء الصناعة لتقديم أوراقهم البحثية الأصلية غير المنشورة في أربعة مسارات علمية واعدة."
-              : "Xmerg 2027 invites prospective authors to submit original, unpublished research papers across four dedicated technical tracks."}
+              ? "يدعو مؤتمر E4S الدولي 2027 برعاية واستضافة جامعة ولاية كارولاينا الشمالية الزراعية والتقنية الباحثين والعلماء لتقديم أوراقهم البحثية الأصلية في أربعة مسارات علمية تغطي 24 محوراً بحثياً في مجالات الطاقة، والهندسة، والبيئة، والاستدامة."
+              : "E4S International Conference 2027, hosted by North Carolina A&T State University, invites prospective authors to submit original, unpublished research papers across four dedicated technical tracks spanning 24 multidisciplinary topics."}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-4">
@@ -136,107 +159,111 @@ export default function CallForPapersPage() {
         </div>
 
         {/* Formatting Guidelines & Templates Download */}
-        <div id="templates" className="mb-16 rounded-2xl border border-border bg-ink-surface p-8">
-          <div className="max-w-2xl mb-8">
-            <h2 className="text-2xl font-bold font-display text-foreground">
-              {isRtl ? "إرشادات التنسيق وقوالب الأوراق" : "Formatting Guidelines & Templates"}
-            </h2>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {isRtl
-                ? "يجب ألا تتجاوز الأوراق البحثية الكاملة 8 صفحات (شاملة المراجع والجداول). تخضع جميع الأوراق للتحكيم المزدوج الأعمى، لذا يجب إخفاء أسماء المؤلفين وانتماءاتهم من النسخة المرفوعة أول مرة."
-                : "Full research papers must not exceed 8 pages including references. Submissions undergo double-blind review; please ensure author names and affiliations are removed from the initial review manuscript."}
-            </p>
+        {sectionSettings.isVisible && (
+          <div id="templates" className="mb-16 rounded-2xl border border-border bg-ink-surface p-8 shadow-sm">
+            <div className="max-w-2xl mb-8">
+              <h2 className="text-2xl font-bold font-display text-foreground">
+                {isRtl
+                  ? sectionSettings.sectionTitleAr || "إرشادات التنسيق وقوالب الأوراق"
+                  : sectionSettings.sectionTitleEn || "Formatting Guidelines & Templates"}
+              </h2>
+              <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                {isRtl
+                  ? sectionSettings.guidelinesAr ||
+                    "يجب ألا تتجاوز الأوراق البحثية الكاملة 8 صفحات (شاملة المراجع والجداول). تخضع جميع الأوراق للتحكيم المزدوج الأعمى، لذا يجب إخفاء أسماء المؤلفين وانتماءاتهم من النسخة المرفوعة أول مرة."
+                  : sectionSettings.guidelinesEn ||
+                    "Full research papers must not exceed 8 pages including references. Submissions undergo double-blind review; please ensure author names and affiliations are removed from the initial review manuscript."}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {templates
+                .filter((t) => t.isPublished)
+                .map((tpl) => {
+                  const badgeColor =
+                    tpl.formatBadge.toUpperCase() === "DOCX"
+                      ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                      : tpl.formatBadge.toUpperCase() === "LATEX"
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                      : tpl.formatBadge.toUpperCase() === "PDF"
+                      ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                      : "bg-brand-lime/10 text-brand-lime border-brand-lime/20";
+
+                  const checklistItems = isRtl
+                    ? tpl.checklistItemsAr || tpl.checklistItemsEn
+                    : tpl.checklistItemsEn;
+
+                  return (
+                    <div
+                      key={tpl.id}
+                      className="rounded-xl border border-border bg-ink-raised/60 p-5 flex flex-col justify-between hover:border-brand-lime/40 transition-all duration-200"
+                    >
+                      <div>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${badgeColor}`}
+                        >
+                          {tpl.formatBadge}
+                        </span>
+
+                        <h3 className="text-base font-bold text-foreground mt-2">
+                          {isRtl ? tpl.titleAr || tpl.titleEn : tpl.titleEn}
+                        </h3>
+
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                          {isRtl ? tpl.descriptionAr || tpl.descriptionEn : tpl.descriptionEn}
+                        </p>
+
+                        {/* Checklist items if provided */}
+                        {checklistItems && checklistItems.length > 0 && (
+                          <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
+                            {checklistItems.map((item, idx) => (
+                              <li key={idx} className="flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-brand-lime shrink-0" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="mt-6">
+                        {tpl.actionType === "download" ? (
+                          <button
+                            onClick={() => handleDownload(tpl)}
+                            className="w-full py-2.5 rounded-lg border border-border hover:border-brand-lime bg-ink-surface text-xs font-semibold text-foreground hover:text-brand-lime transition-all flex items-center justify-center gap-2 shadow-xs"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>
+                              {isRtl
+                                ? tpl.actionLabelAr || "تحميل القالب"
+                                : tpl.actionLabelEn || "Download Template"}
+                            </span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={tpl.fileUrl || "/register"}
+                            className="w-full py-2.5 rounded-lg bg-brand-gradient text-xs font-bold text-ink-void text-center hover:opacity-95 transition-opacity block shadow-xs"
+                          >
+                            {isRtl
+                              ? tpl.actionLabelAr || "البدء بالتقديم"
+                              : tpl.actionLabelEn || "Proceed to Submit"}
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {downloadSuccess && (
+              <div className="mt-4 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold text-center animate-fade-in">
+                {isRtl
+                  ? `تم بدء تحميل ملف قالب (${downloadSuccess}) بنجاح!`
+                  : `Official ${downloadSuccess} template package ready and download started.`}
+              </div>
+            )}
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Word Template Card */}
-            <div className="rounded-xl border border-border bg-ink-raised/60 p-5 flex flex-col justify-between">
-              <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  DOCX
-                </span>
-                <h3 className="text-base font-bold text-foreground mt-2">
-                  Microsoft Word Template
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Xmerg_2026_Standard_Template.docx (A4 Format, 2-column)
-                </p>
-              </div>
-
-              <button
-                onClick={() => handleDownload("DOCX")}
-                className="mt-6 w-full py-2.5 rounded-lg border border-border hover:border-brand-lime bg-ink-surface text-xs font-semibold text-foreground hover:text-brand-lime transition-all flex items-center justify-center gap-2"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isRtl ? "تحميل قالب Word" : "Download Word (.docx)"}</span>
-              </button>
-            </div>
-
-            {/* LaTeX Template Card */}
-            <div className="rounded-xl border border-border bg-ink-raised/60 p-5 flex flex-col justify-between">
-              <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  LATEX
-                </span>
-                <h3 className="text-base font-bold text-foreground mt-2">
-                  LaTeX Class & Style Package
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  xmerg-latex-2026.zip (includes .cls, .tex sample, .bib)
-                </p>
-              </div>
-
-              <button
-                onClick={() => handleDownload("LaTeX")}
-                className="mt-6 w-full py-2.5 rounded-lg border border-border hover:border-brand-lime bg-ink-surface text-xs font-semibold text-foreground hover:text-brand-lime transition-all flex items-center justify-center gap-2"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isRtl ? "تحميل حزمة LaTeX" : "Download LaTeX Package (.zip)"}</span>
-              </button>
-            </div>
-
-            {/* Author Checklist */}
-            <div className="rounded-xl border border-border bg-ink-raised/60 p-5 flex flex-col justify-between">
-              <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
-                  CHECKLIST
-                </span>
-                <h3 className="text-base font-bold text-foreground mt-2">
-                  {isRtl ? "قائمة تدقيق المؤلف" : "Pre-Submission Checklist"}
-                </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-                  <li className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                    <span>Double-blind anonymized PDF</span>
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                    <span>Max 10MB file size limit</span>
-                  </li>
-                  <li className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                    <span>Originality declaration accepted</span>
-                  </li>
-                </ul>
-              </div>
-
-              <Link
-                href="/register"
-                className="mt-6 w-full py-2.5 rounded-lg bg-brand-gradient text-xs font-bold text-ink-void text-center hover:opacity-95 transition-opacity"
-              >
-                {isRtl ? "البدء بالتقديم" : "Proceed to Submit"}
-              </Link>
-            </div>
-          </div>
-
-          {downloadSuccess && (
-            <div className="mt-4 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold text-center animate-fade-in">
-              {isRtl
-                ? `تم تجهيز ملف قالب (${downloadSuccess}) بنجاح للمعاينة!`
-                : `Official ${downloadSuccess} template package ready for download.`}
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

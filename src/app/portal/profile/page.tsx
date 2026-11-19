@@ -154,6 +154,8 @@ export default function ProfilePage() {
             className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
               user?.verificationStatus === "approved"
                 ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                : user?.verificationStatus === "rejected"
+                ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
                 : user?.verificationStatus === "needs_correction"
                 ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
                 : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
@@ -162,6 +164,35 @@ export default function ProfilePage() {
             {user ? t(`status.${user.verificationStatus}`) : "Pending"}
           </span>
         </div>
+
+        {/* Directorate Status Note Banner */}
+        {user?.statusNotes && (
+          <div
+            className={`p-4 rounded-xl border flex items-start gap-3 text-xs leading-relaxed ${
+              user.verificationStatus === "approved"
+                ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                : user.verificationStatus === "rejected"
+                ? "bg-rose-500/10 border-rose-500/25 text-rose-400"
+                : user.verificationStatus === "needs_correction"
+                ? "bg-blue-500/10 border-blue-500/25 text-blue-400"
+                : "bg-amber-500/10 border-amber-500/25 text-amber-400"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold block mb-0.5">
+                {user.verificationStatus === "approved"
+                  ? isRtl ? "ملاحظة الاعتماد والمصادقة:" : "Accreditation Note:"
+                  : user.verificationStatus === "rejected"
+                  ? isRtl ? "سبب الرفض الصادر من الإدارة:" : "Directorate Rejection Reason:"
+                  : user.verificationStatus === "needs_correction"
+                  ? isRtl ? "المطلوب لتصحيح الوثيقة:" : "Correction Request:"
+                  : isRtl ? "ملاحظة التدقيق الإداري:" : "Verification Desk Note:"}
+              </span>
+              <span>{user.statusNotes}</span>
+            </div>
+          </div>
+        )}
 
         {/* Warning if ID fields changed */}
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3 text-xs text-amber-400">

@@ -1,5 +1,6 @@
 import { AuditLogEntry } from "@/types/audit";
 import { MOCK_AUDIT_LOGS } from "./mockData";
+import { firebaseAuditService } from "./firebase/auditService";
 
 export interface IAuditService {
   getLogs(limit?: number): Promise<AuditLogEntry[]>;
@@ -45,7 +46,14 @@ class MockAuditService implements IAuditService {
   }
 }
 
-export const auditService: IAuditService = new MockAuditService();
+export const USE_FIREBASE_AUDIT = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+
+export const mockAuditService: IAuditService = new MockAuditService();
+export { firebaseAuditService };
+
+export const auditService: IAuditService = USE_FIREBASE_AUDIT
+  ? firebaseAuditService
+  : mockAuditService;
 
 export function recordAuditLog(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry> {
   return auditService.logAction(entry);

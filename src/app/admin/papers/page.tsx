@@ -27,7 +27,7 @@ import {
   ShieldAlert,
   Award,
   Layers,
-  Check
+  Check,
 } from "lucide-react";
 
 export default function AdminPapersPage() {
@@ -102,16 +102,13 @@ export default function AdminPapersPage() {
         }))
       );
 
-      if (res.conflicts.length > 0) {
-        setAssignmentNotice(
-          `Assigned with ${res.conflicts.length} conflict(s) detected and handled: ${res.conflicts.map((c) => `${c.reviewerName} (${c.reason})`).join(", ")}`
-        );
+      if (res.conflicts && res.conflicts.length > 0) {
+        setAssignmentNotice(`COI Warning: ${res.conflicts.map(c => `${c.reviewerName}: ${c.reason}`).join("; ")}`);
+        return;
       }
 
-      setPapers((prev) => prev.map((p) => (p.id === res.paper.id ? res.paper : p)));
-      setTimeout(() => {
-        setAssignModalPaper(null);
-      }, 1000);
+      setAssignModalPaper(null);
+      await loadPapers();
     } finally {
       setIsAssigning(false);
     }
@@ -132,20 +129,20 @@ export default function AdminPapersPage() {
   return (
     <div className="space-y-6">
       {/* Page Title & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
               E4S 2027
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-muted-foreground">
               {total} Total Submissions
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold font-display text-slate-900 dark:text-white">
             {isRtl ? "إدارة الأوراق العلمية وهيئة التحكيم" : "Scientific Submissions & Editorial Desk"}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             {isRtl
               ? "متابعة نظام المرحلتين (الملخص والورقة الكاملة)، وتعيين المحكّمين وفحص تضارب المصالح (COI)"
               : "Oversee two-stage review lifecycle, double-blind assignments, and editorial decisions"}
@@ -156,10 +153,10 @@ export default function AdminPapersPage() {
           {/* Blind Review Mode Toggle */}
           <button
             onClick={() => setBlindReviewMode(!blindReviewMode)}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
               blindReviewMode
-                ? "border-lime-400 bg-lime-400/10 text-lime-400 font-bold shadow-lg shadow-lime-400/10"
-                : "border-slate-800 bg-[#141c2e] text-slate-400 hover:text-white"
+                ? "border-amber-500 bg-amber-500/10 text-amber-500 font-bold shadow-sm"
+                : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
             }`}
           >
             {blindReviewMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -168,35 +165,35 @@ export default function AdminPapersPage() {
 
           <button
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-700 bg-[#141c2e] hover:border-lime-400 text-xs font-semibold text-white transition-all shadow-md"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-all shadow-sm"
           >
-            <Download className="w-3.5 h-3.5 text-lime-400" />
+            <Download className="w-3.5 h-3.5 text-amber-500" />
             <span>{isRtl ? "تصدير (CSV)" : "Export CSV"}</span>
           </button>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="p-4 rounded-2xl border border-slate-800 bg-[#141c2e] flex flex-col lg:flex-row gap-4 items-center justify-between">
+      <div className="p-4 rounded-2xl border border-border bg-card flex flex-col lg:flex-row gap-4 items-center justify-between shadow-sm">
         <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-slate-500 absolute start-3 top-3" />
+          <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-3" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={isRtl ? "بحث برمز الورقة، العنوان، الباحث..." : "Search code, title, author..."}
-            className="w-full ps-9 pe-4 py-2 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none placeholder-slate-500"
+            className="w-full ps-9 pe-4 py-2 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none placeholder-muted-foreground"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           {/* Stage Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-400">{isRtl ? "المرحلة:" : "Stage:"}</span>
+            <span className="text-muted-foreground font-semibold">{isRtl ? "المرحلة:" : "Stage:"}</span>
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value as any)}
-              className="px-3 py-1.5 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none"
+              className="px-3 py-1.5 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
             >
               <option value="all">All Stages</option>
               <option value="stage_1_abstract">Stage 1: Abstracts</option>
@@ -207,11 +204,11 @@ export default function AdminPapersPage() {
 
           {/* Track Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-400">{isRtl ? "المسار:" : "Track:"}</span>
+            <span className="text-muted-foreground font-semibold">{isRtl ? "المسار:" : "Track:"}</span>
             <select
               value={trackFilter}
               onChange={(e) => setTrackFilter(e.target.value as any)}
-              className="px-3 py-1.5 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none"
+              className="px-3 py-1.5 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
             >
               <option value="all">All Tracks</option>
               <option value="energy">Energy Track</option>
@@ -223,11 +220,11 @@ export default function AdminPapersPage() {
 
           {/* Status Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-400">{isRtl ? "الحالة:" : "Status:"}</span>
+            <span className="text-muted-foreground font-semibold">{isRtl ? "الحالة:" : "Status:"}</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-3 py-1.5 rounded-xl border border-slate-700 bg-[#0b0f19] text-white text-xs focus:border-lime-400 focus:outline-none"
+              className="px-3 py-1.5 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
             >
               <option value="all">All Statuses</option>
               <option value="abstract_submitted">Abstract Submitted</option>
@@ -245,12 +242,97 @@ export default function AdminPapersPage() {
         </div>
       </div>
 
-      {/* Papers Data Table */}
-      <div className="rounded-2xl border border-slate-800 bg-[#141c2e] overflow-hidden shadow-xl">
+      {/* Mobile Card List (md:hidden) — Zero horizontal scroll on mobile */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          <div className="p-8 text-center text-muted-foreground text-xs">
+            <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            {t("ui.loading")}
+          </div>
+        ) : papers.length === 0 ? (
+          <div className="p-8 text-center rounded-2xl border border-border bg-card">
+            <FileText className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
+            <p className="text-sm font-semibold text-foreground">
+              {isRtl ? "لم يتم العثور على أوراق مطابقة" : "No submissions found"}
+            </p>
+            <button
+              onClick={() => { setSearch(""); setTrackFilter("all"); setStageFilter("all"); setStatusFilter("all"); }}
+              className="mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-all min-h-[44px]"
+            >
+              {isRtl ? "إعادة تعيين المرشحات" : "Reset Filters"}
+            </button>
+          </div>
+        ) : (
+          papers.map((p) => {
+            const isAbstract = p.stage === "stage_1_abstract" || p.status.startsWith("abstract_");
+            const isFullPaper = p.stage === "stage_2_full_paper" || p.status.includes("paper_") || p.status === "revision_required" || p.status === "full_paper_submitted";
+            const isCameraReady = p.stage === "stage_3_camera_ready" || p.status.includes("camera_ready");
+
+            return (
+              <div key={p.id} className="p-4 rounded-xl border border-border bg-card space-y-3 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-amber-500 text-xs px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                    {p.paperCode}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    isCameraReady
+                      ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                      : isFullPaper
+                      ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                      : "bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                  }`}>
+                    {isCameraReady ? "Camera Ready" : isFullPaper ? "Full Paper" : "Abstract"}
+                  </span>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-foreground text-xs leading-snug">{p.title}</h4>
+                  <span className="text-[10px] uppercase font-bold text-muted-foreground block mt-1">
+                    Track: {p.trackId.toUpperCase()} {p.topic ? `• ${p.topic}` : ""}
+                  </span>
+                </div>
+
+                <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block uppercase font-bold">Author</span>
+                    <span className="font-semibold text-foreground text-[11px]">
+                      {blindReviewMode ? "[Redacted Double-Blind]" : p.primaryAuthorName}
+                    </span>
+                  </div>
+                  <span className="text-xs font-semibold capitalize px-2 py-0.5 rounded bg-muted text-foreground">
+                    {p.status.replace(/_/g, " ")}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => handleOpenAssignModal(p)}
+                    className="flex-1 py-2 rounded-lg border border-border hover:border-amber-500 bg-muted/40 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{isRtl ? "تعيين محكمين" : "Assign"}</span>
+                  </button>
+
+                  <Link
+                    href={`/admin/papers/${p.id}`}
+                    className="flex-1 py-2 rounded-lg border border-border hover:border-amber-500 bg-amber-500/10 hover:bg-amber-500 hover:text-ink-void font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{isRtl ? "التفاصيل" : "Details"}</span>
+                  </Link>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Papers Data Table (Desktop md:block) */}
+      <div className="hidden md:block rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#0b0f19]/80 text-slate-400 font-semibold">
+              <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
                 <th className="py-3.5 px-4 text-start">{isRtl ? "رمز الورقة" : "Code"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "العنوان والمسار" : "Title & Track"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "المرحلة والحالة" : "Stage & Status"}</th>
@@ -259,10 +341,11 @@ export default function AdminPapersPage() {
                 <th className="py-3.5 px-4 text-end">{isRtl ? "الإجراء" : "Actions"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                    <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     {t("ui.loading")}
                   </td>
                 </tr>
@@ -270,13 +353,13 @@ export default function AdminPapersPage() {
                 <tr>
                   <td colSpan={6} className="py-12 text-center">
                     <div className="max-w-xs mx-auto flex flex-col items-center">
-                      <FileText className="w-8 h-8 text-slate-600 mb-2" />
-                      <p className="text-sm font-semibold text-white">
+                      <FileText className="w-8 h-8 text-muted-foreground/50 mb-2" />
+                      <p className="text-sm font-semibold text-foreground">
                         {isRtl ? "لم يتم العثور على أوراق مطابقة" : "No submissions found"}
                       </p>
                       <button
                         onClick={() => { setSearch(""); setTrackFilter("all"); setStageFilter("all"); setStatusFilter("all"); }}
-                        className="mt-3 px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-700 hover:border-lime-400 text-white transition-all"
+                        className="mt-3 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-all"
                       >
                         {isRtl ? "إعادة تعيين المرشحات" : "Reset Filters"}
                       </button>
@@ -290,16 +373,16 @@ export default function AdminPapersPage() {
                   const isCameraReady = p.stage === "stage_3_camera_ready" || p.status.includes("camera_ready");
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-lime-400">
+                    <tr key={p.id} className="hover:bg-muted/40 transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-amber-500">
                         {p.paperCode}
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="font-bold text-white block max-w-sm truncate">
+                        <span className="font-bold text-foreground block max-w-sm truncate">
                           {p.title}
                         </span>
-                        <span className="text-[10px] uppercase font-bold text-slate-400">
+                        <span className="text-[10px] uppercase font-bold text-muted-foreground">
                           Track: {p.trackId.toUpperCase()} {p.topic ? `• ${p.topic}` : ""}
                         </span>
                       </td>
@@ -308,14 +391,14 @@ export default function AdminPapersPage() {
                         <div className="flex flex-col gap-1 items-start">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                             isCameraReady
-                              ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                              ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                               : isFullPaper
-                              ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                              : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                              ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                              : "bg-amber-500/10 text-amber-500 border border-amber-500/20"
                           }`}>
                             {isCameraReady ? "Stage 3: Camera Ready" : isFullPaper ? "Stage 2: Full Paper" : "Stage 1: Abstract"}
                           </span>
-                          <span className="text-xs text-slate-300 font-medium">
+                          <span className="text-xs text-foreground font-medium">
                             {p.status.replace(/_/g, " ")}
                           </span>
                         </div>
@@ -323,16 +406,16 @@ export default function AdminPapersPage() {
 
                       <td className="py-3.5 px-4">
                         {blindReviewMode ? (
-                          <span className="text-slate-500 italic font-mono text-[11px] flex items-center gap-1">
-                            <EyeOff className="w-3 h-3 text-slate-600" />
+                          <span className="text-muted-foreground italic font-mono text-[11px] flex items-center gap-1">
+                            <EyeOff className="w-3 h-3 text-muted-foreground" />
                             [Redacted for Double-Blind]
                           </span>
                         ) : (
                           <div>
-                            <span className="font-bold text-white block">
+                            <span className="font-bold text-foreground block">
                               {p.primaryAuthorName}
                             </span>
-                            <span className="text-slate-400 text-[11px] block truncate max-w-xs">
+                            <span className="text-muted-foreground text-[11px] block truncate max-w-xs">
                               {p.primaryAuthorAffiliation}
                             </span>
                           </div>
@@ -341,11 +424,11 @@ export default function AdminPapersPage() {
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-slate-300 font-mono text-xs">
+                          <span className="text-muted-foreground font-mono text-xs">
                             {p.reviewsCompleted} / {p.assignedReviewerIds?.length || 0} revs
                           </span>
                           {p.averageScore !== null && p.averageScore !== undefined && (
-                            <span className="px-2 py-0.5 rounded font-mono font-bold text-xs bg-lime-400/10 text-lime-400 border border-lime-400/30">
+                            <span className="px-2 py-0.5 rounded font-mono font-bold text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                               {p.averageScore}%
                             </span>
                           )}
@@ -356,17 +439,17 @@ export default function AdminPapersPage() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleOpenAssignModal(p)}
-                            title="Assign Reviewers (with COI check)"
-                            className="p-1.5 rounded-lg border border-slate-700 bg-[#0b0f19] hover:border-lime-400 text-slate-300 hover:text-lime-400 transition-colors"
+                            title={isRtl ? "تعيين محكمين وفحص تضارب المصالح" : "Assign Reviewers & COI Check"}
+                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
                           >
-                            <UserPlus className="w-3.5 h-3.5" />
+                            <UserPlus className="w-3.5 h-3.5 text-amber-500" />
                           </button>
 
                           <Link
                             href={`/admin/papers/${p.id}`}
-                            className="px-3 py-1.5 rounded-lg bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs transition-all flex items-center gap-1 shadow-sm"
+                            className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-all flex items-center gap-1"
                           >
-                            <span>{isRtl ? "القرار" : "Decision"}</span>
+                            <span className="text-[11px] font-semibold">{isRtl ? "تفاصيل" : "View"}</span>
                             <ArrowIcon className="w-3 h-3" />
                           </Link>
                         </div>
@@ -382,43 +465,43 @@ export default function AdminPapersPage() {
 
       {/* Reviewer Assignment Modal with Real-Time COI Check */}
       {assignModalPaper && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
               <div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
                   Double-Blind Reviewer Allocation
                 </span>
-                <h3 className="text-xl font-bold text-white mt-1">
+                <h3 className="text-xl font-bold font-display text-foreground mt-1">
                   Assign Reviewers: {assignModalPaper.paperCode}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Automated Conflict-of-Interest (COI) check verifies institution and co-author matches.
                 </p>
               </div>
               <button
                 onClick={() => setAssignModalPaper(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {assignmentNotice && (
-              <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-300 text-xs flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>{assignmentNotice}</span>
               </div>
             )}
 
             {/* Paper Author Info Banner */}
-            <div className="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-800 text-xs">
-              <span className="text-slate-400 block mb-0.5">Submission Authors & Institutions:</span>
-              <span className="font-bold text-white">
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs">
+              <span className="text-muted-foreground block mb-0.5">Submission Authors & Institutions:</span>
+              <span className="font-bold text-foreground">
                 {assignModalPaper.primaryAuthorName} ({assignModalPaper.primaryAuthorAffiliation})
               </span>
-              {assignModalPaper.coAuthors?.length > 0 && (
-                <span className="text-slate-400 block mt-0.5">
+              {assignModalPaper.coAuthors && assignModalPaper.coAuthors.length > 0 && (
+                <span className="text-muted-foreground block mt-0.5">
                   Co-Authors: {assignModalPaper.coAuthors.map((c) => `${c.name} [${c.affiliation}]`).join(", ")}
                 </span>
               )}
@@ -427,7 +510,7 @@ export default function AdminPapersPage() {
             {/* Reviewers List */}
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {reviewersPool.length === 0 ? (
-                <div className="text-center py-6 text-slate-500 text-xs">
+                <div className="text-center py-6 text-muted-foreground text-xs">
                   Loading reviewers pool...
                 </div>
               ) : (
@@ -448,33 +531,33 @@ export default function AdminPapersPage() {
                       onClick={() => !coi.hasConflict && handleToggleReviewer(rev.id)}
                       className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
                         coi.hasConflict
-                          ? "bg-red-950/20 border-red-500/30 opacity-75 cursor-not-allowed"
+                          ? "bg-red-500/10 border-red-500/30 opacity-75 cursor-not-allowed"
                           : isSelected
-                          ? "bg-lime-500/10 border-lime-400/60 ring-1 ring-lime-400/30 cursor-pointer"
-                          : "bg-[#0b0f19] border-slate-800 hover:border-slate-700 cursor-pointer"
+                          ? "bg-amber-500/10 border-amber-500 text-foreground ring-1 ring-amber-500/30 cursor-pointer"
+                          : "bg-card border-border hover:bg-muted/40 cursor-pointer text-foreground"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-4 h-4 rounded border flex items-center justify-center text-xs ${
-                          isSelected ? "bg-lime-400 border-lime-400 text-slate-950" : "border-slate-700"
+                          isSelected ? "bg-amber-500 border-amber-500 text-ink-void" : "border-border"
                         }`}>
                           {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-white">{rev.fullName}</span>
+                            <span className="text-xs font-bold text-foreground">{rev.fullName}</span>
                             {coi.hasConflict && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20 flex items-center gap-1">
                                 <ShieldAlert className="w-3 h-3" />
                                 Conflict of Interest
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                          <span className="text-[11px] text-muted-foreground block mt-0.5">
                             {rev.institution || "Independent Researcher"} • {rev.email}
                           </span>
                           {coi.hasConflict && (
-                            <span className="text-[10px] text-red-300 block mt-0.5 italic">
+                            <span className="text-[10px] text-red-400 block mt-0.5 italic">
                               Blocked: {coi.reason}
                             </span>
                           )}
@@ -486,15 +569,15 @@ export default function AdminPapersPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-slate-400">
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="text-xs text-muted-foreground font-semibold">
                 {selectedReviewerIds.length} Reviewers Selected
               </span>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setAssignModalPaper(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold"
                 >
                   Cancel
                 </button>
@@ -502,7 +585,7 @@ export default function AdminPapersPage() {
                   type="button"
                   onClick={handleSaveAssignments}
                   disabled={isAssigning}
-                  className="px-6 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold shadow-lg shadow-lime-400/20 disabled:opacity-50"
+                  className="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-void text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {isAssigning ? "Saving..." : "Confirm Assignments"}
                 </button>

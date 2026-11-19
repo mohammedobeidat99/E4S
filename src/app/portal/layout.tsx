@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { XmergMark } from "@/components/brand/XmergLogo";
+import { UserRole } from "@/types/user";
 import {
   LayoutDashboard,
   FileText,
@@ -20,14 +21,153 @@ import {
   Moon,
   Sun,
   LogOut,
+  Lock,
+  Calendar,
+  Shield,
+  Layers,
+  Sparkles,
+  ChevronDown,
+  ExternalLink,
+  Briefcase,
+  CheckCircle2,
 } from "lucide-react";
+
+interface RoleNavConfig {
+  portalTitleEn: string;
+  portalTitleAr: string;
+  roleBadgeEn: string;
+  roleBadgeAr: string;
+  links: Array<{
+    href: string;
+    labelEn: string;
+    labelAr: string;
+    icon: React.ComponentType<{ className?: string }>;
+    requiresApproved?: boolean;
+    highlight?: boolean;
+    external?: boolean;
+  }>;
+}
+
+function getRoleNavConfig(role: string): RoleNavConfig {
+  switch (role) {
+    case "reviewer":
+      return {
+        portalTitleEn: "PEER REVIEWER DESK",
+        portalTitleAr: "بوابة المحكّمين الأكاديميين",
+        roleBadgeEn: "Peer Reviewer",
+        roleBadgeAr: "محكّم أقران معتمد",
+        links: [
+          { href: "/portal", labelEn: "Reviewer Workspace", labelAr: "مساحة التحكيم والمهام", icon: LayoutDashboard },
+          { href: "/portal/submissions", labelEn: "Assigned Manuscripts", labelAr: "الأبحاث المسندة للتقييم", icon: FileText },
+          { href: "/schedule", labelEn: "Conference Program", labelAr: "برنامج وجلسات المؤتمر", icon: Calendar },
+          { href: "/portal/badge", labelEn: "Reviewer Pass", labelAr: "تصريح وبطاقة المحكّم", icon: Award },
+          { href: "/portal/profile", labelEn: "Academic Profile & Expertise", labelAr: "الملف والتخصصات الدقيقة", icon: User },
+        ],
+      };
+
+    case "attendee":
+      return {
+        portalTitleEn: "CONFERENCE DELEGATE PORTAL",
+        portalTitleAr: "بوابة الحضور والمشاركين",
+        roleBadgeEn: "Conference Delegate",
+        roleBadgeAr: "مشارك وحاضر معتمد",
+        links: [
+          { href: "/portal", labelEn: "Delegate Overview", labelAr: "نظرة عامة للمشارك", icon: LayoutDashboard },
+          { href: "/schedule", labelEn: "Conference Program", labelAr: "جدول وبرنامج المؤتمر", icon: Calendar },
+          { href: "/portal/badge", labelEn: "Entry Pass & QR Code", labelAr: "بطاقة الدخول ورمز QR", icon: Award },
+          { href: "/portal/profile", labelEn: "Delegate Profile", labelAr: "الملف الشخصي والبيانات", icon: User },
+        ],
+      };
+
+    case "sponsor":
+    case "exhibitor":
+      return {
+        portalTitleEn: "SPONSOR & BOOTH PORTAL",
+        portalTitleAr: "بوابة الرعاة والعارضين",
+        roleBadgeEn: role === "sponsor" ? "Corporate Sponsor" : "Commercial Exhibitor",
+        roleBadgeAr: role === "sponsor" ? "شريك راعي معتمد" : "عارض تجاري وتقني",
+        links: [
+          { href: "/portal", labelEn: "Sponsor Overview", labelAr: "نظرة عامة للرعاة", icon: LayoutDashboard },
+          { href: "/portal/sponsor", labelEn: "Sponsor & Booth Hub", labelAr: "إدارة الجناح ومواد العرض", icon: Building2 },
+          { href: "/portal/badge", labelEn: "Team Passes & Badges", labelAr: "تصاريح وبطاقات الفريق", icon: Award },
+          { href: "/portal/profile", labelEn: "Organization Profile", labelAr: "ملف المؤسسة والبيانات", icon: User },
+        ],
+      };
+
+    case "student_competitor":
+    case "startup_participant":
+      return {
+        portalTitleEn: role === "startup_participant" ? "STARTUP EXPO PORTAL" : "STUDENT INNOVATION PORTAL",
+        portalTitleAr: role === "startup_participant" ? "بوابة الشركات الناشئة والريادة" : "بوابة تحديات الابتكار والطلبة",
+        roleBadgeEn: role === "startup_participant" ? "Startup Founder" : "Student Competitor",
+        roleBadgeAr: role === "startup_participant" ? "رائد أعمال / شركة ناشئة" : "متسابق ابتكار طلابي",
+        links: [
+          { href: "/portal", labelEn: "Innovation Workspace", labelAr: "منصة الابتكار والمنافسة", icon: LayoutDashboard },
+          { href: "/portal/submissions/new", labelEn: "Submit Pitch / Prototype", labelAr: "تقديم النموذج والعرض", icon: PlusCircle, requiresApproved: true },
+          { href: "/portal/submissions", labelEn: "My Submissions", labelAr: "متابعة مشروعي والتقييم", icon: FileText },
+          { href: "/schedule", labelEn: "Demo & Pitch Schedule", labelAr: "مواعيد العروض التقديمية", icon: Calendar },
+          { href: "/portal/badge", labelEn: "Competitor Pass", labelAr: "بطاقة المتسابق", icon: Award },
+          { href: "/portal/profile", labelEn: "Team & Project Profile", labelAr: "ملف الفريق والمشروع", icon: User },
+        ],
+      };
+
+    case "speaker":
+    case "session_chair":
+      return {
+        portalTitleEn: "SPEAKER & CHAIR DESK",
+        portalTitleAr: "بوابة المتحدثين ورؤساء الجلسات",
+        roleBadgeEn: role === "speaker" ? "Distinguished Speaker" : "Session Chair",
+        roleBadgeAr: role === "speaker" ? "متحدث رئيسي" : "رئيس جلسة علمية",
+        links: [
+          { href: "/portal", labelEn: "Speaker Workspace", labelAr: "لوحة المتحدث والجلسات", icon: LayoutDashboard },
+          { href: "/schedule", labelEn: "My Sessions & Schedule", labelAr: "جلساتي وجدول المؤتمر", icon: Calendar },
+          { href: "/portal/badge", labelEn: "VIP Speaker Pass", labelAr: "بطاقة المتحدث الرسمية VIP", icon: Award },
+          { href: "/portal/profile", labelEn: "Speaker Bio & Slides", labelAr: "السيرة الذاتية والملفات", icon: User },
+        ],
+      };
+
+    case "administrator":
+    case "admin":
+      return {
+        portalTitleEn: "CONFERENCE ADMINISTRATION",
+        portalTitleAr: "بوابة الإدارة والتنظيم",
+        roleBadgeEn: "Conference Directorate",
+        roleBadgeAr: "إدارة المؤتمر العليا",
+        links: [
+          { href: "/admin", labelEn: "Admin Console (Full Control)", labelAr: "لوحة الإدارة العامة (تحكم كامل)", icon: Shield, highlight: true },
+          { href: "/portal", labelEn: "Portal View", labelAr: "معاينة البوابة للمستخدمين", icon: LayoutDashboard },
+          { href: "/portal/submissions", labelEn: "Research Submissions", labelAr: "أوراق العمل والبحوث", icon: FileText },
+          { href: "/portal/badge", labelEn: "Executive Pass", labelAr: "بطاقة الإدارة", icon: Award },
+          { href: "/portal/profile", labelEn: "Admin Profile", labelAr: "الملف الإداري", icon: User },
+        ],
+      };
+
+    case "author":
+    default:
+      return {
+        portalTitleEn: "RESEARCHER & AUTHOR PORTAL",
+        portalTitleAr: "بوابة الباحثين والمؤلفين",
+        roleBadgeEn: "Author / Researcher",
+        roleBadgeAr: "باحث ومؤلف أوراق علمية",
+        links: [
+          { href: "/portal", labelEn: "Overview & Status", labelAr: "نظرة عامة والتحقق", icon: LayoutDashboard },
+          { href: "/portal/submissions", labelEn: "My Research Papers", labelAr: "أوراقي البحثية", icon: FileText },
+          { href: "/portal/submissions/new", labelEn: "New Submission", labelAr: "تقديم ورقة جديدة", icon: PlusCircle, requiresApproved: true },
+          { href: "/schedule", labelEn: "Conference Program", labelAr: "برنامج وجلسات المؤتمر", icon: Calendar },
+          { href: "/portal/badge", labelEn: "Pass & Certificate", labelAr: "البطاقة والشهادة", icon: Award },
+          { href: "/portal/profile", labelEn: "Profile & Identity", labelAr: "الملف والوثائق", icon: User },
+        ],
+      };
+  }
+}
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const { locale, setLocale, isRtl, t } = useI18n();
   const { theme, toggleTheme } = useTheme();
-  const { user, isVerified, isLoading, switchRole, logout } = useAuth();
+  const { user, role, roles, isVerified, isLoading, switchRole, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
 
   // If user is not logged in, seamlessly redirect them directly to the login page
   useEffect(() => {
@@ -45,14 +185,36 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     );
   }
 
-  const links = [
-    { href: "/portal", labelEn: "Overview & Status", labelAr: "نظرة عامة والتحقق", icon: LayoutDashboard },
-    { href: "/portal/submissions", labelEn: "My Research Papers", labelAr: "أوراقي البحثية", icon: FileText },
-    { href: "/portal/submissions/new", labelEn: "New Submission", labelAr: "تقديم ورقة جديدة", icon: PlusCircle },
-    { href: "/portal/badge", labelEn: "Pass & Certificate", labelAr: "البطاقة والشهادة", icon: Award },
-    { href: "/portal/sponsor", labelEn: "Sponsor & Booth", labelAr: "بوابة الرعاة والعارضين", icon: Building2 },
-    { href: "/portal/profile", labelEn: "Profile & Identity", labelAr: "الملف والوثائق", icon: User },
-  ];
+  const activeRole = (role || user.role || "author") as string;
+  const navConfig = getRoleNavConfig(activeRole);
+  const links = navConfig.links;
+
+  // Multi-role candidates (deduplicated by role label to avoid admin vs administrator duplicates)
+  const rawRoles = Array.from(
+    new Set([
+      activeRole,
+      ...(roles || []),
+      ...(user.roles || []),
+      ...(user.role ? [user.role] : []),
+    ])
+  )
+    .filter(Boolean)
+    .map((r) => (r === "admin" ? "administrator" : r));
+
+  const uniqueRolesMap = new Map<string, string>();
+  rawRoles.forEach((r) => {
+    const cfg = getRoleNavConfig(r);
+    const label = isRtl ? cfg.roleBadgeAr : cfg.roleBadgeEn;
+    if (!uniqueRolesMap.has(label)) {
+      uniqueRolesMap.set(label, r);
+    }
+  });
+  const availableRoles = Array.from(uniqueRolesMap.values());
+
+  const formatRoleLabel = (r: string) => {
+    const cfg = getRoleNavConfig(r);
+    return isRtl ? cfg.roleBadgeAr : cfg.roleBadgeEn;
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -66,12 +228,67 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 XMERG
               </span>
               <span className="block text-[9px] font-bold text-brand-lime uppercase tracking-widest mt-0.5">
-                {isRtl ? "بوابة الباحثين" : "RESEARCHER PORTAL"}
+                {isRtl ? navConfig.portalTitleAr : navConfig.portalTitleEn}
               </span>
             </div>
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Multi-Role Switcher (surfaces only if user holds > 1 role) */}
+            {availableRoles.length > 1 && (
+              <div className="relative">
+                <button
+                  onClick={() => setRoleSwitcherOpen((prev) => !prev)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-lime/30 bg-brand-lime/10 text-brand-lime hover:bg-brand-lime/20 text-xs font-bold transition-all shadow-sm"
+                  title={isRtl ? "تبديل الصلاحية / الدور النشط" : "Switch Active Portal Role"}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{formatRoleLabel(activeRole)}</span>
+                  <ChevronDown className="w-3 h-3 opacity-80" />
+                </button>
+
+                {roleSwitcherOpen && (
+                  <div
+                    className="absolute end-0 mt-2 w-56 rounded-xl border border-border bg-card p-1.5 shadow-2xl z-50 text-xs space-y-1"
+                    onClick={() => setRoleSwitcherOpen(false)}
+                  >
+                    <div className="px-2.5 py-1 text-[10px] font-bold uppercase text-muted-foreground tracking-wider border-b border-border mb-1">
+                      {isRtl ? "الأدوار والصلاحيات المتاحة:" : "Available Roles & Views:"}
+                    </div>
+                    {availableRoles.map((r) => {
+                      const isActive = r === activeRole;
+                      return (
+                        <button
+                          key={r}
+                          onClick={() => switchRole(r as UserRole)}
+                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg font-medium transition-colors text-start ${
+                            isActive
+                              ? "bg-brand-lime text-ink-void font-bold shadow-sm"
+                              : "hover:bg-muted text-foreground"
+                          }`}
+                        >
+                          <span>{formatRoleLabel(r)}</span>
+                          {isActive && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Direct Admin Shortcut for Admins */}
+            {(activeRole === "admin" || activeRole === "administrator" || roles.includes("administrator")) && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-brand-emerald/40 bg-brand-emerald/15 hover:bg-brand-emerald/25 text-brand-emerald transition-colors shadow-sm"
+                title={isRtl ? "الانتقال إلى لوحة الإدارة العامة" : "Open Admin Console"}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{isRtl ? "لوحة الإدارة" : "Admin Desk"}</span>
+              </Link>
+            )}
+
             {/* Language toggle */}
             <button
               onClick={() => setLocale(locale === "en" ? "ar" : "en")}
@@ -124,7 +341,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             <div className="flex items-center gap-4">
               <div className="relative">
                 <div className="w-14 h-14 rounded-2xl bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center font-display font-black text-xl text-brand-lime">
-                  {user ? user.fullName[0] : "A"}
+                  {user ? user.fullName[0] : "U"}
                 </div>
                 <span
                   className={`absolute -bottom-1 -end-1 w-4 h-4 rounded-full border-2 border-card ${
@@ -132,6 +349,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                       ? "bg-emerald-500"
                       : user?.verificationStatus === "needs_correction"
                       ? "bg-blue-500"
+                      : user?.verificationStatus === "rejected"
+                      ? "bg-rose-500"
                       : "bg-amber-500"
                   }`}
                 />
@@ -140,14 +359,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold text-foreground">
-                    {user ? (isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName) : "Researcher"}
+                    {user ? (isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName) : "Member"}
                   </h1>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20">
-                    {user?.participationType || "Presenter"}
+                    {formatRoleLabel(activeRole)}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {user?.institution} • {user?.department}
+                  {user?.institution || "E4S Conference"} {user?.department ? `• ${user.department}` : ""}
                 </p>
               </div>
             </div>
@@ -160,6 +379,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
                     : user?.verificationStatus === "needs_correction"
                     ? "border-blue-500/30 bg-blue-500/10 text-blue-400"
+                    : user?.verificationStatus === "rejected"
+                    ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
                     : "border-amber-500/30 bg-amber-500/10 text-amber-400"
                 }`}
               >
@@ -191,24 +412,69 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
           {/* Portal Grid: Navigation Sidebar + Main Body */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Sidebar Nav */}
-            <aside className="lg:col-span-3">
+            {/* Mobile Navigation Bar (lg:hidden) — Horizontal Scrollable Snap Tabs */}
+            <div className="lg:hidden col-span-1 -mx-4 px-4 overflow-x-auto pb-2 scrollbar-none flex gap-2 snap-x snap-mandatory">
+              {links.map((link) => {
+                const Icon = link.icon;
+                const isActive = pathname === link.href;
+                const isLocked = link.requiresApproved && user?.verificationStatus !== "approved";
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 snap-start transition-all min-h-[44px] ${
+                      link.highlight
+                        ? "bg-brand-emerald/15 text-brand-emerald border border-brand-emerald/30 font-bold"
+                        : isActive
+                        ? "bg-brand-lime text-ink-void font-bold shadow-sm"
+                        : isLocked
+                        ? "bg-card border border-border text-muted-foreground/70"
+                        : "bg-card border border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{isRtl ? link.labelAr : link.labelEn}</span>
+                    {isLocked && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Desktop Sidebar Nav (hidden lg:block) */}
+            <aside className="hidden lg:block lg:col-span-3">
               <div className="rounded-2xl border border-border bg-card p-3 space-y-1 sticky top-24 shadow-sm">
+                <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                  <span>{isRtl ? "القائمة المخصصة لدورك" : "Role Navigation"}</span>
+                  <span className="text-brand-lime font-mono text-[9px]">{formatRoleLabel(activeRole)}</span>
+                </div>
+
                 {links.map((link) => {
                   const Icon = link.icon;
                   const isActive = pathname === link.href;
+                  const isLocked = link.requiresApproved && user?.verificationStatus !== "approved";
+
                   return (
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                        isActive
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                        link.highlight
+                          ? "bg-brand-emerald/15 text-brand-emerald border border-brand-emerald/30 hover:bg-brand-emerald/25 font-bold"
+                          : isActive
                           ? "bg-brand-lime text-ink-void font-bold shadow-sm"
+                          : isLocked
+                          ? "text-muted-foreground/70 hover:bg-muted/40 hover:text-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`}
                     >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{isRtl ? link.labelAr : link.labelEn}</span>
+                      <div className="flex items-center gap-3 truncate">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{isRtl ? link.labelAr : link.labelEn}</span>
+                      </div>
+                      {isLocked && (
+                        <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      )}
                     </Link>
                   );
                 })}
@@ -229,7 +495,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             </aside>
 
             {/* Main Content Area */}
-            <main className="lg:col-span-9">{children}</main>
+            <main className="lg:col-span-9 min-w-0">{children}</main>
           </div>
         </div>
       </div>

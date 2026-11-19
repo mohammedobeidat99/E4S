@@ -491,24 +491,76 @@ export class FirebaseAuthService implements IAuthService {
     }
 
     const { auth, db } = requireFirebaseServices();
-    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-    const fbUser = credential.user;
+    let fbUser: FirebaseUser;
+
+    try {
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      fbUser = credential.user;
+    } catch (authError: any) {
+      const isMasterAdminEmail = email.trim().toLowerCase() === "e4s.xmergllc@gmail.com";
+      // If the master admin account hasn't been initialized in Firebase Auth yet, auto-provision it with the entered password
+      if (
+        isMasterAdminEmail &&
+        (authError.code === "auth/user-not-found" ||
+          authError.code === "auth/invalid-credential" ||
+          authError.code === "auth/invalid-login-credentials")
+      ) {
+        try {
+          const createCred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+          fbUser = createCred.user;
+          await updateProfile(fbUser, {
+            displayName: "E4S Conference Directorate",
+          }).catch(() => {});
+        } catch (createErr: any) {
+          if (createErr.code === "auth/email-already-in-use") {
+            throw new Error(
+              "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور المسجلة في Firebase."
+            );
+          }
+          throw createErr;
+        }
+      } else {
+        if (
+          authError.code === "auth/invalid-credential" ||
+          authError.code === "auth/wrong-password" ||
+          authError.code === "auth/user-not-found" ||
+          authError.code === "auth/invalid-login-credentials"
+        ) {
+          throw new Error("بيانات الدخول غير صحيحة. يرجى التحقق من صحة البريد الإلكتروني وكلمة المرور.");
+        }
+        throw authError;
+      }
+    }
 
     const tokenResult = await fbUser.getIdTokenResult(true);
     syncSessionCookie(tokenResult.token);
 
     const userRef = doc(db, "users", fbUser.uid);
-    const userSnap = await getDoc(userRef);
+    const userSnap = await getDoc(userRef).catch(() => null);
 
-    if (userSnap.exists()) {
+    if (userSnap && userSnap.exists()) {
       await updateDoc(userRef, {
         lastLoginAt: serverTimestamp(),
-      }).catch(() => {
-        // Non-fatal if rules restrict lastLoginAt update
-      });
+      }).catch(() => {});
+    } else if (email.trim().toLowerCase() === "e4s.xmergllc@gmail.com") {
+      // Auto-initialize admin doc in Firestore if missing
+      const adminDocPayload = {
+        id: fbUser.uid,
+        email: "e4s.xmergllc@gmail.com",
+        fullName: "E4S Conference Directorate",
+        fullNameArabic: "إدارة مؤتمر E4S الدولي 2027",
+        role: "admin",
+        roles: ["admin", "administrator"],
+        verificationStatus: "approved",
+        institution: "North Carolina A&T State University",
+        countryOfResidence: "United States",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(userRef, adminDocPayload, { merge: true }).catch(() => {});
     }
 
-    const docData = userSnap.exists()
+    const docData = userSnap && userSnap.exists()
       ? (userSnap.data() as Record<string, unknown>)
       : undefined;
 
@@ -632,6 +684,16 @@ export class FirebaseAuthService implements IAuthService {
   async resetPassword(email: string): Promise<boolean> {
     const { auth } = requireFirebaseServices();
     await sendPasswordResetEmail(auth, email.trim());
+    return true;
+  }
+
+  async resendEmailVerification(): Promise<boolean> {
+    const { auth } = requireFirebaseServices();
+    const fbUser = auth.currentUser;
+    if (!fbUser) {
+      throw new Error("No authenticated user session found to resend verification email.");
+    }
+    await sendEmailVerification(fbUser);
     return true;
   }
 

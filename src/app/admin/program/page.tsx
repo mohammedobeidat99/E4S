@@ -23,7 +23,7 @@ import {
   Check,
   Building,
   Save,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 
 export default function AdminProgramPage() {
@@ -183,20 +183,20 @@ export default function AdminProgramPage() {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
               E4S 2027 Program Builder
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-muted-foreground">
               June 15–16, 2027 • North Carolina A&T
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold font-display text-foreground">
             {isRtl ? "إدارة جدول الجلسات والقاعات" : "Program Schedule & Session Builder"}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {isRtl
               ? "تخصيص القاعات والجلسات، وتسكين الأوراق المقبولة، وإدارة المتحدثين ورؤساء الجلسات"
               : "Orchestrate hall allocation, paper slotting, keynote schedules, and session chairs"}
@@ -205,23 +205,23 @@ export default function AdminProgramPage() {
 
         <div className="flex items-center gap-3">
           {/* Day Toggle Buttons */}
-          <div className="flex items-center bg-[#141c2e] p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center bg-card p-1 rounded-xl border border-border shadow-sm">
             <button
               onClick={() => setActiveDay(1)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeDay === 1
-                  ? "bg-lime-400 text-slate-950 shadow-md"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-amber-500 text-ink-void shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Day 1 (Jun 15)
             </button>
             <button
               onClick={() => setActiveDay(2)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeDay === 2
-                  ? "bg-lime-400 text-slate-950 shadow-md"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-amber-500 text-ink-void shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Day 2 (Jun 16)
@@ -230,7 +230,7 @@ export default function AdminProgramPage() {
 
           <button
             onClick={handleOpenCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs shadow-lg shadow-lime-400/20 transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-void font-bold text-xs shadow-sm transition-all"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>{isRtl ? "إضافة جلسة جديدة" : "Add Session Slot"}</span>
@@ -246,23 +246,23 @@ export default function AdminProgramPage() {
           return (
             <div
               key={hall.id}
-              className="p-4 rounded-xl border border-slate-800 bg-[#141c2e] flex flex-col justify-between"
+              className="p-4 rounded-xl border border-border bg-card flex flex-col justify-between shadow-sm"
             >
               <div>
-                <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-                  <span className="font-mono font-bold uppercase text-lime-400">{hall.code}</span>
+                <div className="flex items-center justify-between text-muted-foreground text-xs mb-1">
+                  <span className="font-mono font-bold uppercase text-amber-500">{hall.code}</span>
                   <span>Cap: {hall.capacity}</span>
                 </div>
-                <h4 className="text-xs font-bold text-white truncate">
+                <h4 className="text-xs font-bold text-foreground truncate">
                   {isRtl ? hall.nameAr : hall.nameEn}
                 </h4>
-                <span className="text-[10px] text-slate-500 block truncate mt-0.5">
+                <span className="text-[10px] text-muted-foreground block truncate mt-0.5">
                   {hall.buildingEn}
                 </span>
               </div>
-              <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">Scheduled:</span>
-                <span className="font-bold text-white font-mono">{hallSessionsCount} slots</span>
+              <div className="mt-3 pt-2 border-t border-border flex items-center justify-between text-[11px]">
+                <span className="text-muted-foreground">Scheduled:</span>
+                <span className="font-bold text-foreground font-mono">{hallSessionsCount} slots</span>
               </div>
             </div>
           );
@@ -270,11 +270,11 @@ export default function AdminProgramPage() {
       </div>
 
       {/* Sessions Table */}
-      <div className="rounded-2xl border border-slate-800 bg-[#141c2e] overflow-hidden shadow-xl">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#0b0f19]/80 text-slate-400 font-semibold">
+              <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
                 <th className="py-3.5 px-4 text-start">{isRtl ? "التوقيت" : "Time Slot"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "القاعة" : "Hall"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "عنوان الجلسة والمسار" : "Session Title & Track"}</th>
@@ -283,38 +283,39 @@ export default function AdminProgramPage() {
                 <th className="py-3.5 px-4 text-end">{isRtl ? "الإجراءات" : "Actions"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                    <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     {t("ui.loading")}
                   </td>
                 </tr>
               ) : daySessions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
                     No sessions scheduled for Day {activeDay}. Click &ldquo;Add Session Slot&rdquo; to create one.
                   </td>
                 </tr>
               ) : (
                 daySessions.map((session) => (
-                  <tr key={session.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-lime-400 whitespace-nowrap">
+                  <tr key={session.id} className="hover:bg-muted/40 transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-amber-500 whitespace-nowrap">
                       {session.startTime} – {session.endTime}
                     </td>
 
-                    <td className="py-3.5 px-4 text-white font-medium whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-foreground font-medium whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <Building className="w-3.5 h-3.5 text-emerald-400" />
+                        <Building className="w-3.5 h-3.5 text-emerald-500" />
                         <span>{session.hallNameEn || session.hallId}</span>
                       </div>
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <span className="font-bold text-white block max-w-sm truncate">
+                      <span className="font-bold text-foreground block max-w-sm truncate">
                         {session.titleEn}
                       </span>
-                      <span className="text-[10px] uppercase font-bold text-slate-400">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground">
                         Track: {session.trackId.toUpperCase()}
                       </span>
                     </td>
@@ -322,15 +323,15 @@ export default function AdminProgramPage() {
                     <td className="py-3.5 px-4">
                       <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase mb-1 ${
                         session.type === "ceremony"
-                          ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                          ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
                           : session.type === "startup_pitch" || session.type === "student_competition"
-                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                          ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                          : "bg-blue-500/10 text-blue-400 border border-blue-500/20"
                       }`}>
                         {session.type.replace(/_/g, " ")}
                       </span>
                       {session.chairName && (
-                        <span className="text-slate-400 text-[11px] block truncate">
+                        <span className="text-muted-foreground text-[11px] block truncate">
                           Chair: {session.chairName}
                         </span>
                       )}
@@ -339,9 +340,9 @@ export default function AdminProgramPage() {
                     <td className="py-3.5 px-4">
                       <button
                         onClick={() => setSlottingSession(session)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0b0f19] border border-slate-700 hover:border-lime-400 text-slate-300 hover:text-lime-400 font-mono text-xs transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card border border-border hover:border-amber-500 text-foreground font-mono text-xs transition-colors shadow-sm"
                       >
-                        <FileText className="w-3 h-3" />
+                        <FileText className="w-3 h-3 text-amber-500" />
                         <span>{session.assignedPaperIds?.length || 0} Papers</span>
                       </button>
                     </td>
@@ -350,14 +351,14 @@ export default function AdminProgramPage() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleOpenEditModal(session)}
-                          className="p-1.5 rounded-lg border border-slate-700 bg-[#0b0f19] hover:border-lime-400 text-slate-300 hover:text-lime-400 transition-colors"
+                          className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-sm"
                           title="Edit Session"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteSession(session.id)}
-                          className="p-1.5 rounded-lg border border-slate-700 bg-[#0b0f19] hover:border-red-500 text-slate-400 hover:text-red-400 transition-colors"
+                          className="p-1.5 rounded-lg border border-border bg-card hover:border-red-500/40 text-muted-foreground hover:text-red-400 transition-colors shadow-sm"
                           title="Delete Session"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -374,21 +375,21 @@ export default function AdminProgramPage() {
 
       {/* Session Editor Modal */}
       {editorOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
               <div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
                   Session Slot Configuration
                 </span>
-                <h3 className="text-xl font-bold text-white mt-1">
+                <h3 className="text-xl font-bold font-display text-foreground mt-1">
                   {editingSessionId ? "Edit Conference Session" : "Create New Session Slot"}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-muted-foreground">
                   Day {activeDay} ({activeDay === 1 ? "June 15, 2027" : "June 16, 2027"})
                 </p>
               </div>
-              <button onClick={() => setEditorOpen(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setEditorOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -396,22 +397,22 @@ export default function AdminProgramPage() {
             <form onSubmit={handleSaveSession} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">Start Time (HH:MM)</label>
+                  <label className="font-semibold text-foreground block mb-1">Start Time (HH:MM)</label>
                   <input
                     type="time"
                     value={formStartTime}
                     onChange={(e) => setFormStartTime(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white font-mono focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono focus:outline-none focus:border-amber-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">End Time (HH:MM)</label>
+                  <label className="font-semibold text-foreground block mb-1">End Time (HH:MM)</label>
                   <input
                     type="time"
                     value={formEndTime}
                     onChange={(e) => setFormEndTime(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white font-mono focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono focus:outline-none focus:border-amber-500"
                     required
                   />
                 </div>
@@ -419,11 +420,11 @@ export default function AdminProgramPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">Hall / Auditorium</label>
+                  <label className="font-semibold text-foreground block mb-1">Hall / Auditorium</label>
                   <select
                     value={formHallId}
                     onChange={(e) => setFormHallId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   >
                     {halls.map((h) => (
                       <option key={h.id} value={h.id}>
@@ -434,11 +435,11 @@ export default function AdminProgramPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">Session Type</label>
+                  <label className="font-semibold text-foreground block mb-1">Session Type</label>
                   <select
                     value={formType}
                     onChange={(e) => setFormType(e.target.value as SessionType)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   >
                     <option value="technical_session">Technical Oral Session</option>
                     <option value="ceremony">Ceremony & Keynote</option>
@@ -450,11 +451,11 @@ export default function AdminProgramPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Track Association</label>
+                <label className="font-semibold text-foreground block mb-1">Track Association</label>
                 <select
                   value={formTrackId}
                   onChange={(e) => setFormTrackId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                 >
                   <option value="energy">Energy Track</option>
                   <option value="engineering">Engineering Track</option>
@@ -465,64 +466,64 @@ export default function AdminProgramPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Session Title (English)</label>
+                <label className="font-semibold text-foreground block mb-1">Session Title (English)</label>
                 <input
                   type="text"
                   value={formTitleEn}
                   onChange={(e) => setFormTitleEn(e.target.value)}
                   placeholder="e.g., Technical Track 1: Next-Gen Solar & Storage..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-slate-300 block mb-1">Session Title (Arabic)</label>
+                <label className="font-semibold text-foreground block mb-1">Session Title (Arabic)</label>
                 <input
                   type="text"
                   value={formTitleAr}
                   onChange={(e) => setFormTitleAr(e.target.value)}
                   placeholder="مثال: المسار التقني الأول: أنظمة الطاقة الشمسية والتخزين المتقدم..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">Session Chair Name</label>
+                  <label className="font-semibold text-foreground block mb-1">Session Chair Name</label>
                   <input
                     type="text"
                     value={formChairName}
                     onChange={(e) => setFormChairName(e.target.value)}
                     placeholder="Prof. Dr. Sami Al-Hasan"
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-300 block mb-1">Chair Affiliation</label>
+                  <label className="font-semibold text-foreground block mb-1">Chair Affiliation</label>
                   <input
                     type="text"
                     value={formChairAffiliation}
                     onChange={(e) => setFormChairAffiliation(e.target.value)}
                     placeholder="North Carolina A&T State University"
-                    className="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingSession}
-                  className="px-6 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold shadow-lg shadow-lime-400/20 disabled:opacity-50"
+                  className="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-void text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {isSavingSession ? "Saving..." : "Save Session"}
                 </button>
@@ -534,28 +535,28 @@ export default function AdminProgramPage() {
 
       {/* Paper Slotting Drawer / Modal */}
       {slottingSession && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#141c2e] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
               <div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-lime-400/10 text-lime-400 border border-lime-400/20 uppercase">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
                   Paper Slotting Allocation
                 </span>
-                <h3 className="text-xl font-bold text-white mt-1">
+                <h3 className="text-xl font-bold font-display text-foreground mt-1">
                   Assign Papers to: {slottingSession.titleEn}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Track: {slottingSession.trackId.toUpperCase()} • {slottingSession.startTime} – {slottingSession.endTime}
                 </p>
               </div>
-              <button onClick={() => setSlottingSession(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setSlottingSession(null)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {acceptedPapers.length === 0 ? (
-                <div className="text-center py-6 text-slate-500 text-xs">
+                <div className="text-center py-6 text-muted-foreground text-xs">
                   No accepted papers available for scheduling.
                 </div>
               ) : (
@@ -568,29 +569,29 @@ export default function AdminProgramPage() {
                       onClick={() => handleTogglePaperInSession(slottingSession.id, paper.id)}
                       className={`p-3.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                         isAssigned
-                          ? "bg-lime-500/10 border-lime-400/60 ring-1 ring-lime-400/30"
-                          : "bg-[#0b0f19] border-slate-800 hover:border-slate-700"
+                          ? "bg-amber-500/10 border-amber-500 text-foreground ring-1 ring-amber-500/30"
+                          : "bg-card border-border hover:bg-muted/40 text-foreground"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-4 h-4 rounded border flex items-center justify-center text-xs ${
-                          isAssigned ? "bg-lime-400 border-lime-400 text-slate-950" : "border-slate-700"
+                          isAssigned ? "bg-amber-500 border-amber-500 text-ink-void" : "border-border"
                         }`}>
                           {isAssigned && <Check className="w-3 h-3 stroke-[3]" />}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-lime-400 text-xs">{paper.paperCode}</span>
-                            <span className="text-xs font-bold text-white max-w-sm truncate">{paper.title}</span>
+                            <span className="font-mono font-bold text-amber-500 text-xs">{paper.paperCode}</span>
+                            <span className="text-xs font-bold text-foreground max-w-sm truncate">{paper.title}</span>
                           </div>
-                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                          <span className="text-[11px] text-muted-foreground block mt-0.5">
                             Author: {paper.primaryAuthorName} ({paper.primaryAuthorAffiliation})
                           </span>
                         </div>
                       </div>
 
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        isAssigned ? "bg-lime-400/20 text-lime-300" : "bg-slate-800 text-slate-500"
+                        isAssigned ? "bg-amber-500/20 text-amber-500" : "bg-muted text-muted-foreground"
                       }`}>
                         {isAssigned ? "Slotted" : "Available"}
                       </span>
@@ -600,13 +601,13 @@ export default function AdminProgramPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-              <span className="text-xs text-slate-400">
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="text-xs text-muted-foreground font-semibold">
                 {slottingSession.assignedPaperIds.length} Papers Scheduled
               </span>
               <button
                 onClick={() => setSlottingSession(null)}
-                className="px-5 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-bold shadow-md"
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-ink-void text-xs font-bold shadow-sm"
               >
                 Done
               </button>

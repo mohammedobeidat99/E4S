@@ -1,6 +1,8 @@
 import { UserProfile, VerificationStatus, UserRole } from "@/types/user";
 import { MOCK_USERS } from "./mockData";
 import { auditService } from "./auditService";
+import { notificationService } from "./notificationService";
+import { firebaseUserService } from "./firebase/userService";
 
 export interface UserFilterOptions {
   search?: string;
@@ -127,6 +129,58 @@ class MockUserService implements IUserService {
     users[idx] = target;
     saveStoredUsers(users);
 
+    // Update active session if it matches target user so UI reflects immediately
+    if (typeof window !== "undefined") {
+      try {
+        const authRaw = localStorage.getItem("xmerg_auth_user");
+        if (authRaw) {
+          const authUser = JSON.parse(authRaw);
+          if (authUser.id === target.id || authUser.email?.toLowerCase() === target.email?.toLowerCase()) {
+            const updatedAuth = {
+              ...authUser,
+              verificationStatus: status,
+              statusNotes: notes,
+              updatedAt: target.updatedAt,
+            };
+            localStorage.setItem("xmerg_auth_user", JSON.stringify(updatedAuth));
+          }
+        }
+      } catch {}
+    }
+
+    // Dispatch notification to user account
+    try {
+      await notificationService.createNotification({
+        userId: target.id,
+        titleEn:
+          status === "approved"
+            ? "Account Verified & Approved — E4S 2027"
+            : status === "rejected"
+            ? "Account Verification Rejected — E4S 2027"
+            : "Action Required: Update Identity Document",
+        titleAr:
+          status === "approved"
+            ? "تم توثيق واعتماد الحساب — E4S 2027"
+            : status === "rejected"
+            ? "تم رفض توثيق الحساب — E4S 2027"
+            : "مطلوب إجراء: تحديث وثيقة الهوية",
+        messageEn:
+          status === "approved"
+            ? `Congratulations! Your identity credentials have been approved by ${adminName}. Full conference capabilities are now active.`
+            : status === "rejected"
+            ? `Your verification request was rejected by the secretariat. Reason: ${notes}`
+            : `The verification committee requested corrections: ${notes}`,
+        messageAr:
+          status === "approved"
+            ? `تهانينا! تم اعتماد بيانات الهوية الخاصة بك. جميع صلاحيات المؤتمر مفعلة الآن.`
+            : status === "rejected"
+            ? `تم رفض طلب الاعتماد من قبل الأمانة العامة. السبب: ${notes}`
+            : `طلبت لجنة التدقيق تصحيحات: ${notes}`,
+        type: status === "approved" ? "success" : status === "rejected" ? "error" : "warning",
+        actionLink: "/portal/profile",
+      });
+    } catch {}
+
     // Record audit log
     await auditService.logAction({
       action: `user_verification_${status}`,
@@ -208,4 +262,11 @@ class MockUserService implements IUserService {
   }
 }
 
-export const userService: IUserService = new MockUserService();
+export const USE_FIREBASE_USERS = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+
+export const mockUserService: IUserService = new MockUserService();
+export { firebaseUserService };
+
+export const userService: IUserService = USE_FIREBASE_USERS
+  ? firebaseUserService
+  : mockUserService;

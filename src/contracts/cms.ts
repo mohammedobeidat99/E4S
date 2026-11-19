@@ -25,12 +25,16 @@ export interface HomeBlock {
   headlineAr?: string;
   subtitleEn?: string;
   subtitleAr?: string;
+  imageUrl?: string;
+  ctaTextEn?: string;
+  ctaTextAr?: string;
+  ctaUrl?: string;
   customConfig?: Record<string, unknown>;
   updatedAt: string;
   updatedBy: string;
 }
 
-export interface SpecialProgramContract {
+export interface CmsSpecialProgramContract {
   id: "international-research" | "startup-challenge" | "student-challenge";
   code: string;
   titleEn: string;

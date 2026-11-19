@@ -11,6 +11,8 @@ import {
   parseBadgeQrPayload,
 } from "@/contracts/badges";
 import { recordAuditLog } from "./auditService";
+import { firebaseBadgeService } from "./firebase/badgeService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_BADGES = "e4s_badges_v1";
 const STORAGE_KEY_CHECKIN_LOG = "e4s_checkin_log_v1";
@@ -68,6 +70,9 @@ let inMemoryBadges: AttendeeBadgeContract[] = [...INITIAL_BADGES];
 let inMemoryCheckInLogs: CheckInLogEntry[] = [];
 
 export async function getAllBadges(): Promise<AttendeeBadgeContract[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseBadgeService.getAllBadges(INITIAL_BADGES);
+  }
   if (typeof window === "undefined") return inMemoryBadges;
   const raw = localStorage.getItem(STORAGE_KEY_BADGES);
   if (!raw) {
@@ -87,6 +92,9 @@ export async function getBadgeByUserId(userId: string): Promise<AttendeeBadgeCon
 }
 
 export async function getBadgeById(badgeId: string): Promise<AttendeeBadgeContract | null> {
+  if (isFirebaseConfigured()) {
+    return firebaseBadgeService.getBadgeById(badgeId, INITIAL_BADGES);
+  }
   const badges = await getAllBadges();
   return badges.find((b) => b.badgeId === badgeId) || null;
 }
@@ -146,6 +154,9 @@ export async function executeCheckIn(params: {
   badge?: AttendeeBadgeContract;
   isDuplicate?: boolean;
 }> {
+  if (isFirebaseConfigured()) {
+    return firebaseBadgeService.executeCheckIn(params, INITIAL_BADGES);
+  }
   const parsed = parseBadgeQrPayload(params.badgeIdentifier);
   if (!parsed.valid || !parsed.badgeId) {
     return { success: false, message: parsed.error || "Unrecognized badge credential or QR code." };
@@ -213,6 +224,9 @@ export async function executeCheckIn(params: {
 }
 
 export async function getCheckInLogs(): Promise<CheckInLogEntry[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseBadgeService.getCheckInLogs();
+  }
   if (typeof window === "undefined") return inMemoryCheckInLogs;
   const raw = localStorage.getItem(STORAGE_KEY_CHECKIN_LOG);
   return raw ? JSON.parse(raw) : inMemoryCheckInLogs;

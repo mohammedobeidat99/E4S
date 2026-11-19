@@ -11,6 +11,8 @@ import {
   SPONSOR_TIER_CONFIG,
 } from "@/contracts/sponsors";
 import { recordAuditLog } from "./auditService";
+import { firebaseSponsorService } from "./firebase/sponsorService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_SPONSORS = "e4s_sponsors_list_v1";
 const STORAGE_KEY_INQUIRIES = "e4s_sponsor_inquiries_v1";
@@ -142,6 +144,9 @@ const INITIAL_BOOTHS: ExhibitorBooth[] = [
 ];
 
 export async function getSponsors(): Promise<SponsorProfile[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.getSponsors(INITIAL_SPONSORS);
+  }
   if (typeof window === "undefined") return INITIAL_SPONSORS;
   const raw = localStorage.getItem(STORAGE_KEY_SPONSORS);
   if (!raw) {
@@ -156,6 +161,9 @@ export async function getSponsors(): Promise<SponsorProfile[]> {
 }
 
 export async function saveSponsor(sponsor: SponsorProfile, operatorUid = "admin"): Promise<void> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.saveSponsor(sponsor, operatorUid);
+  }
   const current = await getSponsors();
   const idx = current.findIndex((s) => s.id === sponsor.id);
   let updated: SponsorProfile[];
@@ -180,6 +188,9 @@ export async function saveSponsor(sponsor: SponsorProfile, operatorUid = "admin"
 }
 
 export async function getExhibitorBooths(): Promise<ExhibitorBooth[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.getExhibitorBooths(INITIAL_BOOTHS);
+  }
   if (typeof window === "undefined") return INITIAL_BOOTHS;
   const raw = localStorage.getItem(STORAGE_KEY_BOOTHS);
   if (!raw) {
@@ -198,6 +209,9 @@ export async function reserveBooth(
   sponsorId: string,
   companyName: string
 ): Promise<boolean> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.reserveBooth(boothNumber, sponsorId, companyName);
+  }
   const booths = await getExhibitorBooths();
   const target = booths.find((b) => b.boothNumber === boothNumber);
   if (!target || target.status === "occupied") return false;
@@ -215,6 +229,9 @@ export async function reserveBooth(
 export async function submitSponsorInquiry(
   inquiry: Omit<SponsorInquiry, "id" | "status" | "createdAt">
 ): Promise<SponsorInquiry> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.submitSponsorInquiry(inquiry);
+  }
   const newInquiry: SponsorInquiry = {
     ...inquiry,
     id: `inq-${Date.now()}`,
@@ -232,6 +249,9 @@ export async function submitSponsorInquiry(
 }
 
 export async function getSponsorInquiries(): Promise<SponsorInquiry[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.getSponsorInquiries();
+  }
   if (typeof window === "undefined") return [];
   const raw = localStorage.getItem(STORAGE_KEY_INQUIRIES);
   return raw ? JSON.parse(raw) : [];
@@ -241,6 +261,9 @@ export async function updateInquiryStatus(
   id: string,
   status: SponsorInquiry["status"]
 ): Promise<void> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.updateInquiryStatus(id, status);
+  }
   if (typeof window === "undefined") return;
   const list = await getSponsorInquiries();
   const target = list.find((i) => i.id === id);

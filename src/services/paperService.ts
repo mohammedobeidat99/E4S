@@ -14,6 +14,7 @@ import {
 import { MOCK_PAPERS } from "./mockData";
 import { auditService } from "./auditService";
 import { notificationService } from "./notificationService";
+import { firebasePaperService } from "./firebase/paperService";
 
 export interface PaperFilterOptions {
   search?: string;
@@ -649,4 +650,11 @@ class MockPaperService implements IPaperService {
   }
 }
 
-export const paperService = new MockPaperService();
+export const USE_FIREBASE_PAPERS = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+
+export const mockPaperService = new MockPaperService();
+export { firebasePaperService };
+
+export const paperService: IPaperService = USE_FIREBASE_PAPERS
+  ? firebasePaperService
+  : mockPaperService;

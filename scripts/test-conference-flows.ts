@@ -787,6 +787,40 @@ async function runTests() {
   assert(gateCheckIn.success === true, "E2E: Attendee successfully checked in at venue gate");
   assert(gateCheckIn.isDuplicate === false, "E2E: Check-in verified as original arrival");
 
+  // -------------------------------------------------------------------
+  // [SUITE 12] CANONICAL PERMISSION MATRIX & OWNERSHIP SCOPES (G1)
+  // -------------------------------------------------------------------
+  console.log("\n[Suite 12] Canonical Permission Matrix & Scope Resolution (G1)");
+  const { resolveEffectivePermission, CANONICAL_PERMISSION_MATRIX, SELF_SERVICE_ROLES, ADMIN_ASSIGNED_ROLES } = await import("../src/contracts/permissions");
+
+  assert(Array.isArray(SELF_SERVICE_ROLES) && SELF_SERVICE_ROLES.includes("author"), "Self-service roles include author");
+  assert(Array.isArray(ADMIN_ASSIGNED_ROLES) && ADMIN_ASSIGNED_ROLES.includes("administrator"), "Admin roles include administrator");
+
+  // Author permissions
+  assert(resolveEffectivePermission(["author"], "abstracts", "create", { isOwner: true }) === true, "Author can create own abstract");
+  assert(resolveEffectivePermission(["author"], "papers", "delete", { isOwner: false }) === false, "Author cannot delete others' papers");
+  assert(resolveEffectivePermission(["author"], "settings", "edit") === false, "Author cannot edit conference settings");
+
+  // Reviewer permissions
+  assert(resolveEffectivePermission(["reviewer"], "reviews", "create", { isAssigned: true }) === true, "Reviewer can review assigned paper");
+  assert(resolveEffectivePermission(["reviewer"], "reviews", "create", { isAssigned: false }) === false, "Reviewer cannot review unassigned paper");
+  assert(resolveEffectivePermission(["reviewer"], "users", "export") === false, "Reviewer cannot export user data");
+
+  // Attendee permissions
+  assert(resolveEffectivePermission(["attendee"], "sessions", "view") === true, "Attendee can view public sessions");
+  assert(resolveEffectivePermission(["attendee"], "papers", "create") === false, "Attendee cannot create papers without author role");
+
+  // Multi-role union
+  assert(resolveEffectivePermission(["attendee", "author"], "papers", "create", { isOwner: true }) === true, "Multi-role user receives union of permissions");
+
+  // Administrator unconditional
+  assert(resolveEffectivePermission(["administrator"], "settings", "edit") === true, "Administrator has full access to settings");
+  assert(resolveEffectivePermission(["administrator"], "audit", "view") === true, "Administrator has access to audit logs");
+
+  // Deny-by-default for empty roles
+  assert(resolveEffectivePermission([], "sessions", "view") === false, "Empty roles array denied by default");
+
+
 
   // -------------------------------------------------------------------
   // SUMMARY

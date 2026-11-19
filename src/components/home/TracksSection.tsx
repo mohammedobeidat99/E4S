@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
 import { CONFERENCE_TRACKS } from "@/config/site";
+import { settingsService } from "@/services/settingsService";
+import { HomeBlock } from "@/contracts/cms";
+import { ConferenceTrackContract } from "@/contracts/conference";
 import {
   EnergyIcon,
   EngineeringIcon,
@@ -19,9 +22,59 @@ const TRACK_ICONS: Record<string, React.ComponentType<{ className?: string; vari
   sustainability: SustainabilityIcon,
 };
 
-export function TracksSection() {
+interface TracksSectionProps {
+  block?: HomeBlock;
+}
+
+export function TracksSection({ block }: TracksSectionProps) {
   const { t, isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+
+  const [tracks, setTracks] = useState<any[]>(CONFERENCE_TRACKS);
+
+  useEffect(() => {
+    async function loadTracks() {
+      try {
+        if ("getTracks" in settingsService) {
+          const live = await (settingsService as any).getTracks();
+          if (live && live.length > 0) {
+            // Transform ConferenceTrackContract to render structure if needed
+            const mapped = live.map((t: ConferenceTrackContract) => {
+              const fallback = CONFERENCE_TRACKS.find((ct) => ct.id === t.id);
+              return {
+                id: t.id,
+                code: t.code,
+                titleEn: t.titleEn,
+                titleAr: t.titleAr,
+                descriptionEn: t.descriptionEn,
+                descriptionAr: t.descriptionAr,
+                topicsEn: t.topics ? t.topics.map((tp) => tp.nameEn) : fallback?.topicsEn || [],
+                topicsAr: t.topics ? t.topics.map((tp) => tp.nameAr) : fallback?.topicsAr || [],
+                chairName: fallback?.chairName,
+                chairAffiliation: fallback?.chairAffiliation,
+              };
+            });
+            setTracks(mapped);
+          }
+        }
+      } catch {}
+    }
+    loadTracks();
+  }, []);
+
+  const badgeText = isRtl
+    ? block?.badgeAr || "المسارات العلمية الأربعة"
+    : block?.badgeEn || "THE 4 CORE PILLARS";
+
+  const headlineText = isRtl
+    ? block?.headlineAr || "المسارات العلمية والمحاور البحثية"
+    : block?.headlineEn || "Conference Scientific Tracks";
+
+  const subtitleText = isRtl
+    ? block?.subtitleAr ||
+      "ترحب اللجنة العلمية بتقديم الأوراق البحثية والملخصات عبر 4 مسارات متخصصة تغطي 24 محوراً بحثياً مع تحكيم علمي دقيق."
+    : block?.subtitleEn ||
+      "Explore our four dedicated tracks covering 24 critical multidisciplinary topics across energy, engineering, environmental stewardship, and sustainability.";
 
   return (
     <section className="py-20 bg-muted/30 border-y border-border transition-colors duration-200">
@@ -31,15 +84,13 @@ export function TracksSection() {
           <div>
             <div className="inline-flex items-center gap-2 mb-2 text-xs font-semibold text-brand-lime">
               <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
-              <span>{isRtl ? "المسارات العلمية الأربعة" : "THE 4 CORE PILLARS"}</span>
+              <span>{badgeText}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-foreground tracking-tight text-balance">
-              {isRtl ? "المسارات العلمية والمحاور البحثية" : "Conference Scientific Tracks"}
+              {headlineText}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-2xl text-pretty">
-              {isRtl
-                ? "ترحب اللجنة العلمية بتقديم الأوراق البحثية والملخصات عبر 4 مسارات متخصصة تغطي 24 محوراً بحثياً مع تحكيم علمي دقيق."
-                : "Explore our four dedicated tracks covering 24 critical multidisciplinary topics across energy, engineering, environmental stewardship, and sustainability."}
+              {subtitleText}
             </p>
           </div>
 
@@ -54,7 +105,7 @@ export function TracksSection() {
 
         {/* 4 Clean, Distinct Track Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {CONFERENCE_TRACKS.map((track) => {
+          {tracks.map((track) => {
             const IconComponent = TRACK_ICONS[track.id] || EnergyIcon;
 
             return (
@@ -89,13 +140,13 @@ export function TracksSection() {
                     {isRtl ? track.descriptionAr : track.descriptionEn}
                   </p>
 
-                  {/* Topics Chips (6 topics per track) */}
+                  {/* Topics Chips */}
                   <div className="mt-5 pt-4 border-t border-border">
                     <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-2">
-                      {isRtl ? "المحاور الستة المتخصصة:" : "6 CORE TOPICS:"}
+                      {isRtl ? "المحاور المتخصصة:" : "SPECIALIZED TOPICS:"}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {(isRtl ? track.topicsAr : track.topicsEn).map((topic, i) => (
+                      {((isRtl ? track.topicsAr : track.topicsEn) || []).map((topic: string, i: number) => (
                         <span
                           key={i}
                           className="text-[11px] px-2.5 py-1 rounded-md bg-muted/70 text-foreground/80 border border-border/70"

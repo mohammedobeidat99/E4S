@@ -5,6 +5,8 @@
 
 import { InvoiceContract, InvoiceLineItem, calculateInvoiceTotals, PaymentMethod } from "@/contracts/sponsors";
 import { recordAuditLog } from "./auditService";
+import { firebaseInvoiceService } from "./firebase/invoiceService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_INVOICES = "e4s_invoices_v1";
 
@@ -92,6 +94,9 @@ const INITIAL_INVOICES: InvoiceContract[] = [
 let inMemoryInvoices: InvoiceContract[] = [...INITIAL_INVOICES];
 
 export async function getInvoices(): Promise<InvoiceContract[]> {
+  if (isFirebaseConfigured()) {
+    return firebaseInvoiceService.getInvoices(INITIAL_INVOICES);
+  }
   if (typeof window === "undefined") return inMemoryInvoices;
   const raw = localStorage.getItem(STORAGE_KEY_INVOICES);
   if (!raw) {
@@ -116,6 +121,9 @@ export async function createInvoice(params: {
   notes?: string;
   operatorUid?: string;
 }): Promise<InvoiceContract> {
+  if (isFirebaseConfigured()) {
+    return firebaseInvoiceService.createInvoice(params);
+  }
   const invoices = await getInvoices();
   const nextNum = invoices.length + 1;
   const invoiceNumber = `INV-2027-E4S-${String(nextNum).padStart(3, "0")}`;
@@ -168,6 +176,9 @@ export async function markInvoicePaid(
   paymentReference?: string,
   operatorUid = "admin"
 ): Promise<boolean> {
+  if (isFirebaseConfigured()) {
+    return firebaseInvoiceService.markInvoicePaid(invoiceId, paymentMethod, paymentReference, operatorUid);
+  }
   const invoices = await getInvoices();
   const target = invoices.find((inv) => inv.id === invoiceId);
   if (!target) return false;
