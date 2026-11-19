@@ -11,6 +11,8 @@ export interface IAuthService {
   resendEmailVerification(): Promise<boolean>;
   switchUser(role: UserRole): Promise<UserProfile>;
   updateCurrentUserProfile(data: Partial<UserProfile>): Promise<UserProfile>;
+  checkEmailAvailable(email: string): Promise<{ available: boolean; message?: string }>;
+  validateAndPrepareAccount(email: string, password?: string): Promise<{ success: boolean; message?: string }>;
 }
 
 const STORAGE_KEY_AUTH = "xmerg_auth_user";
@@ -344,6 +346,42 @@ class MockAuthService implements IAuthService {
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(updated));
     }
     return updated;
+  }
+
+  async checkEmailAvailable(email: string): Promise<{ available: boolean; message?: string }> {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@")) {
+      return { available: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+    }
+    const users = getStoredUsers();
+    if (users.some((u) => u.email.toLowerCase() === trimmed)) {
+      return {
+        available: false,
+        message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+      };
+    }
+    return { available: true };
+  }
+
+  async validateAndPrepareAccount(email: string, password?: string): Promise<{ success: boolean; message?: string }> {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@")) {
+      return { success: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+    }
+    if (trimmed === "e4s.xmergllc@gmail.com") {
+      return {
+        success: false,
+        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+      };
+    }
+    const users = getStoredUsers();
+    if (users.some((u) => u.email.toLowerCase() === trimmed)) {
+      return {
+        success: false,
+        message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+      };
+    }
+    return { success: true };
   }
 }
 

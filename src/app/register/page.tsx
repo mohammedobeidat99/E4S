@@ -181,8 +181,34 @@ function RegisterWizardContent() {
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [isCheckingStep1, setIsCheckingStep1] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
+
+  const cleanErrorMessage = (msg: string): string => {
+    if (!msg) return isRtl ? "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى." : "An unexpected error occurred. Please try again.";
+    const lower = msg.toLowerCase();
+    if (lower.includes("email-already-in-use")) {
+      return isRtl
+        ? "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر."
+        : "This email address is already registered. Please log in or use another email.";
+    }
+    if (lower.includes("invalid-email")) {
+      return isRtl ? "صيغة البريد الإلكتروني المدخلة غير صحيحة." : "The email address format is invalid.";
+    }
+    if (lower.includes("weak-password")) {
+      return isRtl ? "كلمة المرور يجب أن لا تقل عن 8 خانات." : "Password must be at least 8 characters.";
+    }
+    if (lower.includes("network-request-failed")) {
+      return isRtl ? "تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت." : "Network error. Please check your connection.";
+    }
+    const cleaned = msg
+      .replace(/^Firebase:\s*/i, "")
+      .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
+      .trim();
+    return cleaned || (isRtl ? "تعذر إتمام العملية. يرجى التحقق من صحة البيانات والمحاولة مجدداً." : "Operation failed. Please verify your data.");
+  };
 
   // Read URL query param to pre-select role (e.g., /register?role=student_competitor)
   useEffect(() => {
@@ -219,6 +245,24 @@ function RegisterWizardContent() {
   const updateField = (field: keyof RegistrationFormData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setErrorMsg(null);
+    if (field === "email") {
+      setEmailError(null);
+    }
+  };
+
+  const handleEmailBlur = async () => {
+    const trimmed = formData.email.trim();
+    if (!trimmed || !trimmed.includes("@")) return;
+    try {
+      const res = await authService.checkEmailAvailable(trimmed);
+      if (!res.available) {
+        const clean = cleanErrorMessage(res.message || "");
+        setEmailError(clean);
+        setErrorMsg(clean);
+      } else {
+        setEmailError(null);
+      }
+    } catch {}
   };
 
   const toggleRole = (role: UserRole) => {
@@ -360,10 +404,36 @@ function RegisterWizardContent() {
     return true;
   };
 
-  const nextStep = () => {
-    if (validateCurrentStep()) {
-      setStep((prev) => Math.min(prev + 1, 5));
-      window.scrollTo({ top: 100, behavior: "smooth" });
+  const nextStep = async () => {
+    if (step === 1) {
+      if (!validateCurrentStep()) return;
+      setIsCheckingStep1(true);
+      try {
+        const res = await authService.validateAndPrepareAccount(formData.email, formData.password);
+        if (!res.success) {
+          const clean = cleanErrorMessage(res.message || "");
+          setEmailError(clean);
+          setErrorMsg(clean);
+          window.scrollTo({ top: 100, behavior: "smooth" });
+          return;
+        }
+        setEmailError(null);
+        setErrorMsg(null);
+        setStep(2);
+        window.scrollTo({ top: 100, behavior: "smooth" });
+      } catch (err: any) {
+        const clean = cleanErrorMessage(err.message || "");
+        setEmailError(clean);
+        setErrorMsg(clean);
+        window.scrollTo({ top: 100, behavior: "smooth" });
+      } finally {
+        setIsCheckingStep1(false);
+      }
+    } else {
+      if (validateCurrentStep()) {
+        setStep((prev) => Math.min(prev + 1, 5));
+        window.scrollTo({ top: 100, behavior: "smooth" });
+      }
     }
   };
 
@@ -380,7 +450,7 @@ function RegisterWizardContent() {
       localStorage.removeItem(STORAGE_DRAFT_KEY);
       setIsSubmittedSuccess(true);
     } catch (err: any) {
-      setErrorMsg(err.message || "Registration failed. Please check your data.");
+      setErrorMsg(cleanErrorMessage(err.message || "Registration failed. Please check your data."));
     } finally {
       setIsSubmitting(false);
     }
@@ -428,12 +498,12 @@ function RegisterWizardContent() {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-foreground">
-                  {isRtl ? "الخطوة الأولى: تأكيد البريد الإلكتروني (Firebase Email Verification)" : "Step 1: Verify Your Email Address"}
+                  {isRtl ? "الخطوة الأولى: تأكيد وتفعيل البريد الإلكتروني" : "Step 1: Confirm Email Address"}
                 </h4>
                 <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
                   {isRtl
-                    ? `تم إرسال رابط تأكيد من Firebase إلى بريدك (${formData.email}). يرجى فتح البريد والضغط على الرابط لتأكيد ملكية الحساب.`
-                    : `A verification link has been sent to (${formData.email}). Please check your inbox and click the link to activate your email.`}
+                    ? `تم إرسال رابط تأكيد الحساب إلى بريدك الإلكتروني (${formData.email}). يرجى فتح البريد والضغط على الرابط لتأكيد ملكية الحساب وتفعيله.`
+                    : `A verification link has been sent to your email (${formData.email}). Please check your inbox and click the link to activate your account.`}
                 </p>
               </div>
             </div>
@@ -569,9 +639,20 @@ function RegisterWizardContent() {
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center gap-3">
-            <AlertCircle className="size-4 shrink-0" />
-            <span>{errorMsg}</span>
+          <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+            {errorMsg.includes("مسجل مسبقاً") && (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1 font-bold underline hover:text-foreground shrink-0 text-xs px-3 py-1.5 rounded-lg bg-rose-500/20 text-foreground transition-colors"
+              >
+                <span>{isRtl ? "تسجيل الدخول الآن" : "Log In Now"}</span>
+                <ArrowNext className="size-3.5" />
+              </Link>
+            )}
           </div>
         )}
 
@@ -597,10 +678,26 @@ function RegisterWizardContent() {
                       required
                       value={formData.email}
                       onChange={(e) => updateField("email", e.target.value)}
+                      onBlur={handleEmailBlur}
                       placeholder="scholar@university.edu"
                       className="w-full ps-10 pe-4 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
                     />
                   </div>
+                  {emailError && (
+                    <div className="mt-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="size-4 shrink-0" />
+                        <span>{emailError}</span>
+                      </div>
+                      <Link
+                        href="/login"
+                        className="inline-flex items-center gap-1 font-bold underline hover:text-foreground shrink-0 text-xs px-2.5 py-1 rounded bg-rose-500/20 text-foreground transition-colors"
+                      >
+                        <span>{isRtl ? "تسجيل الدخول الآن" : "Log In"}</span>
+                        <ArrowNext className="size-3" />
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1381,10 +1478,19 @@ function RegisterWizardContent() {
             {step < 5 ? (
               <button
                 type="button"
+                disabled={isCheckingStep1}
                 onClick={nextStep}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all min-h-[44px]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all disabled:opacity-60 min-h-[44px]"
               >
-                <span>{isRtl ? "التالي" : "Next Step"}</span>
+                <span>
+                  {isCheckingStep1
+                    ? isRtl
+                      ? "جارٍ التحقق من الحساب..."
+                      : "Verifying Account..."
+                    : isRtl
+                    ? "التالي"
+                    : "Next Step"}
+                </span>
                 <ArrowNext className="size-4" />
               </button>
             ) : (

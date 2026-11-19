@@ -1,6 +1,7 @@
 import {
   User as FirebaseUser,
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
   onAuthStateChanged,
   onIdTokenChanged,
   sendEmailVerification,
@@ -546,7 +547,18 @@ export class FirebaseAuthService implements IAuthService {
         ) {
           throw new Error("بيانات الدخول غير صحيحة. يرجى التحقق من صحة البريد الإلكتروني وكلمة المرور.");
         }
-        throw authError;
+        if (authError.code === "auth/user-disabled") {
+          throw new Error("تم تعطيل هذا الحساب. يرجى التواصل مع إدارة المؤتمر.");
+        }
+        if (authError.code === "auth/too-many-requests") {
+          throw new Error("تم حظر محاولات الدخول مؤقتاً بسبب تكرار المحاولات الخاطئة. يرجى المحاولة لاحقاً.");
+        }
+        const raw = authError.message || "";
+        const cleaned = raw
+          .replace(/^Firebase:\s*/i, "")
+          .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
+          .trim();
+        throw new Error(cleaned || "تعذر تسجيل الدخول. يرجى التحقق من صحة البيانات والمحاولة مجدداً.");
       }
     }
 
@@ -591,12 +603,38 @@ export class FirebaseAuthService implements IAuthService {
     }
 
     const { auth, db } = requireFirebaseServices();
-    const credential = await createUserWithEmailAndPassword(
-      auth,
-      formData.email.trim(),
-      formData.password
-    );
-    const fbUser = credential.user;
+    let fbUser: FirebaseUser | null = auth.currentUser;
+    const targetEmail = formData.email.trim().toLowerCase();
+
+    // If current session already belongs to this email (e.g. prepared at Step 1), reuse it
+    if (!fbUser || fbUser.email?.toLowerCase() !== targetEmail) {
+      try {
+        const credential = await createUserWithEmailAndPassword(
+          auth,
+          targetEmail,
+          formData.password
+        );
+        fbUser = credential.user;
+      } catch (createErr: any) {
+        if (createErr.code === "auth/email-already-in-use") {
+          throw new Error(
+            "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر."
+          );
+        }
+        if (createErr.code === "auth/invalid-email") {
+          throw new Error("صيغة البريد الإلكتروني المدخلة غير صحيحة.");
+        }
+        if (createErr.code === "auth/weak-password") {
+          throw new Error("كلمة المرور ضعيفة. يرجى إدخال كلمة مرور تتكون من 8 خانات على الأقل.");
+        }
+        const raw = createErr.message || "";
+        const cleaned = raw
+          .replace(/^Firebase:\s*/i, "")
+          .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
+          .trim();
+        throw new Error(cleaned || "تعذر إتمام التسجيل. يرجى التحقق من صحة البيانات والمحاولة مجدداً.");
+      }
+    }
 
     await updateProfile(fbUser, {
       displayName: formData.fullName,
@@ -772,6 +810,105 @@ export class FirebaseAuthService implements IAuthService {
         callback(null);
       }
     });
+  }
+
+  async checkEmailAvailable(email: string): Promise<{ available: boolean; message?: string }> {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@")) {
+      return { available: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+    }
+
+    if (trimmed === "e4s.xmergllc@gmail.com") {
+      return {
+        available: false,
+        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+      };
+    }
+
+    try {
+      const { auth } = requireFirebaseServices();
+      const methods = await fetchSignInMethodsForEmail(auth, trimmed).catch(() => []);
+      if (methods && methods.length > 0) {
+        return {
+          available: false,
+          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر.",
+        };
+      }
+    } catch (err: any) {
+      if (err?.code === "auth/email-already-in-use") {
+        return {
+          available: false,
+          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر.",
+        };
+      }
+    }
+
+    return { available: true };
+  }
+
+  async validateAndPrepareAccount(
+    email: string,
+    password?: string
+  ): Promise<{ success: boolean; message?: string }> {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@")) {
+      return { success: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+    }
+
+    if (trimmed === "e4s.xmergllc@gmail.com") {
+      return {
+        success: false,
+        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+      };
+    }
+
+    if (!password || password.length < 8) {
+      return {
+        success: false,
+        message: "كلمة المرور يجب أن لا تقل عن 8 خانات.",
+      };
+    }
+
+    const { auth } = requireFirebaseServices();
+
+    // If already authenticated with this exact email, they're continuing their registration
+    if (auth.currentUser && auth.currentUser.email?.toLowerCase() === trimmed) {
+      return { success: true };
+    }
+
+    // If authenticated with a different email, sign out first
+    if (auth.currentUser) {
+      await firebaseSignOut(auth).catch(() => {});
+    }
+
+    try {
+      const credential = await createUserWithEmailAndPassword(auth, trimmed, password);
+      // Immediately trigger email verification so user receives it early
+      await sendEmailVerification(credential.user).catch(() => {});
+      return { success: true };
+    } catch (err: any) {
+      if (err.code === "auth/email-already-in-use") {
+        return {
+          success: false,
+          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+        };
+      }
+      if (err.code === "auth/invalid-email") {
+        return { success: false, message: "صيغة البريد الإلكتروني المدخلة غير صحيحة." };
+      }
+      if (err.code === "auth/weak-password") {
+        return { success: false, message: "كلمة المرور ضعيفة. يرجى إدخال كلمة مرور تتكون من 8 خانات على الأقل." };
+      }
+      const raw = err.message || "";
+      const cleaned = raw
+        .replace(/^Firebase:\s*/i, "")
+        .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
+        .trim();
+      return {
+        success: false,
+        message: cleaned || "تعذر التحقق من الحساب. يرجى التأكد من البيانات والمحاولة مجدداً.",
+      };
+    }
   }
 }
 
