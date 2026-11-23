@@ -301,10 +301,10 @@ export default function ProfilePage() {
           <span>{isRtl ? "البيانات الشخصية والأكاديمية" : "Personal & Academic Information"}</span>
         </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "الاسم الكامل (بالإنجليزية)" : "Full Legal Name (EN) *"}
+              Full Legal Name *
             </label>
             <input
               type="text"
@@ -312,19 +312,6 @@ export default function ProfilePage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "الاسم الكامل (بالعربية)" : "Full Name in Arabic"}
-            </label>
-            <input
-              type="text"
-              dir="rtl"
-              value={fullNameArabic}
-              onChange={(e) => setFullNameArabic(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-arabic"
             />
           </div>
         </div>

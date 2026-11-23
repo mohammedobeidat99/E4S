@@ -39,16 +39,23 @@ export default function AdminSettingsPage() {
     if (!settings) return;
     setIsSaving(true);
     try {
-      const updated = await settingsService.updateSettings(settings);
+      const payload: ConferenceSettings = {
+        ...settings,
+        nameAr: settings.nameEn,
+        taglineAr: settings.taglineEn,
+        venueNameAr: settings.venueNameEn,
+        venueCityAr: settings.venueCityEn,
+      };
+      const updated = await settingsService.updateSettings(payload);
       setSettings(updated);
 
       // Also sync hero block in Firestore CMS
       try {
         await homeBlocksService.updateBlock("hero", {
           headlineEn: updated.nameEn,
-          headlineAr: updated.nameAr,
+          headlineAr: updated.nameEn,
           subtitleEn: updated.taglineEn,
-          subtitleAr: updated.taglineAr,
+          subtitleAr: updated.taglineEn,
         });
       } catch (cmsErr) {
         console.warn("Hero CMS block sync notice:", cmsErr);
@@ -203,27 +210,20 @@ export default function AdminSettingsPage() {
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* English Section */}
-            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20 uppercase">
-                  English Details
-                </span>
-              </div>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-foreground mb-1 font-semibold">
+                Conference Name
+              </label>
+              <input
+                type="text"
+                value={settings.nameEn}
+                onChange={(e) => setSettings({ ...settings, nameEn: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
+              />
+            </div>
 
-              <div>
-                <label className="block text-foreground mb-1 font-semibold">
-                  Conference Name
-                </label>
-                <input
-                  type="text"
-                  value={settings.nameEn}
-                  onChange={(e) => setSettings({ ...settings, nameEn: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-foreground mb-1 font-semibold">
                   Edition
@@ -250,55 +250,6 @@ export default function AdminSettingsPage() {
                 />
               </div>
             </div>
-
-            {/* Arabic Section */}
-            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3" dir="rtl">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 uppercase font-sans">
-                  البيانات بالعربية
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-foreground mb-1 font-semibold font-arabic text-start">
-                  اسم المؤتمر الرسمي
-                </label>
-                <input
-                  type="text"
-                  dir="rtl"
-                  value={settings.nameAr}
-                  onChange={(e) => setSettings({ ...settings, nameAr: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs font-arabic focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-foreground mb-1 font-semibold font-arabic text-start">
-                  دورة المؤتمر
-                </label>
-                <input
-                  type="text"
-                  dir="rtl"
-                  value={settings.edition ? `دورة ${settings.edition}` : "الدورة الدولية 2027"}
-                  readOnly
-                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-muted text-muted-foreground text-xs font-arabic"
-                />
-              </div>
-
-              <div>
-                <label className="block text-foreground mb-1 font-semibold font-arabic text-start">
-                  شعار المؤتمر
-                </label>
-                <input
-                  type="text"
-                  dir="rtl"
-                  value={settings.taglineAr}
-                  onChange={(e) => setSettings({ ...settings, taglineAr: e.target.value })}
-                  placeholder="أفكار • ابتكار • أثر"
-                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs font-arabic focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-            </div>
           </div>
         </div>
 
@@ -307,14 +258,14 @@ export default function AdminSettingsPage() {
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Calendar className="size-4 text-amber-500" />
             <h3 className="text-sm font-bold font-display text-foreground">
-              {isRtl ? "المواعيد ومكان الانعقاد" : "Dates & Venue Location"}
+              Dates & Venue Location
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-foreground mb-1 font-semibold">
-                {isRtl ? "تاريخ البداية (YYYY-MM-DD)" : "Start Date (YYYY-MM-DD)"}
+                Start Date (YYYY-MM-DD)
               </label>
               <input
                 type="date"
@@ -326,7 +277,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="block text-foreground mb-1 font-semibold">
-                {isRtl ? "تاريخ النهاية (YYYY-MM-DD)" : "End Date (YYYY-MM-DD)"}
+                End Date (YYYY-MM-DD)
               </label>
               <input
                 type="date"
@@ -338,7 +289,7 @@ export default function AdminSettingsPage() {
 
             <div>
               <label className="block text-foreground mb-1 font-semibold">
-                Venue Name (English)
+                Venue Name
               </label>
               <input
                 type="text"
@@ -349,40 +300,14 @@ export default function AdminSettingsPage() {
             </div>
 
             <div>
-              <label className="block text-foreground mb-1 font-semibold font-arabic text-start">
-                {isRtl ? "اسم مكان الانعقاد (بالعربية)" : "Venue Name (Arabic)"}
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                value={settings.venueNameAr}
-                onChange={(e) => setSettings({ ...settings, venueNameAr: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground font-arabic text-xs focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
               <label className="block text-foreground mb-1 font-semibold">
-                City, State, Country (English)
+                City, State, Country
               </label>
               <input
                 type="text"
                 value={settings.venueCityEn}
                 onChange={(e) => setSettings({ ...settings, venueCityEn: e.target.value })}
                 className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-foreground mb-1 font-semibold font-arabic text-start">
-                {isRtl ? "المدينة والدولة (بالعربية)" : "City & Country (Arabic)"}
-              </label>
-              <input
-                type="text"
-                dir="rtl"
-                value={settings.venueCityAr}
-                onChange={(e) => setSettings({ ...settings, venueCityAr: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground font-arabic text-xs focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>

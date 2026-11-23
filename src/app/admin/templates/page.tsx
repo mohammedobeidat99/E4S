@@ -423,61 +423,30 @@ export default function AdminTemplatesPage() {
 
         {/* Section Headings Form */}
         <form onSubmit={handleSaveSettings} className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* English Headings */}
-            <div className="space-y-3 p-3.5 rounded-xl border border-border bg-muted/20">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                <span>English Section Copy</span>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">Section Title</label>
-                <input
-                  type="text"
-                  value={settingsForm.sectionTitleEn}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleEn: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">Author Guidelines Copy</label>
-                <textarea
-                  rows={3}
-                  value={settingsForm.guidelinesEn}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, guidelinesEn: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed"
-                />
-              </div>
+          <div className="space-y-3 p-3.5 rounded-xl border border-border bg-muted/20">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <span className="w-2 h-2 rounded-full bg-amber-500" />
+              <span>Section Copy</span>
             </div>
 
-            {/* Arabic Headings */}
-            <div className="space-y-3 p-3.5 rounded-xl border border-border bg-muted/20" dir="rtl">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>النصوص باللغة العربية</span>
-              </div>
+            <div>
+              <label className="text-xs font-semibold text-foreground block mb-1">Section Title</label>
+              <input
+                type="text"
+                value={settingsForm.sectionTitleEn}
+                onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleEn: e.target.value, sectionTitleAr: e.target.value })}
+                className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+              />
+            </div>
 
-              <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">عنوان القسم</label>
-                <input
-                  type="text"
-                  value={settingsForm.sectionTitleAr}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleAr: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">إرشادات التنسيق والصفحات</label>
-                <textarea
-                  rows={3}
-                  value={settingsForm.guidelinesAr}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, guidelinesAr: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed font-arabic"
-                />
-              </div>
+            <div>
+              <label className="text-xs font-semibold text-foreground block mb-1">Author Guidelines Copy</label>
+              <textarea
+                rows={3}
+                value={settingsForm.guidelinesEn}
+                onChange={(e) => setSettingsForm({ ...settingsForm, guidelinesEn: e.target.value, guidelinesAr: e.target.value })}
+                className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed"
+              />
             </div>
           </div>
 
@@ -825,105 +794,46 @@ export default function AdminTemplatesPage() {
                 </div>
               </div>
 
-              {/* Bilingual Details: 2 Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* English Details */}
-                <div className="space-y-3 p-4 rounded-xl border border-border bg-card">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      English Details
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Template Title (English) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Microsoft Word Template"
-                      value={formData.titleEn}
-                      onChange={(e) => setFormData({ ...formData, titleEn: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Description / File Specs (English)
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="e.g. E4S_2027_Standard_Template.docx (A4 Format, 2-column)"
-                      value={formData.descriptionEn}
-                      onChange={(e) => setFormData({ ...formData, descriptionEn: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Button Label (English)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Download Word (.docx)"
-                      value={formData.actionLabelEn}
-                      onChange={(e) => setFormData({ ...formData, actionLabelEn: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
+              {/* Template Details */}
+              <div className="space-y-3 p-4 rounded-xl border border-border bg-card">
+                <div>
+                  <label className="text-xs font-semibold text-foreground block mb-1">
+                    Template Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Microsoft Word Template"
+                    value={formData.titleEn}
+                    onChange={(e) => setFormData({ ...formData, titleEn: e.target.value, titleAr: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+                  />
                 </div>
 
-                {/* Arabic Details */}
-                <div className="space-y-3 p-4 rounded-xl border border-border bg-card" dir="rtl">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      البيانات باللغة العربية
-                    </span>
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-foreground block mb-1">
+                    Description / File Specs
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. E4S_2027_Standard_Template.docx (A4 Format, 2-column, IEEE style)"
+                    value={formData.descriptionEn}
+                    onChange={(e) => setFormData({ ...formData, descriptionEn: e.target.value, descriptionAr: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+                  />
+                </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      اسم القالب (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: قالب مايكروسوفت وورد الرسمي"
-                      value={formData.titleAr}
-                      onChange={(e) => setFormData({ ...formData, titleAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      الوصف والمواصفات (بالعربية)
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="مثال: قالب E4S 2027 القياسي (تنسيق A4، عمودين، متوافق مع IEEE)"
-                      value={formData.descriptionAr}
-                      onChange={(e) => setFormData({ ...formData, descriptionAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      نص زر التحميل (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: تحميل قالب Word"
-                      value={formData.actionLabelAr}
-                      onChange={(e) => setFormData({ ...formData, actionLabelAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-foreground block mb-1">
+                    Button Label
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Download Word (.docx)"
+                    value={formData.actionLabelEn}
+                    onChange={(e) => setFormData({ ...formData, actionLabelEn: e.target.value, actionLabelAr: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+                  />
                 </div>
               </div>
 

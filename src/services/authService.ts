@@ -351,13 +351,13 @@ class MockAuthService implements IAuthService {
   async checkEmailAvailable(email: string): Promise<{ available: boolean; message?: string }> {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
-      return { available: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+      return { available: false, message: "Please enter a valid email address." };
     }
     const users = getStoredUsers();
     if (users.some((u) => u.email.toLowerCase() === trimmed)) {
       return {
         available: false,
-        message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+        message: "This email address is already registered in the conference. Please log in or use another email.",
       };
     }
     return { available: true };
@@ -366,19 +366,19 @@ class MockAuthService implements IAuthService {
   async validateAndPrepareAccount(email: string, password?: string): Promise<{ success: boolean; message?: string }> {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
-      return { success: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+      return { success: false, message: "Please enter a valid email address." };
     }
     if (trimmed === "e4s.xmergllc@gmail.com") {
       return {
         success: false,
-        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+        message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",
       };
     }
     const users = getStoredUsers();
     if (users.some((u) => u.email.toLowerCase() === trimmed)) {
       return {
         success: false,
-        message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+        message: "This email address is already registered in the conference. Please log in or use another email.",
       };
     }
     return { success: true };

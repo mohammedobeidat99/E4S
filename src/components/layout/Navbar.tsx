@@ -126,24 +126,14 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Right Controls: Language, Theme, and Account Actions */}
+          {/* Right Controls: Theme and Account Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Language Toggle Pill */}
-            <button
-              onClick={toggleLanguage}
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-all shadow-sm whitespace-nowrap min-h-[36px]"
-              title={locale === "en" ? "التبديل إلى العربية" : "Switch to English"}
-            >
-              <Globe className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-              <span>{locale === "en" ? "عربي" : "EN"}</span>
-            </button>
-
             {/* Dark / Light Toggle */}
             <button
               onClick={toggleTheme}
               className="w-9 h-9 rounded-lg border border-border bg-card hover:bg-muted flex items-center justify-center text-foreground transition-all shadow-sm shrink-0"
               aria-label="Toggle theme"
-              title={theme === "dark" ? (isRtl ? "تفعيل الوضع النهاري" : "Switch to Light Mode") : (isRtl ? "تفعيل الوضع الليلي" : "Switch to Dark Mode")}
+              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {theme === "dark" ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -166,7 +156,7 @@ export function Navbar() {
                   >
                     <span className="w-2 h-2 rounded-full shrink-0 bg-brand-lime" />
                     <span className="max-w-[120px] truncate text-foreground">
-                      {isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName}
+                      {user.fullName}
                     </span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${

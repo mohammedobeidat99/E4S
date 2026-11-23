@@ -561,14 +561,14 @@ export class FirebaseAuthService implements IAuthService {
           } catch (createErr: any) {
             if (createErr.code === "auth/email-already-in-use") {
               throw new Error(
-                "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور أو استخدام خيار 'نسيت كلمة المرور؟'."
+                "Invalid password for Conference Directorate account. Please verify credentials or reset password."
               );
             }
             throw createErr;
           }
         } else {
           throw new Error(
-            "كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر. يرجى التأكد من كلمة المرور أو استخدام خيار 'نسيت كلمة المرور؟'."
+            "Invalid password for Conference Directorate account. Please verify credentials or reset password."
           );
         }
       } else {
@@ -578,20 +578,20 @@ export class FirebaseAuthService implements IAuthService {
           authError.code === "auth/user-not-found" ||
           authError.code === "auth/invalid-login-credentials"
         ) {
-          throw new Error("بيانات الدخول غير صحيحة. يرجى التحقق من صحة البريد الإلكتروني وكلمة المرور.");
+          throw new Error("Invalid login credentials. Please check your email and password.");
         }
         if (authError.code === "auth/user-disabled") {
-          throw new Error("تم تعطيل هذا الحساب. يرجى التواصل مع إدارة المؤتمر.");
+          throw new Error("This account has been deactivated. Please contact the Conference Directorate.");
         }
         if (authError.code === "auth/too-many-requests") {
-          throw new Error("تم حظر محاولات الدخول مؤقتاً بسبب تكرار المحاولات الخاطئة. يرجى المحاولة لاحقاً.");
+          throw new Error("Too many unsuccessful login attempts. Please try again later.");
         }
         const raw = authError.message || "";
         const cleaned = raw
           .replace(/^Firebase:\s*/i, "")
           .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
           .trim();
-        throw new Error(cleaned || "تعذر تسجيل الدخول. يرجى التحقق من صحة البيانات والمحاولة مجدداً.");
+        throw new Error(cleaned || "Failed to sign in. Please verify your credentials and try again.");
       }
     }
 
@@ -651,21 +651,21 @@ export class FirebaseAuthService implements IAuthService {
       } catch (createErr: any) {
         if (createErr.code === "auth/email-already-in-use") {
           throw new Error(
-            "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر."
+            "This email address is already registered in the conference. Please log in directly or use another email."
           );
         }
         if (createErr.code === "auth/invalid-email") {
-          throw new Error("صيغة البريد الإلكتروني المدخلة غير صحيحة.");
+          throw new Error("The email address format is invalid.");
         }
         if (createErr.code === "auth/weak-password") {
-          throw new Error("كلمة المرور ضعيفة. يرجى إدخال كلمة مرور تتكون من 8 خانات على الأقل.");
+          throw new Error("Password is weak. Please provide a password with at least 8 characters.");
         }
         const raw = createErr.message || "";
         const cleaned = raw
           .replace(/^Firebase:\s*/i, "")
           .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
           .trim();
-        throw new Error(cleaned || "تعذر إتمام التسجيل. يرجى التحقق من صحة البيانات والمحاولة مجدداً.");
+        throw new Error(cleaned || "Failed to complete registration. Please verify your data and try again.");
       }
     }
 
@@ -881,13 +881,13 @@ export class FirebaseAuthService implements IAuthService {
   async checkEmailAvailable(email: string): Promise<{ available: boolean; message?: string }> {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
-      return { available: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+      return { available: false, message: "Please enter a valid email address." };
     }
 
     if (trimmed === "e4s.xmergllc@gmail.com") {
       return {
         available: false,
-        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+        message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",
       };
     }
 
@@ -897,14 +897,14 @@ export class FirebaseAuthService implements IAuthService {
       if (methods && methods.length > 0) {
         return {
           available: false,
-          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر.",
+          message: "This email address is already registered in the conference. Please log in directly or use another email.",
         };
       }
     } catch (err: any) {
       if (err?.code === "auth/email-already-in-use") {
         return {
           available: false,
-          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول مباشرة أو استخدام بريد إلكتروني آخر.",
+          message: "This email address is already registered in the conference. Please log in directly or use another email.",
         };
       }
     }
@@ -918,20 +918,20 @@ export class FirebaseAuthService implements IAuthService {
   ): Promise<{ success: boolean; message?: string }> {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed || !trimmed.includes("@")) {
-      return { success: false, message: "يرجى إدخال بريد إلكتروني صالح." };
+      return { success: false, message: "Please enter a valid email address." };
     }
 
     if (trimmed === "e4s.xmergllc@gmail.com") {
       return {
         success: false,
-        message: "هذا البريد مخصص لإدارة المؤتمر المركزية. يرجى تسجيل الدخول من بوابة الإدارة.",
+        message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",
       };
     }
 
     if (!password || password.length < 8) {
       return {
         success: false,
-        message: "كلمة المرور يجب أن لا تقل عن 8 خانات.",
+        message: "Password must be at least 8 characters.",
       };
     }
 
@@ -956,14 +956,14 @@ export class FirebaseAuthService implements IAuthService {
       if (err.code === "auth/email-already-in-use") {
         return {
           success: false,
-          message: "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر.",
+          message: "This email address is already registered in the conference. Please log in or use another email.",
         };
       }
       if (err.code === "auth/invalid-email") {
-        return { success: false, message: "صيغة البريد الإلكتروني المدخلة غير صحيحة." };
+        return { success: false, message: "The email address format is invalid." };
       }
       if (err.code === "auth/weak-password") {
-        return { success: false, message: "كلمة المرور ضعيفة. يرجى إدخال كلمة مرور تتكون من 8 خانات على الأقل." };
+        return { success: false, message: "Password is weak. Please provide a password with at least 8 characters." };
       }
       const raw = err.message || "";
       const cleaned = raw
@@ -972,7 +972,7 @@ export class FirebaseAuthService implements IAuthService {
         .trim();
       return {
         success: false,
-        message: cleaned || "تعذر التحقق من الحساب. يرجى التأكد من البيانات والمحاولة مجدداً.",
+        message: cleaned || "Failed to verify account. Please check your data and try again.",
       };
     }
   }

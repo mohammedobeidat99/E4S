@@ -150,7 +150,7 @@ export default function LoginPage() {
               </span>
 
               <h2 className="text-lg font-bold font-display text-foreground">
-                {isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName}
+                {user.fullName}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">{user.email}</p>
             </div>

@@ -31,67 +31,61 @@ interface I18nContextType {
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
-function applyDocumentDirection(locale: Locale) {
+function applyDocumentDirection(locale: Locale = "en") {
   if (typeof document === "undefined") return;
-  const direction = getDirection(locale);
   const root = document.documentElement;
-  root.dir = direction;
-  root.lang = locale;
-  root.classList.toggle("rtl", direction === "rtl");
-  root.classList.toggle("ltr", direction === "ltr");
+  root.dir = "ltr";
+  root.lang = "en";
+  root.classList.remove("rtl");
+  root.classList.add("ltr");
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const locale: Locale = "en";
 
   useEffect(() => {
-    let initial: Locale = "en";
     if (typeof window !== "undefined") {
-      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY) as Locale | null;
-      if (saved === "en" || saved === "ar") {
-        initial = saved;
-      }
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     }
-    setLocaleState(initial);
-    applyDocumentDirection(initial);
+    applyDocumentDirection("en");
   }, []);
 
-  const setLocale = useCallback((newLocale: Locale) => {
-    setLocaleState(newLocale);
+  const setLocale = useCallback((_newLocale: Locale) => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     }
-    applyDocumentDirection(newLocale);
+    applyDocumentDirection("en");
   }, []);
 
   const toggleLocale = useCallback(() => {
-    setLocale(locale === "en" ? "ar" : "en");
-  }, [locale, setLocale]);
+    // English is the sole language of the website
+    applyDocumentDirection("en");
+  }, []);
 
-  const isRtl = isRtlLocale(locale);
-  const dir = getDirection(locale);
+  const isRtl = false;
+  const dir: Direction = "ltr";
 
-  const typography = useMemo(() => getTypographyClasses(locale), [locale]);
+  const typography = useMemo(() => getTypographyClasses("en"), []);
 
   const t = useCallback(
-    (key: string, vars?: Record<string, string | number>) => translate(key, locale, vars),
-    [locale]
+    (key: string, vars?: Record<string, string | number>) => translate(key, "en", vars),
+    []
   );
 
   const hasKey = useCallback((key: string) => hasTranslationKey(key), []);
 
   const value = useMemo<I18nContextType>(
     () => ({
-      locale,
+      locale: "en",
       setLocale,
       toggleLocale,
       t,
       hasKey,
-      isRtl,
-      dir,
+      isRtl: false,
+      dir: "ltr",
       typography,
     }),
-    [locale, setLocale, toggleLocale, t, hasKey, isRtl, dir, typography]
+    [setLocale, toggleLocale, t, hasKey, typography]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

@@ -249,7 +249,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     {confSettings?.edition || "E4S 2027"}
                   </span>
                   <span className="block text-[9px] font-bold text-amber-500 uppercase tracking-widest mt-0.5">
-                    {isRtl ? "الداشبورد الرئيسية" : "PRIMARY ADMIN"}
+                    PRIMARY ADMIN
                   </span>
                 </div>
               )}
@@ -270,7 +270,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div key={sIdx} className="space-y-1">
                 {!sidebarCollapsed && (
                   <span className="block px-3.5 pt-1 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
-                    {isRtl ? section.titleAr : section.titleEn}
+                    {section.titleEn}
                   </span>
                 )}
                 <div className="space-y-0.5">
@@ -292,7 +292,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         <div className="flex items-center gap-3 truncate">
                           <Icon className="w-4 h-4 shrink-0" />
                           {!sidebarCollapsed && (
-                            <span className="truncate">{isRtl ? item.labelAr : item.labelEn}</span>
+                            <span className="truncate">{item.labelEn}</span>
                           )}
                         </div>
 
@@ -325,7 +325,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
               <div className="min-w-0">
                 <span className="font-bold text-foreground block truncate">
-                  {user ? (isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName) : "د. زيد القاضي"}
+                  {user ? user.fullName : "Dr. Zaid Al-Qadi"}
                 </span>
                 <span className="text-[10px] uppercase font-bold text-amber-500 block truncate">
                   {isRtl ? "المدير الرئيسي للمؤتمر" : "Primary Administrator"}
@@ -393,22 +393,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-amber-500" />
               </button>
 
-              {/* Language Toggle */}
-              <button
-                onClick={toggleLocale}
-                className="h-9 px-2 sm:px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 transition-colors shadow-sm min-w-[40px] justify-center"
-                title={isRtl ? "English" : "العربية"}
-              >
-                <Globe className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span>{isRtl ? "EN" : "عربي"}</span>
-              </button>
-
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
                 className="w-9 h-9 rounded-lg border border-border bg-card hover:bg-muted flex items-center justify-center text-foreground transition-colors shadow-sm shrink-0"
                 aria-label="Toggle theme"
-                title={theme === "dark" ? (isRtl ? "الوضع النهاري" : "Light Mode") : (isRtl ? "الوضع الليلي" : "Dark Mode")}
+                title={theme === "dark" ? "Light Mode" : "Dark Mode"}
               >
                 {theme === "dark" ? (
                   <Sun className="w-4 h-4 text-amber-500" />

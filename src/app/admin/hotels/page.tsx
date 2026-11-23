@@ -351,39 +351,19 @@ export default function AdminHotelsPage() {
 
         {/* Section Headings Form */}
         <form onSubmit={handleSaveSettings} className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* English Headings */}
-            <div className="space-y-2 p-3.5 rounded-xl border border-border bg-muted/20">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                <span className="w-2 h-2 rounded-full bg-amber-500" />
-                <span>English Section Title</span>
-              </div>
-
-              <div>
-                <input
-                  type="text"
-                  value={settingsForm.sectionTitleEn}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleEn: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                />
-              </div>
+          <div className="space-y-2 p-3.5 rounded-xl border border-border bg-muted/20">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <span className="w-2 h-2 rounded-full bg-amber-500" />
+              <span>Section Title</span>
             </div>
 
-            {/* Arabic Headings */}
-            <div className="space-y-2 p-3.5 rounded-xl border border-border bg-muted/20" dir="rtl">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>عنوان القسم باللغة العربية</span>
-              </div>
-
-              <div>
-                <input
-                  type="text"
-                  value={settingsForm.sectionTitleAr}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleAr: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                />
-              </div>
+            <div>
+              <input
+                type="text"
+                value={settingsForm.sectionTitleEn}
+                onChange={(e) => setSettingsForm({ ...settingsForm, sectionTitleEn: e.target.value, sectionTitleAr: e.target.value })}
+                className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+              />
             </div>
           </div>
 
@@ -629,129 +609,59 @@ export default function AdminHotelsPage() {
                 </div>
               </div>
 
-              {/* Bilingual Details: 2 Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* English Details */}
-                <div className="space-y-3 p-4 rounded-xl border border-border bg-card">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      English Details
-                    </span>
-                  </div>
+              {/* Hotel Details */}
+              <div className="space-y-3 p-4 rounded-xl border border-border bg-card">
+                <div>
+                  <label className="text-xs font-semibold text-foreground block mb-1">
+                    Hotel Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Proximity Hotel (LEED Platinum Sustainable)"
+                    value={formData.nameEn}
+                    onChange={(e) => setFormData({ ...formData, nameEn: e.target.value, nameAr: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+                  />
+                </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Hotel Name (English) *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Proximity Hotel (LEED Platinum Sustainable)"
-                      value={formData.nameEn}
-                      onChange={(e) => setFormData({ ...formData, nameEn: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Stars / Category (English)
+                      Stars / Category
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. 4-Star Eco-Pioneer"
                       value={formData.starsEn}
-                      onChange={(e) => setFormData({ ...formData, starsEn: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, starsEn: e.target.value, starsAr: e.target.value })}
                       className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
                     />
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Distance to Venue (English)
+                      Distance to Venue
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. 8 mins from venue"
                       value={formData.distanceEn}
-                      onChange={(e) => setFormData({ ...formData, distanceEn: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, distanceEn: e.target.value, distanceAr: e.target.value })}
                       className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
                     />
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Delegate Rate (English)
+                      Delegate Rate
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. Special Delegate Rate: $175 / night"
                       value={formData.rateEn}
-                      onChange={(e) => setFormData({ ...formData, rateEn: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, rateEn: e.target.value, rateAr: e.target.value })}
                       className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
-                </div>
-
-                {/* Arabic Details */}
-                <div className="space-y-3 p-4 rounded-xl border border-border bg-card" dir="rtl">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      البيانات باللغة العربية
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      اسم الفندق (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: فندق بروكسيميتي (مستدام بمعيار LEED البلاتيني)"
-                      value={formData.nameAr}
-                      onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      التصنيف والنجوم (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: 4 نجوم - رائد بيئي مستدام"
-                      value={formData.starsAr}
-                      onChange={(e) => setFormData({ ...formData, starsAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      المسافة عن الحرم / المؤتمر (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: 8 دقائق عن موقع المؤتمر"
-                      value={formData.distanceAr}
-                      onChange={(e) => setFormData({ ...formData, distanceAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      السعر التفضيلي للمشاركين (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: سعر تفضيلي للمشاركين: 175$ / الليلة"
-                      value={formData.rateAr}
-                      onChange={(e) => setFormData({ ...formData, rateAr: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
                     />
                   </div>
                 </div>

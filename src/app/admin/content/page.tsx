@@ -122,18 +122,21 @@ export default function AdminContentPage() {
   const saveEdit = async () => {
     if (!editingId) return;
     setIsSaving(true);
-    await homeBlocksService.updateBlock(editingId, editForm);
+    const payload = {
+      ...editForm,
+      headlineAr: editForm.headlineEn || editForm.headlineAr,
+      badgeAr: editForm.badgeEn || editForm.badgeAr,
+      subtitleAr: editForm.subtitleEn || editForm.subtitleAr,
+      ctaTextAr: editForm.ctaTextEn || editForm.ctaTextAr,
+    };
+    await homeBlocksService.updateBlock(editingId, payload);
     const updated = blocks.map((b) =>
-      b.id === editingId ? ({ ...b, ...editForm } as HomeBlock) : b
+      b.id === editingId ? ({ ...b, ...payload } as HomeBlock) : b
     );
     setBlocks(updated);
     setIsSaving(false);
     setEditingId(null);
-    showBanner(
-      isRtl
-        ? "تم حفظ التعديلات وعكسها فوراً على شاشة المستخدمين!"
-        : "Block content saved and updated live on the public site!"
-    );
+    showBanner("Block content saved and updated live on the public site!");
   };
 
   const handleReset = async () => {
@@ -301,112 +304,56 @@ export default function AdminContentPage() {
               {isEditing && (
                 <div className="p-4 sm:p-5 border-t border-border/70 bg-muted/20 space-y-4 text-xs animate-in slide-in-from-top-2 duration-150">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Headline English */}
+                    {/* Headline */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Headline (English)
+                        Headline
                       </label>
                       <input
                         type="text"
                         value={editForm.headlineEn || ""}
-                        onChange={(e) => setEditForm({ ...editForm, headlineEn: e.target.value })}
+                        onChange={(e) => setEditForm({ ...editForm, headlineEn: e.target.value, headlineAr: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime"
                       />
                     </div>
 
-                    {/* Headline Arabic */}
+                    {/* Badge */}
                     <div>
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        العنوان الرئيسي (بالعربية)
-                      </label>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        value={editForm.headlineAr || ""}
-                        onChange={(e) => setEditForm({ ...editForm, headlineAr: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
-                      />
-                    </div>
-
-                    {/* Badge English */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Badge / Pill Label (English)
+                        Badge / Pill Label
                       </label>
                       <input
                         type="text"
                         value={editForm.badgeEn || ""}
-                        onChange={(e) => setEditForm({ ...editForm, badgeEn: e.target.value })}
+                        onChange={(e) => setEditForm({ ...editForm, badgeEn: e.target.value, badgeAr: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime"
                       />
                     </div>
 
-                    {/* Badge Arabic */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        شارة القسم (بالعربية)
-                      </label>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        value={editForm.badgeAr || ""}
-                        onChange={(e) => setEditForm({ ...editForm, badgeAr: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
-                      />
-                    </div>
-
-                    {/* Subtitle English */}
+                    {/* Subtitle */}
                     <div className="md:col-span-2">
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Subtitle / Description (English)
+                        Subtitle / Description
                       </label>
                       <textarea
                         rows={2}
                         value={editForm.subtitleEn || ""}
-                        onChange={(e) => setEditForm({ ...editForm, subtitleEn: e.target.value })}
+                        onChange={(e) => setEditForm({ ...editForm, subtitleEn: e.target.value, subtitleAr: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime"
                       />
                     </div>
 
-                    {/* Subtitle Arabic */}
+                    {/* CTA Button Text */}
                     <div className="md:col-span-2">
                       <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        الوصف التفصيلي (بالعربية)
-                      </label>
-                      <textarea
-                        rows={2}
-                        dir="rtl"
-                        value={editForm.subtitleAr || ""}
-                        onChange={(e) => setEditForm({ ...editForm, subtitleAr: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
-                      />
-                    </div>
-
-                    {/* CTA Button Text & URL */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Call to Action Button Text (English)
+                        Call to Action Button Text
                       </label>
                       <input
                         type="text"
                         placeholder="e.g. Submit Abstract"
                         value={editForm.ctaTextEn || ""}
-                        onChange={(e) => setEditForm({ ...editForm, ctaTextEn: e.target.value })}
+                        onChange={(e) => setEditForm({ ...editForm, ctaTextEn: e.target.value, ctaTextAr: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        نص زر الإجراء (بالعربية)
-                      </label>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        placeholder="مثال: تقديم ملخص بحثي"
-                        value={editForm.ctaTextAr || ""}
-                        onChange={(e) => setEditForm({ ...editForm, ctaTextAr: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:border-brand-lime font-arabic"
                       />
                     </div>
 

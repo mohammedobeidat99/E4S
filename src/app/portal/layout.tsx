@@ -289,16 +289,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               </Link>
             )}
 
-            {/* Language toggle */}
-            <button
-              onClick={() => setLocale(locale === "en" ? "ar" : "en")}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-all shadow-sm"
-              title={locale === "en" ? "التبديل إلى العربية" : "Switch to English"}
-            >
-              <Globe className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-              <span>{locale === "en" ? "عربي" : "EN"}</span>
-            </button>
-
             {/* Theme toggle */}
             <button
               onClick={toggleTheme}
@@ -359,7 +349,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold text-foreground">
-                    {user ? (isRtl && user.fullNameArabic ? user.fullNameArabic : user.fullName) : "Member"}
+                    {user ? user.fullName : "Member"}
                   </h1>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20">
                     {formatRoleLabel(activeRole)}

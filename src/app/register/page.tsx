@@ -187,27 +187,25 @@ function RegisterWizardContent() {
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
 
   const cleanErrorMessage = (msg: string): string => {
-    if (!msg) return isRtl ? "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى." : "An unexpected error occurred. Please try again.";
+    if (!msg) return "An unexpected error occurred. Please try again.";
     const lower = msg.toLowerCase();
     if (lower.includes("email-already-in-use")) {
-      return isRtl
-        ? "هذا البريد الإلكتروني مسجل مسبقاً بالفعل في المؤتمر. يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر."
-        : "This email address is already registered. Please log in or use another email.";
+      return "This email address is already registered in the conference. Please log in or use another email.";
     }
     if (lower.includes("invalid-email")) {
-      return isRtl ? "صيغة البريد الإلكتروني المدخلة غير صحيحة." : "The email address format is invalid.";
+      return "The email address format is invalid.";
     }
     if (lower.includes("weak-password")) {
-      return isRtl ? "كلمة المرور يجب أن لا تقل عن 8 خانات." : "Password must be at least 8 characters.";
+      return "Password must be at least 8 characters.";
     }
     if (lower.includes("network-request-failed")) {
-      return isRtl ? "تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت." : "Network error. Please check your connection.";
+      return "Network error. Please check your internet connection.";
     }
     const cleaned = msg
       .replace(/^Firebase:\s*/i, "")
       .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
       .trim();
-    return cleaned || (isRtl ? "تعذر إتمام العملية. يرجى التحقق من صحة البيانات والمحاولة مجدداً." : "Operation failed. Please verify your data.");
+    return cleaned || "Registration failed. Please verify your data and try again.";
   };
 
   // Read URL query param to pre-select role (e.g., /register?role=student_competitor)
@@ -869,9 +867,9 @@ function RegisterWizardContent() {
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الاسم الكامل بالإنجليزية (كما في الجواز) *" : "Full Legal Name (as in Passport/ID) *"}
+                    Full Legal Name (as in Passport/ID) *
                   </label>
                   <input
                     type="text"
@@ -880,20 +878,6 @@ function RegisterWizardContent() {
                     onChange={(e) => updateField("fullName", e.target.value)}
                     placeholder="e.g. Dr. Jane Smith"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الاسم الكامل بالعربية" : "Full Name in Arabic (Optional)"}
-                  </label>
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={formData.fullNameArabic || ""}
-                    onChange={(e) => updateField("fullNameArabic", e.target.value)}
-                    placeholder="د. جين سميث"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none font-arabic"
                   />
                 </div>
 

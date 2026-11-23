@@ -799,157 +799,76 @@ export default function AdminSpeakersPage() {
                 </div>
               </div>
 
-              {/* Bilingual Details: 2 Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* English Column */}
-                <div className="space-y-4 p-4 rounded-xl border border-border bg-card">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      English Details
-                    </span>
-                  </div>
-
+              {/* Speaker Details */}
+              <div className="space-y-4 p-4 rounded-xl border border-border bg-card">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Full Name (English) *
+                      Full Name *
                     </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Prof. Dr. Harold Martin"
                       value={formData.nameEn}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, nameEn: e.target.value }))}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, nameEn: e.target.value, nameAr: e.target.value }))}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
                     />
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Title / Role (English)
+                      Title / Role
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. Chancellor Emeritus & Engineering Leader"
                       value={formData.titleEn}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, titleEn: e.target.value }))}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, titleEn: e.target.value, titleAr: e.target.value }))}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
                     />
                   </div>
+                </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Affiliation / University (English)
+                      Affiliation / University
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. North Carolina A&T State University"
                       value={formData.affiliationEn}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, affiliationEn: e.target.value }))}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, affiliationEn: e.target.value, affiliationAr: e.target.value }))}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
                     />
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
-                      Talk Title / Abstract Headline (English)
+                      Talk Title / Abstract Headline
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. Converging Engineering and Environmental Stewardship"
                       value={formData.talkTitleEn}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, talkTitleEn: e.target.value }))}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, talkTitleEn: e.target.value, talkTitleAr: e.target.value }))}
                       className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Biography & Scientific Highlights (English)
-                    </label>
-                    <textarea
-                      rows={4}
-                      placeholder="Provide comprehensive research bio..."
-                      value={formData.bioEn}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, bioEn: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed"
                     />
                   </div>
                 </div>
 
-                {/* Arabic Column */}
-                <div className="space-y-4 p-4 rounded-xl border border-border bg-card" dir="rtl">
-                  <div className="flex items-center gap-2 pb-2 border-b border-border">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      البيانات باللغة العربية
-                    </span>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      الاسم الكامل (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: أ.د. هارولد مارتن"
-                      value={formData.nameAr}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, nameAr: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      اللقب والمنصب العلمي (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: رئيس الجامعة الفخري وقائد الابتكار الهندسي"
-                      value={formData.titleAr}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, titleAr: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      الجهة أو المؤسسة الأكاديمية (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: جامعة ولاية نورث كارولاينا الزراعية والتقنية"
-                      value={formData.affiliationAr}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, affiliationAr: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      عنوان الكلمة أو الجلسة الرئيسية (بالعربية)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="مثال: تكامل الهندسة والريادة البيئية لأجل الاستدامة العالمية"
-                      value={formData.talkTitleAr}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, talkTitleAr: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald font-arabic"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      النبذة والسيرة الذاتية (بالعربية)
-                    </label>
-                    <textarea
-                      rows={4}
-                      placeholder="نبذة مفصلة عن السيرة الذاتية والإنجازات العلمية..."
-                      value={formData.bioAr}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, bioAr: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed font-arabic"
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-foreground block mb-1">
+                    Biography & Scientific Highlights
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="Provide comprehensive research bio..."
+                    value={formData.bioEn}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, bioEn: e.target.value, bioAr: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-brand-emerald leading-relaxed"
+                  />
                 </div>
               </div>
 
