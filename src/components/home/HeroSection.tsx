@@ -168,7 +168,7 @@ export function HeroSection({ block }: HeroSectionProps) {
         {/* Clear & Confident Headline */}
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-display tracking-tight text-foreground leading-[1.3] sm:leading-[1.25] text-balance max-w-4xl pt-1 pb-1">
           {headlineText}
-          <span className="block text-xl sm:text-2xl md:text-3xl font-semibold text-transparent bg-clip-text bg-brand-gradient mt-2 tracking-normal font-sans italic">
+          <span className="block text-xl sm:text-2xl md:text-3xl font-semibold text-transparent bg-clip-text bg-brand-gradient mt-2 tracking-normal font-sans not-italic">
             {taglineText}
           </span>
         </h1>

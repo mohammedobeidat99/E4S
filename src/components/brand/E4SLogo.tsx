@@ -150,7 +150,7 @@ export function E4SMark({
  * Full E4S International Conference 2027 Logo in pure SVG:
  * - Navy 'E' with rising lime arrow, gradient forest green '4', navy 'S' with dual-tone leaf
  * - Bold 'CONFERENCE' wordmark
- * - Italic tagline 'Ideas • Innovation • Impact'
+ * - Tagline 'Ideas • Innovation • Impact' (normal upright font style)
  */
 export function E4SLogo({
   className = "",
@@ -221,7 +221,7 @@ export function E4SLogo({
         CONFERENCE
       </text>
 
-      {/* Italic Tagline: Ideas • Innovation • Impact */}
+      {/* Tagline: Ideas • Innovation • Impact */}
       {showTagline && (
         <text
           x="137"
@@ -234,7 +234,7 @@ export function E4SLogo({
           fontFamily="var(--font-display), 'Plus Jakarta Sans', system-ui, sans-serif"
           fontSize="12.5"
           fontWeight="600"
-          fontStyle="italic"
+          fontStyle="normal"
           letterSpacing="0.6"
         >
           Ideas • Innovation • Impact
