@@ -141,6 +141,24 @@ const INITIAL_BOOTHS: ExhibitorBooth[] = [
     hasWifiHighSpeed: true,
     setupDeadline: "2027-06-14T18:00:00Z",
   },
+  {
+    boothNumber: "D-401",
+    hall: "Innovation Pavilion",
+    dimensionsM2: 6,
+    status: "available",
+    powerRequirementsKw: 5,
+    hasWifiHighSpeed: true,
+    setupDeadline: "2027-06-14T18:00:00Z",
+  },
+  {
+    boothNumber: "D-402",
+    hall: "Innovation Pavilion",
+    dimensionsM2: 6,
+    status: "available",
+    powerRequirementsKw: 5,
+    hasWifiHighSpeed: true,
+    setupDeadline: "2027-06-14T18:00:00Z",
+  },
 ];
 
 export async function getSponsors(): Promise<SponsorProfile[]> {

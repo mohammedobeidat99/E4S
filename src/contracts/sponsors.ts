@@ -3,23 +3,25 @@
  * Host: North Carolina A&T State University | June 15-16, 2027
  */
 
-export type SponsorTier = "diamond" | "platinum" | "gold" | "silver" | "academic_partner";
+export type SponsorTier = "diamond" | "platinum" | "gold" | "silver" | "academic_partner" | "institutional";
 
 export interface SponsorTierBenefits {
   tier: SponsorTier;
   titleEn: string;
   titleAr: string;
   priceUsd: number;
+  priceDisplay?: string;
   boothSizeM2: number;
-  boothLocation: "prime_entrance" | "innovation_hall" | "standard";
+  boothLocation: "prime_entrance" | "innovation_hall" | "standard" | "none";
   delegatePasses: number;
   vipGalaSeats: number;
   plenarySpeakingMinutes: number;
-  digitalCatalogAd: "double_spread" | "full_page" | "half_page" | "logo_only";
+  digitalCatalogAd: "double_spread" | "full_page" | "half_page" | "logo_only" | "program_recognition" | "none";
   hasLanyardLogo: boolean;
   hasBannerLogo: boolean;
   hasProceedingsLogo: boolean;
-  maxSlots: number;
+  maxSlots?: number;
+  benefits: string[];
 }
 
 export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
@@ -28,6 +30,7 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     titleEn: "Diamond Strategic Partner",
     titleAr: "الشريك الاستراتيجي الماسي",
     priceUsd: 25000,
+    priceDisplay: "$25,000",
     boothSizeM2: 24,
     boothLocation: "prime_entrance",
     delegatePasses: 10,
@@ -38,12 +41,24 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     hasBannerLogo: true,
     hasProceedingsLogo: true,
     maxSlots: 2,
+    benefits: [
+      "Title recognition",
+      "24 m² premium booth",
+      "10 registrations",
+      "10 VIP dinner seats",
+      "10-minute keynote",
+      "Double-page program advertisement",
+      "Homepage hero logo",
+      "Exclusive conference lanyard sponsorship",
+      "Featured sponsor profile",
+    ],
   },
   platinum: {
     tier: "platinum",
     titleEn: "Platinum Sponsor",
     titleAr: "الراعي البلاتيني",
     priceUsd: 15000,
+    priceDisplay: "$15,000",
     boothSizeM2: 16,
     boothLocation: "innovation_hall",
     delegatePasses: 6,
@@ -54,12 +69,21 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     hasBannerLogo: true,
     hasProceedingsLogo: true,
     maxSlots: 4,
+    benefits: [
+      "16 m² premium booth",
+      "6 registrations",
+      "6 VIP seats",
+      "5-minute plenary address",
+      "Full-page advertisement",
+      "Homepage logo placement",
+    ],
   },
   gold: {
     tier: "gold",
     titleEn: "Gold Sponsor",
     titleAr: "الراعي الذهبي",
     priceUsd: 7500,
+    priceDisplay: "$7,500",
     boothSizeM2: 9,
     boothLocation: "standard",
     delegatePasses: 4,
@@ -70,12 +94,20 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     hasBannerLogo: true,
     hasProceedingsLogo: true,
     maxSlots: 8,
+    benefits: [
+      "9 m² booth",
+      "4 registrations",
+      "3 VIP seats",
+      "Half-page advertisement",
+      "Website logo placement",
+    ],
   },
   silver: {
     tier: "silver",
     titleEn: "Silver Sponsor",
     titleAr: "الراعي الفضي",
     priceUsd: 3500,
+    priceDisplay: "$3,500",
     boothSizeM2: 6,
     boothLocation: "standard",
     delegatePasses: 2,
@@ -86,15 +118,23 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     hasBannerLogo: false,
     hasProceedingsLogo: true,
     maxSlots: 12,
+    benefits: [
+      "6 m² booth",
+      "2 registrations",
+      "1 VIP seat",
+      "Logo in conference program",
+      "Website sponsor listing",
+    ],
   },
   academic_partner: {
     tier: "academic_partner",
-    titleEn: "Academic & Institutional Partner",
-    titleAr: "الشريك الأكاديمي والمؤسسي",
-    priceUsd: 1500,
+    titleEn: "Academic Partner",
+    titleAr: "الشريك الأكاديمي",
+    priceUsd: 0,
+    priceDisplay: "Free / By Invitation",
     boothSizeM2: 0,
-    boothLocation: "standard",
-    delegatePasses: 2,
+    boothLocation: "none",
+    delegatePasses: 0,
     vipGalaSeats: 0,
     plenarySpeakingMinutes: 0,
     digitalCatalogAd: "logo_only",
@@ -102,6 +142,35 @@ export const SPONSOR_TIER_CONFIG: Record<SponsorTier, SponsorTierBenefits> = {
     hasBannerLogo: false,
     hasProceedingsLogo: true,
     maxSlots: 20,
+    benefits: [
+      "Logo placement",
+      "Faculty participation",
+      "Reviewer nominations",
+      "Student competition access",
+    ],
+  },
+  institutional: {
+    tier: "institutional",
+    titleEn: "Institutional Sponsor",
+    titleAr: "الراعي المؤسسي",
+    priceUsd: 1500,
+    priceDisplay: "$1,500",
+    boothSizeM2: 0,
+    boothLocation: "none",
+    delegatePasses: 2,
+    vipGalaSeats: 0,
+    plenarySpeakingMinutes: 0,
+    digitalCatalogAd: "program_recognition",
+    hasLanyardLogo: false,
+    hasBannerLogo: false,
+    hasProceedingsLogo: true,
+    maxSlots: 15,
+    benefits: [
+      "Branding package",
+      "2 registrations",
+      "Logo placement",
+      "Program recognition",
+    ],
   },
 };
 

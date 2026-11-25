@@ -12,6 +12,7 @@
     "packageJson": {
       "dependencies": [
         "npm:@hookform/resolvers@^3.9.0",
+        "npm:@playwright/test@^1.65.1",
         "npm:@tanstack/react-query@^5.59.16",
         "npm:@tanstack/react-table@^8.20.5",
         "npm:@types/canvas-confetti@^1.9.0",

@@ -58,7 +58,14 @@ export default function SponsorsPage() {
     setInquirySubmitted(true);
   };
 
-  const tiers: SponsorTier[] = ["diamond", "platinum", "gold", "silver", "academic_partner"];
+  const tiers: SponsorTier[] = [
+    "diamond",
+    "platinum",
+    "gold",
+    "silver",
+    "academic_partner",
+    "institutional",
+  ];
 
   return (
     <div className="py-12 sm:py-20 min-h-screen bg-background text-foreground transition-colors duration-200">
@@ -179,14 +186,14 @@ export default function SponsorsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {tiers.map((tKey) => {
               const cfg = SPONSOR_TIER_CONFIG[tKey];
               const isHighlight = tKey === "diamond";
               return (
                 <div
                   key={tKey}
-                  className={`rounded-2xl border p-5 flex flex-col justify-between transition-all relative ${
+                  className={`rounded-2xl border p-6 flex flex-col justify-between transition-all relative ${
                     isHighlight
                       ? "border-brand-lime bg-card shadow-lg ring-1 ring-brand-lime/40"
                       : "border-border bg-card hover:border-border/80 shadow-sm"
@@ -198,57 +205,35 @@ export default function SponsorsPage() {
                     </div>
                   )}
 
-                  <div>
+                  <div className="flex flex-col flex-1">
                     <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       {isRtl ? cfg.titleAr : cfg.titleEn}
                     </div>
                     <div className="text-2xl sm:text-3xl font-black font-display text-foreground mt-2">
-                      ${cfg.priceUsd.toLocaleString()}
-                      <span className="text-xs text-muted-foreground font-normal"> / USD</span>
+                      {cfg.priceDisplay ? (
+                        <span>{cfg.priceDisplay}</span>
+                      ) : (
+                        <>
+                          ${cfg.priceUsd.toLocaleString()}
+                          <span className="text-xs text-muted-foreground font-normal"> / USD</span>
+                        </>
+                      )}
                     </div>
 
-                    <div className="mt-5 space-y-2.5 text-xs text-muted-foreground border-t border-border pt-4">
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                        <span>
-                          {cfg.boothSizeM2 > 0
-                            ? `${cfg.boothSizeM2} m² Exhibition Booth`
-                            : "Institutional Branding"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                        <span>{cfg.delegatePasses} Full Delegate Passes</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                        <span>{cfg.vipGalaSeats} VIP Gala Dinner Seats</span>
-                      </div>
-                      {cfg.plenarySpeakingMinutes > 0 && (
-                        <div className="flex items-center gap-2 font-semibold text-brand-lime">
-                          <Check className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                          <span>{cfg.plenarySpeakingMinutes} Min Keynote Address</span>
+                    <div className="mt-5 space-y-2.5 text-xs text-muted-foreground border-t border-border pt-4 flex-1">
+                      {cfg.benefits.map((benefit, bIdx) => (
+                        <div key={bIdx} className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-brand-lime shrink-0 mt-0.5" />
+                          <span className="text-foreground/90 font-medium leading-snug">{benefit}</span>
                         </div>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-                        <span>
-                          Catalog: {cfg.digitalCatalogAd.replace("_", " ")}
-                        </span>
-                      </div>
-                      {cfg.hasLanyardLogo && (
-                        <div className="flex items-center gap-2 text-emerald-500 font-semibold">
-                          <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                          <span>Exclusive Lanyard Logo</span>
-                        </div>
-                      )}
+                      ))}
                     </div>
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-border">
                     <button
                       onClick={() => handleOpenInquiry(tKey)}
-                      className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                         isHighlight
                           ? "bg-brand-lime text-ink-void hover:bg-brand-limeHover"
                           : "bg-muted hover:bg-muted/80 text-foreground border border-border"
@@ -325,7 +310,7 @@ export default function SponsorsPage() {
                   <p className="text-xs text-muted-foreground mt-1">
                     {isRtl
                       ? `باقة الرعاية المختارة: ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleAr}`
-                      : `Selected Package: ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleEn} ($${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceUsd.toLocaleString()})`}
+                      : `Selected Package: ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleEn} (${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceDisplay || `$${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceUsd.toLocaleString()}`})`}
                   </p>
                 </div>
 
@@ -384,7 +369,7 @@ export default function SponsorsPage() {
                   >
                     {tiers.map((t) => (
                       <option key={t} value={t}>
-                        {SPONSOR_TIER_CONFIG[t].titleEn} (${SPONSOR_TIER_CONFIG[t].priceUsd.toLocaleString()})
+                        {SPONSOR_TIER_CONFIG[t].titleEn} ({SPONSOR_TIER_CONFIG[t].priceDisplay || `$${SPONSOR_TIER_CONFIG[t].priceUsd.toLocaleString()}`})
                       </option>
                     ))}
                   </select>

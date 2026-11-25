@@ -161,7 +161,7 @@ export default function AdminSponsorsPage() {
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="text-xs text-muted-foreground">Total Confirmed Partners</div>
           <div className="text-2xl font-black text-foreground mt-1">{sponsors.length}</div>
-          <div className="text-[11px] text-amber-500 mt-1 font-mono">Diamond, Platinum & Academic</div>
+          <div className="text-[11px] text-amber-500 mt-1 font-mono">All Strategic Tiers</div>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
           <div className="text-xs text-muted-foreground">Total Invoiced Amount</div>
