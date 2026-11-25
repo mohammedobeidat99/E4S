@@ -185,7 +185,7 @@ export function Footer() {
           <p>© 2027 {confName}. {isRtl ? (settings?.hostAr || "برعاية جامعة ولاية كارولاينا الشمالية الزراعية والتقنية") : `Hosted by ${settings?.hostEn || "North Carolina A&T State University"}`}.</p>
 
           <div className="font-display font-bold uppercase tracking-tagline text-[11px] text-brand-lime">
-            {isRtl ? (settings?.taglineAr || "أفكار • ابتكار • أثر") : (settings?.taglineEn || "IDEAS • INNOVATION • IMPACT")}
+            {isRtl ? (settings?.taglineAr || "أفكار  ابتكار  أثر") : (settings?.taglineEn || "IDEAS   INNOVATION   IMPACT")}
           </div>
         </div>
       </div>

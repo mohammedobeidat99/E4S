@@ -221,7 +221,7 @@ export function E4SLogo({
         CONFERENCE
       </text>
 
-      {/* Tagline: Ideas • Innovation • Impact */}
+      {/* Tagline: Ideas Innovation Impact (No Dots) */}
       {showTagline && (
         <text
           x="137"
@@ -232,12 +232,12 @@ export function E4SLogo({
           unicodeBidi="bidi-override"
           style={{ direction: "ltr", textAnchor: "start" }}
           fontFamily="var(--font-display), 'Plus Jakarta Sans', system-ui, sans-serif"
-          fontSize="12.5"
+          fontSize="12"
           fontWeight="600"
           fontStyle="normal"
-          letterSpacing="0.6"
+          letterSpacing="0.8"
         >
-          Ideas • Innovation • Impact
+          Ideas   Innovation   Impact
         </text>
       )}
     </svg>

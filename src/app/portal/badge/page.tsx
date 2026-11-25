@@ -151,7 +151,7 @@ export default function BadgeAndCertificatePage() {
             <div className="flex flex-col items-center gap-2 mb-6">
               <E4SLogo size="md" />
               <div className="text-[10px] uppercase font-mono tracking-widest text-brand-lime font-bold">
-                Ideas • Innovation • Impact
+                Ideas   Innovation   Impact
               </div>
               <div className="text-[9px] text-gray-400">
                 North Carolina A&T State University | June 15-16, 2027

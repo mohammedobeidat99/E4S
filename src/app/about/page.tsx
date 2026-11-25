@@ -66,7 +66,7 @@ export default function AboutPage() {
             {confName}
           </h1>
           <p className="mt-2 text-xs font-bold uppercase tracking-tagline text-brand-lime">
-            {isRtl ? "أفكار • ابتكار • أثر" : "IDEAS • INNOVATION • IMPACT"}
+            {isRtl ? "أفكار  ابتكار  أثر" : "IDEAS   INNOVATION   IMPACT"}
           </p>
         </div>
 

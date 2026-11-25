@@ -91,8 +91,8 @@ export function HeroSection({ block }: HeroSectionProps) {
     ? (settings?.nameAr || block?.headlineAr || defaultHeadlineAr)
     : (settings?.nameEn || block?.headlineEn || defaultHeadlineEn);
 
-  const defaultTaglineEn = "Ideas • Innovation • Impact";
-  const defaultTaglineAr = "أفكار • ابتكار • أثر";
+  const defaultTaglineEn = "Ideas  Innovation  Impact";
+  const defaultTaglineAr = "أفكار  ابتكار  أثر";
   const taglineText = isRtl
     ? (settings?.taglineAr || defaultTaglineAr)
     : (settings?.taglineEn || defaultTaglineEn);
@@ -127,8 +127,8 @@ export function HeroSection({ block }: HeroSectionProps) {
     ? settings?.venueNameAr || "جامعة ولاية كارولاينا الشمالية A&T"
     : settings?.venueNameEn || "North Carolina A&T State University";
 
-  const defaultBadgeEn = `${venueName} • ${datesText}`;
-  const defaultBadgeAr = `${venueName} • ${datesText}`;
+  const defaultBadgeEn = `${venueName}  |  ${datesText}`;
+  const defaultBadgeAr = `${venueName}  |  ${datesText}`;
   const badgeText = isRtl
     ? (block?.badgeAr || defaultBadgeAr)
     : (block?.badgeEn || defaultBadgeEn);
@@ -168,10 +168,18 @@ export function HeroSection({ block }: HeroSectionProps) {
         {/* Clear & Confident Headline */}
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-display tracking-tight text-foreground leading-[1.3] sm:leading-[1.25] text-balance max-w-4xl pt-1 pb-1">
           {headlineText}
-          <span className="block text-xl sm:text-2xl md:text-3xl font-semibold text-transparent bg-clip-text bg-brand-gradient mt-2 tracking-normal font-sans not-italic">
-            {taglineText}
-          </span>
         </h1>
+
+        {/* Polished Theme Dock: Ideas | Innovation | Impact (Without Dots) */}
+        <div className="mt-4 flex items-center justify-center">
+          <div className="inline-flex items-center justify-center px-6 sm:px-8 py-2 rounded-full border border-border/80 bg-card/80 backdrop-blur-md shadow-sm gap-4 sm:gap-6 text-sm sm:text-base md:text-lg font-bold tracking-wide">
+            <span className="text-foreground/90 font-bold">Ideas</span>
+            <span className="h-4 w-px bg-border/80" />
+            <span className="text-brand-lime font-extrabold">Innovation</span>
+            <span className="h-4 w-px bg-border/80" />
+            <span className="text-foreground/90 font-bold">Impact</span>
+          </div>
+        </div>
 
         {/* Authoritative Subtitle */}
         <p className="mt-6 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-3xl text-pretty font-normal">
