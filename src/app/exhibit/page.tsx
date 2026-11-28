@@ -1,0 +1,690 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Globe,
+  Layers,
+  Plus,
+  Send,
+  Sparkles,
+  Store,
+  Briefcase,
+  GraduationCap,
+  Rocket,
+  Monitor,
+  X,
+} from "lucide-react";
+import { submitSponsorInquiry } from "@/services/sponsorService";
+
+interface ExhibitorPackage {
+  id: string;
+  title: string;
+  priceUsd: number;
+  priceDisplay: string;
+  badge?: string;
+  highlight?: boolean;
+  icon: React.ComponentType<{ className?: string }>;
+  includes: string[];
+}
+
+interface ExhibitorAddOn {
+  id: string;
+  title: string;
+  priceUsd: number;
+  priceDisplay: string;
+  description?: string;
+}
+
+const EXHIBITOR_PACKAGES: ExhibitorPackage[] = [
+  {
+    id: "premier",
+    title: "Premier Exhibitor",
+    priceUsd: 4500,
+    priceDisplay: "$4,500",
+    badge: "Premier Choice",
+    highlight: true,
+    icon: Store,
+    includes: [
+      "3m × 3m premium exhibition booth",
+      "Prime exhibition location",
+      "4 exhibitor passes",
+      "Company profile on conference website",
+      "Logo in conference program book",
+      "Promotional material in attendee bags",
+      "Access to networking reception",
+      "Lead-generation opportunities",
+    ],
+  },
+  {
+    id: "standard",
+    title: "Standard Exhibitor",
+    priceUsd: 2500,
+    priceDisplay: "$2,500",
+    icon: Building2,
+    includes: [
+      "2m × 3m exhibition booth",
+      "Standard exhibition location",
+      "2 exhibitor passes",
+      "Company listing on conference website",
+      "Company listing in conference program",
+      "Access to networking reception",
+    ],
+  },
+  {
+    id: "university_research",
+    title: "University & Research Exhibitor",
+    priceUsd: 1000,
+    priceDisplay: "$1,000",
+    icon: GraduationCap,
+    includes: [
+      "Dedicated exhibit space",
+      "2 exhibitor passes",
+      "University/research center profile on website",
+      "Recognition in conference program",
+      "Student recruitment opportunities",
+      "Academic networking opportunities",
+    ],
+  },
+  {
+    id: "career_fair",
+    title: "Career Fair Exhibitor",
+    priceUsd: 2000,
+    priceDisplay: "$2,000",
+    icon: Briefcase,
+    includes: [
+      "Recruitment-focused exhibition booth",
+      "2 recruiter passes",
+      "Job opportunities highlighted to attendees",
+      "Access to career networking activities",
+      "Company profile in recruitment directory",
+    ],
+  },
+  {
+    id: "startup",
+    title: "Startup Exhibitor",
+    priceUsd: 750,
+    priceDisplay: "$750",
+    icon: Rocket,
+    includes: [
+      "Shared Startup Innovation Pavilion space",
+      "1 exhibitor pass",
+      "Startup directory listing",
+      "Website recognition",
+      "Eligibility for Startup Showcase participation",
+      "Access to investor and industry networking",
+    ],
+  },
+  {
+    id: "virtual",
+    title: "Virtual Exhibitor",
+    priceUsd: 750,
+    priceDisplay: "$750",
+    icon: Monitor,
+    includes: [
+      "Virtual exhibitor profile",
+      "Company logo and website link",
+      "Promotional video placement",
+      "Digital attendee engagement tools",
+      "Virtual networking opportunities",
+    ],
+  },
+];
+
+const INCLUDED_IN_PERSON_BENEFITS: string[] = [
+  "Company listing on the conference website",
+  "Recognition in the conference program",
+  "Wi-Fi access",
+  "Access to networking sessions",
+  "Opportunity to meet researchers, industry leaders, students, and policymakers",
+];
+
+const OPTIONAL_ADD_ONS: ExhibitorAddOn[] = [
+  {
+    id: "product_demo",
+    title: "Product Demonstration Session",
+    priceUsd: 1000,
+    priceDisplay: "$1,000",
+    description: "15-minute product or technology presentation",
+  },
+  {
+    id: "corner_booth",
+    title: "Corner Booth Upgrade",
+    priceUsd: 500,
+    priceDisplay: "$500",
+    description: "Premium corner location",
+  },
+  {
+    id: "bag_insert",
+    title: "Conference Bag Insert",
+    priceUsd: 500,
+    priceDisplay: "$500",
+    description: "One promotional item included in attendee bags",
+  },
+  {
+    id: "additional_pass",
+    title: "Additional Exhibitor Pass",
+    priceUsd: 200,
+    priceDisplay: "$200 per pass",
+  },
+  {
+    id: "additional_table",
+    title: "Additional Table",
+    priceUsd: 250,
+    priceDisplay: "$250",
+  },
+  {
+    id: "lead_retrieval",
+    title: "Lead Retrieval Package",
+    priceUsd: 300,
+    priceDisplay: "$300",
+    description: "Lead capture and attendee contact collection",
+  },
+  {
+    id: "job_board",
+    title: "Job Board Posting",
+    priceUsd: 250,
+    priceDisplay: "$250",
+    description: "Position listing on the conference career board and website.",
+  },
+];
+
+export default function ExhibitPage() {
+  const [showInquiryModal, setShowInquiryModal] = useState(false);
+  const [inquirySubmitted, setInquirySubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedPackageId, setSelectedPackageId] = useState<string>("premier");
+  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
+  const [formData, setFormData] = useState({
+    companyName: "",
+    contactPerson: "",
+    email: "",
+    phone: "",
+    country: "United States",
+    message: "",
+  });
+
+  const selectedPackage =
+    EXHIBITOR_PACKAGES.find((p) => p.id === selectedPackageId) || EXHIBITOR_PACKAGES[0];
+
+  const toggleAddOn = (addOnId: string) => {
+    setSelectedAddOnIds((prev) =>
+      prev.includes(addOnId) ? prev.filter((id) => id !== addOnId) : [...prev, addOnId]
+    );
+  };
+
+  const handleOpenInquiry = (pkgId: string, preselectAddOnId?: string) => {
+    setSelectedPackageId(pkgId);
+    if (preselectAddOnId && !selectedAddOnIds.includes(preselectAddOnId)) {
+      setSelectedAddOnIds((prev) => [...prev, preselectAddOnId]);
+    }
+    setInquirySubmitted(false);
+    setShowInquiryModal(true);
+  };
+
+  const selectedAddOns = OPTIONAL_ADD_ONS.filter((a) => selectedAddOnIds.includes(a.id));
+  const estimatedTotal =
+    selectedPackage.priceUsd + selectedAddOns.reduce((sum, a) => sum + a.priceUsd, 0);
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const addOnsSummary =
+        selectedAddOns.length > 0
+          ? selectedAddOns.map((a) => `${a.title} (${a.priceDisplay})`).join(", ")
+          : "None";
+
+      await submitSponsorInquiry({
+        companyName: formData.companyName,
+        contactPerson: formData.contactPerson,
+        email: formData.email,
+        phone: formData.phone,
+        country: formData.country,
+        targetTier: "institutional",
+        message: `[EXHIBITOR INQUIRY] Package: ${selectedPackage.title} (${selectedPackage.priceDisplay}) | Add-Ons: ${addOnsSummary} | Est. Total: $${estimatedTotal.toLocaleString()} | Notes: ${formData.message || "N/A"}`,
+      });
+      setInquirySubmitted(true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="py-12 sm:py-20 min-h-screen bg-background text-foreground transition-colors duration-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        {/* Hero / Intro Section */}
+        <div className="max-w-4xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-lime/10 border border-brand-lime/30 text-brand-lime text-xs font-bold tracking-wider uppercase mb-4">
+            <Store className="w-3.5 h-3.5" />
+            <span>E4S 2027 Exhibition</span>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-black font-display text-foreground tracking-tight leading-tight">
+            Exhibit at E4S 2027
+          </h1>
+
+          <div className="mt-6 space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p>
+              The E4S International Conference brings together researchers, industry leaders,
+              policymakers, entrepreneurs, investors, and students committed to advancing
+              sustainable economic growth through innovation, technology, engineering, and
+              environmental stewardship.
+            </p>
+            <p>
+              The E4S Exhibition provides organizations with a unique opportunity to showcase
+              products, services, technologies, research, and career opportunities to a highly
+              engaged audience seeking practical solutions and meaningful partnerships.
+            </p>
+            <p>
+              Whether you are introducing a new technology, recruiting future talent, promoting
+              research initiatives, or expanding your professional network, E4S offers a platform to
+              connect directly with decision-makers, academics, innovators, and emerging leaders
+              worldwide.
+            </p>
+            <p className="text-foreground/90 font-medium">
+              Explore our exhibitor packages below and discover how your organization can become
+              part of the E4S experience.
+            </p>
+          </div>
+
+          <div className="mt-7 flex flex-wrap gap-3">
+            <button
+              onClick={() => handleOpenInquiry("premier")}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shadow-sm hover:shadow flex items-center gap-2"
+            >
+              <Send className="w-4 h-4" />
+              <span>Reserve an Exhibitor Package</span>
+            </button>
+            <a
+              href="#exhibitor-packages"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border text-foreground transition-all flex items-center gap-2 shadow-sm"
+            >
+              <Layers className="w-4 h-4 text-brand-lime" />
+              <span>View Packages</span>
+            </a>
+            <a
+              href="#optional-add-ons"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border text-foreground transition-all flex items-center gap-2 shadow-sm"
+            >
+              <Plus className="w-4 h-4 text-brand-lime" />
+              <span>Optional Add-Ons</span>
+            </a>
+          </div>
+        </div>
+
+        {/* E4S 2027 Exhibitor Packages */}
+        <section id="exhibitor-packages" className="space-y-8 scroll-mt-24">
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="text-2xl sm:text-3xl font-black font-display text-foreground">
+              E4S 2027 Exhibitor Packages
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-2">
+              Choose the exhibition package tailored to your organization&apos;s goals—from prime
+              exhibition booths and career recruitment to startup showcases and virtual presence.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {EXHIBITOR_PACKAGES.map((pkg) => {
+              const Icon = pkg.icon;
+              return (
+                <div
+                  key={pkg.id}
+                  className={`rounded-2xl border p-6 flex flex-col justify-between transition-all relative ${
+                    pkg.highlight
+                      ? "border-brand-lime bg-card shadow-lg ring-1 ring-brand-lime/40"
+                      : "border-border bg-card hover:border-brand-lime/40 shadow-sm"
+                  }`}
+                >
+                  {pkg.badge && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-brand-lime text-ink-void text-[10px] font-black tracking-wider uppercase shadow-sm whitespace-nowrap">
+                      {pkg.badge}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                        {pkg.title}
+                      </div>
+                      <div className="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/20 flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4 text-brand-lime" />
+                      </div>
+                    </div>
+
+                    <div className="text-2xl sm:text-3xl font-black font-display text-foreground mt-2">
+                      {pkg.priceDisplay}
+                      <span className="text-xs text-muted-foreground font-normal"> / USD</span>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-border flex-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                        Includes:
+                      </div>
+                      <div className="space-y-2.5 text-xs text-muted-foreground">
+                        {pkg.includes.map((item, idx) => (
+                          <div key={idx} className="flex items-start gap-2">
+                            <Check className="w-4 h-4 text-brand-lime shrink-0 mt-0.5" />
+                            <span className="text-foreground/90 font-medium leading-snug">
+                              {item}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-border">
+                    <button
+                      onClick={() => handleOpenInquiry(pkg.id)}
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                        pkg.highlight
+                          ? "bg-brand-lime text-ink-void hover:bg-brand-limeHover"
+                          : "bg-muted hover:bg-muted/80 text-foreground border border-border"
+                      }`}
+                    >
+                      <span>Inquire Package</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Included with All In-Person Exhibitor Packages */}
+        <section className="rounded-2xl border border-brand-lime/30 bg-card p-6 sm:p-8 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-6 border-b border-border">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black font-display text-foreground flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-brand-lime shrink-0" />
+                <span>Included with All In-Person Exhibitor Packages</span>
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Every on-site exhibition booth automatically receives these foundational conference
+                benefits.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/20 text-brand-lime text-[11px] font-bold uppercase tracking-wider self-start sm:self-center">
+              <Globe className="w-3.5 h-3.5" />
+              <span>Standard Benefits</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {INCLUDED_IN_PERSON_BENEFITS.map((benefit, idx) => (
+              <div
+                key={idx}
+                className="flex items-start gap-3 p-4 rounded-xl border border-border bg-background/70"
+              >
+                <div className="w-6 h-6 rounded-full bg-brand-lime/15 border border-brand-lime/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-3.5 h-3.5 text-brand-lime" />
+                </div>
+                <span className="text-xs sm:text-sm font-medium text-foreground/90 leading-snug">
+                  {benefit}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Optional Add-Ons */}
+        <section id="optional-add-ons" className="space-y-8 scroll-mt-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-lime">
+                Enhance Your Presence
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black font-display text-foreground mt-1">
+                Optional Add-Ons
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-2xl">
+                Customize your exhibition experience with product demonstrations, corner booth
+                upgrades, lead retrieval tools, and recruitment visibility.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {OPTIONAL_ADD_ONS.map((addon) => (
+              <div
+                key={addon.id}
+                className="rounded-2xl border border-border bg-card p-5 flex flex-col justify-between hover:border-brand-lime/40 transition-all shadow-sm"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-foreground leading-snug">
+                      {addon.title}
+                    </h3>
+                  </div>
+                  <div className="text-xl font-black font-display text-brand-lime mt-2">
+                    {addon.priceDisplay}
+                  </div>
+                  {addon.description && (
+                    <p className="text-xs text-muted-foreground mt-2.5 leading-relaxed">
+                      {addon.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-5 pt-3 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenInquiry(selectedPackageId, addon.id)}
+                    className="w-full py-2 rounded-lg bg-muted hover:bg-muted/80 border border-border text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-brand-lime" />
+                    <span>Add to Inquiry</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Bottom CTA Banner */}
+        <div className="rounded-2xl border border-border bg-card p-8 text-center sm:text-start flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+          <div className="space-y-2">
+            <h3 className="text-lg font-bold text-foreground flex items-center gap-2 justify-center sm:justify-start">
+              <Building2 className="w-5 h-5 text-brand-lime" />
+              <span>Ready to Exhibit at E4S 2027?</span>
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+              Connect with researchers, industry leaders, policymakers, investors, and students at
+              North Carolina A&amp;T State University on June 15–16, 2027. Submit your exhibitor
+              inquiry and our exhibition team will reserve your space.
+            </p>
+          </div>
+          <button
+            onClick={() => handleOpenInquiry("premier")}
+            className="px-6 py-3 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shrink-0 shadow-sm flex items-center gap-2"
+          >
+            <Send className="w-4 h-4" />
+            <span>Book Exhibition Space</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Exhibitor Inquiry Modal */}
+      {showInquiryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="rounded-2xl border border-border bg-card max-w-xl w-full p-6 sm:p-8 shadow-2xl relative text-foreground max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={() => setShowInquiryModal(false)}
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-lg"
+              aria-label="Close modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {inquirySubmitted ? (
+              <div className="text-center py-8 space-y-4">
+                <CheckCircle2 className="w-14 h-14 text-brand-lime mx-auto" />
+                <h3 className="text-xl font-bold text-foreground">
+                  Exhibitor Inquiry Received
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto">
+                  Thank you for your interest in exhibiting at E4S 2027. Our Exhibition &amp;
+                  Partnerships team will contact you shortly with booth availability and booking
+                  confirmation.
+                </p>
+                <button
+                  onClick={() => setShowInquiryModal(false)}
+                  className="mt-4 px-6 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleFormSubmit} className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                    <Store className="w-4 h-4 text-brand-lime" />
+                    <span>Exhibitor Package Inquiry</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Selected Package: <strong className="text-foreground">{selectedPackage.title}</strong> ({selectedPackage.priceDisplay})
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block text-muted-foreground mb-1">
+                      Company / Organization *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={formData.companyName}
+                      onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                      placeholder="Organization Name"
+                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-muted-foreground mb-1">Contact Person *</label>
+                    <input
+                      required
+                      type="text"
+                      value={formData.contactPerson}
+                      onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
+                      placeholder="Full Name"
+                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-muted-foreground mb-1">Work Email *</label>
+                    <input
+                      required
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="name@organization.com"
+                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-muted-foreground mb-1">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="+1 (xxx) xxx-xxxx"
+                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block text-muted-foreground mb-1">Exhibitor Package</label>
+                  <select
+                    value={selectedPackageId}
+                    onChange={(e) => setSelectedPackageId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
+                  >
+                    {EXHIBITOR_PACKAGES.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.title} ({pkg.priceDisplay})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block text-muted-foreground mb-1.5">
+                    Optional Add-Ons (Select any)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2.5 rounded-lg bg-background border border-border">
+                    {OPTIONAL_ADD_ONS.map((addon) => {
+                      const checked = selectedAddOnIds.includes(addon.id);
+                      return (
+                        <label
+                          key={addon.id}
+                          className="flex items-start gap-2 cursor-pointer text-[11px] p-1 rounded hover:bg-muted/50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleAddOn(addon.id)}
+                            className="mt-0.5 rounded accent-brand-lime"
+                          />
+                          <span className="leading-snug">
+                            <span className="font-semibold text-foreground">{addon.title}</span>{" "}
+                            <span className="text-brand-lime font-mono">({addon.priceDisplay})</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-lg bg-brand-lime/10 border border-brand-lime/25 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">Estimated Total</span>
+                  <span className="text-base font-black font-display text-brand-lime">
+                    ${estimatedTotal.toLocaleString()} USD
+                  </span>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block text-muted-foreground mb-1">
+                    Additional Notes or Booth Preferences
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    placeholder="Share any booth requirements, demo topics, or questions..."
+                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none resize-none"
+                  />
+                </div>
+
+                <div className="flex gap-2 justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowInquiryModal(false)}
+                    className="px-4 py-2 rounded-xl text-xs bg-muted hover:bg-muted/80 text-foreground"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isSubmitting ? "Submitting..." : "Submit Inquiry"}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

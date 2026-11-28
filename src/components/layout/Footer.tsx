@@ -146,6 +146,11 @@ export function Footer() {
                   {isRtl ? "البرنامج الزمني للمؤتمر" : "Conference Program"}
                 </Link>
               </li>
+              <li>
+                <Link href="/exhibit" className="hover:text-brand-lime transition-colors">
+                  Exhibit at E4S 2027
+                </Link>
+              </li>
             </ul>
           </div>
 

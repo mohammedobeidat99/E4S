@@ -74,6 +74,7 @@ export function Navbar() {
     { href: "/speakers", label: t("nav.speakers") },
     { href: "/venue", label: t("nav.venue") },
     { href: "/sponsors", label: t("nav.sponsors") },
+    { href: "/exhibit", label: "Exhibit" },
     { href: "/about", label: t("nav.about") },
     { href: "/contact", label: t("nav.contact") },
   ];
