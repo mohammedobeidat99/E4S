@@ -148,7 +148,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/exhibit" className="hover:text-brand-lime transition-colors">
-                  Exhibit at E4S 2027
+                  Exhibitors
                 </Link>
               </li>
             </ul>
