@@ -229,18 +229,6 @@ export function Navbar() {
                       </div>
 
                       <div className="p-1 space-y-0.5">
-                        {/* Administrator Dashboard Quick Link */}
-                        {isAdmin && (
-                          <Link
-                            href="/admin"
-                            onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold hover:bg-amber-500 hover:text-ink-void transition-colors shadow-sm mb-1"
-                          >
-                            <Shield className="w-4 h-4 shrink-0" />
-                            <span>{isRtl ? "لوحة تحكم الإدارة المركزية" : "Administrator Dashboard"}</span>
-                          </Link>
-                        )}
-
                         {/* Author / Participant Portal Section */}
                         <Link
                           href="/portal"
@@ -327,17 +315,6 @@ export function Navbar() {
               <div className="pt-3 border-t border-border flex flex-col gap-2 mt-2">
                 {user ? (
                   <>
-                    {isAdmin && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="px-4 py-3 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center gap-2 mb-1 min-h-[44px]"
-                      >
-                        <Shield className="w-4 h-4" />
-                        <span>{isRtl ? "لوحة تحكم الإدارة العامة" : "Administrator Dashboard"}</span>
-                      </Link>
-                    )}
-
                     <Link
                       href="/portal"
                       onClick={() => setMobileMenuOpen(false)}

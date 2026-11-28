@@ -34,56 +34,24 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Auto-redirect if already authenticated as administrator
-  useEffect(() => {
-    if (user) {
-      const userRoles = (user as { roles?: string[] }).roles;
-      const roleStr = String(user.role || "");
-      const isAdmin =
-        roleStr === "admin" ||
-        roleStr === "super_admin" ||
-        roleStr === "administrator" ||
-        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r))) ||
-        user.email.toLowerCase() === "e4s.xmergllc@gmail.com";
-
-      if (isAdmin) {
-        const search = typeof window !== "undefined" ? window.location.search : "";
-        const redirectParam = new URLSearchParams(search).get("redirect");
-        router.replace(redirectParam && redirectParam.startsWith("/admin") ? redirectParam : "/admin");
-      }
-    }
-  }, [user, router]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setIsLoading(true);
 
     try {
-      const u = await login(email, password);
-      const userRoles = (u as { roles?: string[] }).roles;
-      const roleStr = String(u.role || "");
-      const isAdmin =
-        roleStr === "admin" ||
-        roleStr === "super_admin" ||
-        roleStr === "administrator" ||
-        (Array.isArray(userRoles) && userRoles.some((r) => ["admin", "super_admin", "administrator"].includes(r))) ||
-        u.email.toLowerCase() === "e4s.xmergllc@gmail.com";
-
+      await login(email, password);
       const search = typeof window !== "undefined" ? window.location.search : "";
       const redirectParam = new URLSearchParams(search).get("redirect");
-
-      if (isAdmin) {
-        router.push(redirectParam && redirectParam.startsWith("/admin") ? redirectParam : "/admin");
-      } else {
-        router.push(redirectParam && !redirectParam.startsWith("/admin") ? redirectParam : "/portal");
-      }
+      const safeTarget =
+        redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("/admin")
+          ? redirectParam
+          : "/portal";
+      router.push(safeTarget);
     } catch (err: any) {
       setErrorMsg(
         err.message ||
-          (isRtl
-            ? "تعذر تسجيل الدخول. يرجى التحقق من صحة البريد وكلمة المرور."
-            : "Failed to sign in. Please check your credentials.")
+          "Failed to sign in. Please check your credentials."
       );
     } finally {
       setIsLoading(false);

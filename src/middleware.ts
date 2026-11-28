@@ -375,39 +375,29 @@ function buildLoginRedirect(request: NextRequest, clearSessionCookie: boolean, i
   return response;
 }
 
+const ADMIN_PORTAL_URL = "https://e4s-conference-admin.netlify.app";
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin/login") {
-    return NextResponse.next();
+
+  // Admin panel is hosted as a completely separate standalone project
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return NextResponse.redirect(new URL(`${pathname}${request.nextUrl.search}`, ADMIN_PORTAL_URL));
   }
 
-  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isPortalRoute = pathname === "/portal" || pathname.startsWith("/portal/");
-
-  if (!isAdminRoute && !isPortalRoute) {
+  if (!isPortalRoute) {
     return NextResponse.next();
   }
 
   const token = extractToken(request);
   if (!token) {
-    return buildLoginRedirect(request, false, isAdminRoute);
+    return buildLoginRedirect(request, false, false);
   }
 
   const claims = await verifySessionToken(token);
   if (!claims) {
-    return buildLoginRedirect(request, true, isAdminRoute);
-  }
-
-  if (isAdminRoute && !hasAdminRoleClaim(claims)) {
-    if (wantsJsonResponse(request)) {
-      return NextResponse.json(
-        { error: "Forbidden: Administrator role claim required" },
-        { status: 403 }
-      );
-    }
-    const portalUrl = new URL("/portal", request.url);
-    portalUrl.searchParams.set("error", "forbidden");
-    return NextResponse.redirect(portalUrl);
+    return buildLoginRedirect(request, true, false);
   }
 
   return NextResponse.next();
