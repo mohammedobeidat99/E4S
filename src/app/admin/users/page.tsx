@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { userService } from "@/services/userService";
+import { isValidFileUrl, triggerFileDownload } from "@/lib/downloadFile";
 import { auditService } from "@/services/auditService";
 import { UserProfile, VerificationStatus, UserRole } from "@/types/user";
 import {
@@ -645,18 +646,21 @@ export default function AdminUsersPage() {
                         <RotateCw className="w-3.5 h-3.5 text-amber-500" />
                         <span className="hidden sm:inline text-[11px]">90°</span>
                       </button>
-                      {selectedUser.idDocument.fileUrl && (
-                        <a
-                          href={selectedUser.idDocument.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          download
+                      {isValidFileUrl(selectedUser.idDocument.fileUrl) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerFileDownload(
+                              selectedUser.idDocument!.fileUrl,
+                              selectedUser.idDocument!.fileName || "identity_document"
+                            ).catch((e) => alert(e.message))
+                          }
                           className="h-8 px-3 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs font-semibold flex items-center gap-1 transition-colors shadow-sm"
-                          title="Open full document"
+                          title="Download full document"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span className="text-[11px] font-bold">{isRtl ? "تحميل" : "Download"}</span>
-                        </a>
+                        </button>
                       )}
                     </div>
                   </div>

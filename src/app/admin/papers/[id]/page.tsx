@@ -7,6 +7,7 @@ import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { paperService } from "@/services/paperService";
 import { reviewService } from "@/services/reviewService";
+import { isValidFileUrl, triggerFileDownload } from "@/lib/downloadFile";
 import { Paper, PaperStatus } from "@/types/paper";
 import { Review, ReviewRecommendation } from "@/types/review";
 import { calculateWeightedScore } from "@/contracts/submissions";
@@ -352,31 +353,75 @@ export default function AdminPaperDetailPage() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Manuscripts & Uploaded Versions
             </h3>
-            {paper.versions.length === 0 ? (
-              <div className="p-4 rounded-xl bg-muted border border-border text-xs text-muted-foreground text-center">
-                No full paper uploaded yet. Currently in Stage 1 Abstract phase.
-              </div>
-            ) : (
-              paper.versions.map((v) => (
-                <div key={v.versionNumber} className="p-3.5 rounded-xl bg-muted border border-border flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-amber-500" />
-                    <div>
-                      <span className="font-bold text-foreground block">v{v.versionNumber}: {v.fileName}</span>
-                      <span className="text-[10px] text-muted-foreground">{new Date(v.uploadedAt).toLocaleString()} • {(v.fileSize / 1024 / 1024).toFixed(2)} MB</span>
-                    </div>
+            {(() => {
+              const downloadableVersions = paper.versions.filter((v) => isValidFileUrl(v.fileUrl));
+              const hasValidCopyright = isValidFileUrl(paper.copyrightFormUrl);
+
+              if (downloadableVersions.length === 0 && !hasValidCopyright) {
+                return (
+                  <div className="p-4 rounded-xl bg-muted border border-border text-xs text-muted-foreground text-center">
+                    No manuscript file uploaded yet. Currently in Stage 1 Abstract phase (text-only abstract).
                   </div>
-                  <a
-                    href={v.fileUrl}
-                    download
-                    className="px-3 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center gap-1 shadow-sm"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download</span>
-                  </a>
-                </div>
-              ))
-            )}
+                );
+              }
+
+              return (
+                <>
+                  {downloadableVersions.map((v) => (
+                    <div key={v.versionNumber} className="p-3.5 rounded-xl bg-muted border border-border flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <FileText className="w-4 h-4 text-amber-500 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-bold text-foreground block truncate">v{v.versionNumber}: {v.fileName}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {new Date(v.uploadedAt).toLocaleString()}
+                            {v.fileSize > 0 ? ` • ${(v.fileSize / 1024 / 1024).toFixed(2)} MB` : ""}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerFileDownload(v.fileUrl, v.fileName).catch((err) =>
+                            setFeedbackNotice(err?.message || "Failed to download file.")
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center gap-1 shadow-sm shrink-0 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download</span>
+                      </button>
+                    </div>
+                  ))}
+                  {hasValidCopyright && paper.copyrightFormUrl && (
+                    <div className="p-3.5 rounded-xl bg-muted border border-border flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-bold text-foreground block truncate">Signed Copyright Form</span>
+                          <span className="text-[10px] text-muted-foreground">Stage 3 Camera-Ready Attachment</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerFileDownload(
+                            paper.copyrightFormUrl!,
+                            `${paper.paperCode}_Signed_Copyright.pdf`
+                          ).catch((err) =>
+                            setFeedbackNotice(err?.message || "Failed to download copyright form.")
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-card border border-border hover:bg-muted text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1 shadow-sm shrink-0 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Authors List (Unblinded for Editor) */}

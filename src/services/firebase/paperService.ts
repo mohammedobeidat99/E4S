@@ -31,6 +31,8 @@ import type {
 } from "@/services/paperService";
 import { auditService } from "@/services/auditService";
 import { notificationService } from "@/services/notificationService";
+import { storageService } from "@/services/storageService";
+import { fileToDataUrl } from "@/lib/downloadFile";
 import { getFirebaseFirestore, requireFirebaseServices } from "./app";
 
 const PAPERS_COLLECTION = "papers";
@@ -71,6 +73,11 @@ function mapDocToPaper(id: string, data: Record<string, unknown>): Paper {
     currentVersion: typeof data.currentVersion === "number" ? data.currentVersion : 1,
     versions: Array.isArray(data.versions) ? (data.versions as any[]) : [],
     supplementaryFiles: Array.isArray(data.supplementaryFiles) ? (data.supplementaryFiles as any[]) : [],
+    blindedPdfUrl: typeof data.blindedPdfUrl === "string" ? data.blindedPdfUrl : undefined,
+    blindedPdfFileName: typeof data.blindedPdfFileName === "string" ? data.blindedPdfFileName : undefined,
+    cameraReadyPdfUrl: typeof data.cameraReadyPdfUrl === "string" ? data.cameraReadyPdfUrl : undefined,
+    cameraReadyFileName: typeof data.cameraReadyFileName === "string" ? data.cameraReadyFileName : undefined,
+    copyrightFormUrl: typeof data.copyrightFormUrl === "string" ? data.copyrightFormUrl : undefined,
     declarationOfOriginality: Boolean(data.declarationOfOriginality ?? true),
     status: (data.status as PaperStatus) || "submitted",
     statusHistory: Array.isArray(data.statusHistory) ? (data.statusHistory as any[]) : [],
@@ -207,6 +214,23 @@ export class FirebasePaperService implements IPaperService {
     const randomSuffix = Math.floor(100 + Math.random() * 900);
     const paperCode = `E4S-2027-${randomSuffix}`;
 
+    let uploadedFileUrl = "";
+    if (data.file && typeof window !== "undefined") {
+      try {
+        const res = await storageService.uploadFile(data.file, `papers/${docRef.id}`, {
+          maxSizeMb: 25,
+          asAttachment: true,
+        });
+        uploadedFileUrl = res.fileUrl;
+      } catch (uploadErr) {
+        if (data.file.size <= 700 * 1024) {
+          uploadedFileUrl = await fileToDataUrl(data.file);
+        } else {
+          throw uploadErr;
+        }
+      }
+    }
+
     const newPaperPayload: Record<string, unknown> = {
       id: docRef.id,
       paperCode,
@@ -223,16 +247,18 @@ export class FirebasePaperService implements IPaperService {
       primaryAuthorAffiliation: "",
       coAuthors: data.coAuthors || [],
       currentVersion: 1,
-      versions: [
-        {
-          versionNumber: 1,
-          uploadedAt: nowIso,
-          fileUrl: "",
-          fileName: data.file?.name || "full_paper.pdf",
-          fileSize: data.file?.size || 0,
-          notes: "Initial manuscript submission",
-        },
-      ],
+      versions: uploadedFileUrl
+        ? [
+            {
+              versionNumber: 1,
+              uploadedAt: nowIso,
+              fileUrl: uploadedFileUrl,
+              fileName: data.file?.name || "full_paper.pdf",
+              fileSize: data.file?.size || 0,
+              notes: "Initial manuscript submission",
+            },
+          ]
+        : [],
       supplementaryFiles: [],
       declarationOfOriginality: Boolean(data.declarationOfOriginality),
       statusHistory: [
@@ -310,16 +336,7 @@ export class FirebasePaperService implements IPaperService {
       primaryAuthorAffiliation: authorInfo.affiliation,
       coAuthors: data.coAuthors || [],
       currentVersion: 1,
-      versions: [
-        {
-          versionNumber: 1,
-          uploadedAt: nowIso,
-          fileUrl: "",
-          fileName: "abstract.pdf",
-          fileSize: 0,
-          notes: "Initial abstract submission",
-        },
-      ],
+      versions: [],
       supplementaryFiles: [],
       declarationOfOriginality: true,
       statusHistory: [
@@ -616,11 +633,26 @@ export class FirebasePaperService implements IPaperService {
     const existing = await this.getPaperById(paperId);
     if (!existing) throw new Error("Paper not found");
 
+    let uploadedFileUrl = "";
+    try {
+      const res = await storageService.uploadFile(file, `papers/${paperId}`, {
+        maxSizeMb: 25,
+        asAttachment: true,
+      });
+      uploadedFileUrl = res.fileUrl;
+    } catch (uploadErr) {
+      if (file.size <= 700 * 1024) {
+        uploadedFileUrl = await fileToDataUrl(file);
+      } else {
+        throw uploadErr;
+      }
+    }
+
     const nextVer = (existing.versions?.length || 0) + 1;
     const newVersion = {
       versionNumber: nextVer,
       uploadedAt: new Date().toISOString(),
-      fileUrl: "",
+      fileUrl: uploadedFileUrl,
       fileName: file.name,
       fileSize: file.size,
       notes,

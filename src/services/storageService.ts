@@ -1,4 +1,5 @@
 import { getFirebaseStorage, isFirebaseConfigured } from "./firebase/app";
+import { inferMimeTypeFromFileName } from "@/lib/downloadFile";
 import {
   ref,
   uploadBytesResumable,
@@ -11,6 +12,7 @@ export interface UploadOptions {
   maxSizeMb?: number;
   allowedTypes?: string[];
   onProgress?: (progress: number) => void;
+  asAttachment?: boolean;
 }
 
 export interface UploadResult {
@@ -104,11 +106,16 @@ export class FirebaseStorageService implements IStorageService {
     const cleanFolder = folder.replace(/^\/+|\/+$/g, "");
     const storagePath = `${cleanFolder}/${timestamp}_${safeName}`;
     const fileRef = ref(storage, storagePath);
+    const resolvedContentType = file.type || inferMimeTypeFromFileName(file.name);
+    const uploadMetadata = {
+      contentType: resolvedContentType,
+      ...(options?.asAttachment
+        ? { contentDisposition: `attachment; filename="${safeName}"` }
+        : {}),
+    };
 
     if (options?.onProgress) {
-      const uploadTask = uploadBytesResumable(fileRef, file, {
-        contentType: file.type || undefined,
-      });
+      const uploadTask = uploadBytesResumable(fileRef, file, uploadMetadata);
 
       await new Promise<void>((resolve, reject) => {
         uploadTask.on(
@@ -122,9 +129,7 @@ export class FirebaseStorageService implements IStorageService {
         );
       });
     } else {
-      await uploadBytes(fileRef, file, {
-        contentType: file.type || undefined,
-      });
+      await uploadBytes(fileRef, file, uploadMetadata);
     }
 
     const downloadUrl = await getDownloadURL(fileRef);

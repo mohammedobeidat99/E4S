@@ -7,6 +7,8 @@ import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { paperService } from "@/services/paperService";
 import { reviewService } from "@/services/reviewService";
+import { storageService } from "@/services/storageService";
+import { fileToDataUrl, isValidFileUrl, triggerFileDownload } from "@/lib/downloadFile";
 import { Paper, PaperStatus } from "@/types/paper";
 import { Review } from "@/types/review";
 import {
@@ -115,10 +117,39 @@ export default function PaperDetailPage() {
 
     setUploadingStage2(true);
     try {
+      let uploadedUrl = "";
+      try {
+        const uploadRes = await storageService.uploadFile(blindedFile, `papers/${paper.id}`, {
+          maxSizeMb: 25,
+          allowedTypes: [
+            ".pdf",
+            ".doc",
+            ".docx",
+            ".zip",
+            "application/pdf",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/zip",
+            "application/octet-stream",
+          ],
+          asAttachment: true,
+        });
+        uploadedUrl = uploadRes.fileUrl;
+      } catch (storageErr: any) {
+        if (blindedFile.size <= 700 * 1024) {
+          uploadedUrl = await fileToDataUrl(blindedFile);
+        } else {
+          throw new Error(
+            storageErr?.message ||
+              "Failed to upload manuscript file to cloud storage. Please try again."
+          );
+        }
+      }
+
       const updated = await paperService.submitFullPaper(paper.id, user.id, {
         name: blindedFile.name,
         size: blindedFile.size,
-        url: `/mock-papers/${paper.paperCode}_Blinded_FullPaper.pdf`,
+        url: uploadedUrl,
       });
       setPaper(updated);
       setStage2Open(false);
@@ -135,25 +166,60 @@ export default function PaperDetailPage() {
     if (!cameraReadyFile || !copyrightFile || !paper || !user) return;
     setUploadingStage3(true);
     try {
+      const uploadPaperFile = async (file: File): Promise<string> => {
+        try {
+          const uploadRes = await storageService.uploadFile(file, `papers/${paper.id}`, {
+            maxSizeMb: 25,
+            allowedTypes: [
+              ".pdf",
+              ".doc",
+              ".docx",
+              ".zip",
+              "application/pdf",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "application/zip",
+              "application/octet-stream",
+            ],
+            asAttachment: true,
+          });
+          return uploadRes.fileUrl;
+        } catch (storageErr: any) {
+          if (file.size <= 700 * 1024) {
+            return await fileToDataUrl(file);
+          }
+          throw new Error(
+            storageErr?.message || `Failed to upload "${file.name}". Please try again.`
+          );
+        }
+      };
+
+      const [cameraReadyUrl, copyrightUrl] = await Promise.all([
+        uploadPaperFile(cameraReadyFile),
+        uploadPaperFile(copyrightFile),
+      ]);
+
       const updated = await paperService.submitCameraReady(
         paper.id,
         user.id,
         {
           name: cameraReadyFile.name,
           size: cameraReadyFile.size,
-          url: `/mock-papers/${paper.paperCode}_CameraReady_Final.pdf`,
+          url: cameraReadyUrl,
         },
         {
           name: copyrightFile.name,
           size: copyrightFile.size,
-          url: `/mock-papers/${paper.paperCode}_Signed_Copyright.pdf`,
+          url: copyrightUrl,
         },
         rebuttalNotes
       );
       setPaper(updated);
       setCameraReadyOpen(false);
+      setCameraReadyFile(null);
+      setCopyrightFile(null);
     } catch (err: any) {
-      alert(err.message);
+      alert(err.message || "Failed to upload camera-ready files.");
     } finally {
       setUploadingStage3(false);
     }
@@ -437,14 +503,20 @@ export default function PaperDetailPage() {
                       </div>
                     </div>
 
-                    <a
-                      href={ver.fileUrl}
-                      download
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-lime-400 font-semibold text-xs flex items-center gap-1.5 transition-colors"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{isRtl ? "تحميل" : "Download"}</span>
-                    </a>
+                    {isValidFileUrl(ver.fileUrl) ? (
+                      <button
+                        type="button"
+                        onClick={() => triggerFileDownload(ver.fileUrl, ver.fileName).catch((e) => alert(e.message))}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-lime-400 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{isRtl ? "تحميل" : "Download"}</span>
+                      </button>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-800/60 text-slate-500 text-[11px] font-medium">
+                        No file attached
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -622,7 +694,7 @@ export default function PaperDetailPage() {
                 </label>
                 <input
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.doc,.docx"
                   onChange={(e) => setBlindedFile(e.target.files?.[0] || null)}
                   className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-lime-400 file:text-slate-950 hover:file:bg-lime-300 cursor-pointer bg-[#0b0f19] p-2 rounded-xl border border-slate-700"
                   required
@@ -687,7 +759,7 @@ export default function PaperDetailPage() {
                 </label>
                 <input
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.doc,.docx"
                   onChange={(e) => setCameraReadyFile(e.target.files?.[0] || null)}
                   className="w-full text-xs text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-400 file:text-slate-950 hover:file:bg-emerald-300 cursor-pointer bg-[#0b0f19] p-2 rounded-xl border border-slate-700"
                   required
