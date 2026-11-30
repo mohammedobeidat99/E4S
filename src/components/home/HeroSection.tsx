@@ -159,12 +159,6 @@ export function HeroSection({ block }: HeroSectionProps) {
       <E4SMotif className="opacity-25 pointer-events-none" />
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-        {/* Conference Host & Edition Capsule */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border/80 bg-card/80 backdrop-blur-sm text-foreground/90 shadow-sm mb-6 text-xs font-semibold">
-          <span className="size-2 rounded-full bg-brand-lime animate-pulse" />
-          <span>{badgeText}</span>
-        </div>
-
         {/* Clear & Confident Headline */}
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold font-display tracking-tight text-foreground leading-[1.3] sm:leading-[1.25] text-balance max-w-4xl pt-1 pb-1">
           {headlineText}
