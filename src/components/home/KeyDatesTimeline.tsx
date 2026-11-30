@@ -16,31 +16,7 @@ export function KeyDatesTimeline({ block }: KeyDatesTimelineProps) {
   const { t, isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
-  const [dates, setDates] = useState<any[]>(IMPORTANT_DATES);
-
-  useEffect(() => {
-    async function loadTimelines() {
-      try {
-        if ("getTimelines" in settingsService) {
-          const liveTimelines = await (settingsService as any).getTimelines();
-          if (liveTimelines && liveTimelines.length > 0) {
-            const authorTimeline = liveTimelines.find((tl: any) => tl.id === "authors") || liveTimelines[0];
-            if (authorTimeline?.milestones && authorTimeline.milestones.length > 0) {
-              const mapped = authorTimeline.milestones.map((m: any) => ({
-                id: m.id,
-                titleEn: m.actionEn,
-                titleAr: m.actionAr,
-                date: m.date,
-                isCritical: m.deadlineType === "submission_close" || m.deadlineType === "event",
-              }));
-              setDates(mapped);
-            }
-          }
-        }
-      } catch {}
-    }
-    loadTimelines();
-  }, []);
+  const dates = IMPORTANT_DATES;
 
   const badgeText = isRtl
     ? block?.badgeAr || "المواعيد النهائية والجدول الزمني"
@@ -108,13 +84,13 @@ END:VCALENDAR`;
           </button>
         </div>
 
-        {/* Milestones Horizontal Row */}
+        {/* Milestones Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {dates.slice(0, 8).map((milestone, idx) => {
-            const dateObj = new Date(milestone.date);
-            const day = isNaN(dateObj.getTime()) ? "15" : dateObj.toLocaleDateString("en-US", { day: "numeric" });
-            const month = isNaN(dateObj.getTime()) ? "JUN" : dateObj.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-            const year = isNaN(dateObj.getTime()) ? "2027" : dateObj.toLocaleDateString("en-US", { year: "numeric" });
+          {dates.map((milestone, idx) => {
+            const dateObj = new Date(`${milestone.date}T12:00:00Z`);
+            const day = isNaN(dateObj.getTime()) ? "15" : dateObj.toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" });
+            const month = isNaN(dateObj.getTime()) ? "JUN" : dateObj.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
+            const year = isNaN(dateObj.getTime()) ? "2027" : dateObj.toLocaleDateString("en-US", { year: "numeric", timeZone: "UTC" });
 
             return (
               <div
@@ -127,22 +103,41 @@ END:VCALENDAR`;
               >
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-3 pb-2 border-b border-border/70">
-                    <span className="font-mono font-bold text-foreground/80">0{idx + 1}</span>
+                    <span className="font-mono font-bold text-foreground/80">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
                     {milestone.isCritical && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
-                        {isRtl ? "موعد حاسم" : "CRITICAL"}
+                        CRITICAL
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-baseline gap-2 mb-2">
+                  <div className="flex items-baseline gap-2 mb-3">
                     <span className="text-3xl font-extrabold font-mono text-foreground">{day}</span>
                     <span className="text-xs font-bold text-brand-lime font-mono">{month} {year}</span>
                   </div>
 
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                    {isRtl ? milestone.titleAr : milestone.titleEn}
-                  </h3>
+                  {milestone.itemsEn && milestone.itemsEn.length > 0 ? (
+                    <ul className="space-y-1.5">
+                      {milestone.itemsEn.map((item, i) => (
+                        <li
+                          key={i}
+                          className={`text-xs leading-snug ${
+                            i === 0
+                              ? "font-bold text-foreground"
+                              : "font-medium text-foreground/85 pt-1 border-t border-border/40"
+                          }`}
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                      {milestone.titleEn}
+                    </h3>
+                  )}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-border/60 flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono">

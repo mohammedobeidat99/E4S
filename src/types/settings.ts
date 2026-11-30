@@ -15,6 +15,7 @@ export interface ImportantDate {
   id: string;
   titleEn: string;
   titleAr: string;
+  itemsEn?: string[];
   date: string;
   isPassed: boolean;
   isCritical?: boolean;
