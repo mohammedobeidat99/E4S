@@ -20,7 +20,7 @@ const STORAGE_KEY_USERS = "xmerg_all_users";
 
 export const DEFAULT_MASTER_ADMIN: UserProfile = {
   id: "usr-e4s-admin",
-  email: "e4s.xmergllc@gmail.com",
+  email: "admin@e4s-usa.com",
   fullName: "E4S Conference Directorate",
   fullNameArabic: "إدارة مؤتمر E4S الدولي 2027",
   gender: "other",
@@ -67,7 +67,7 @@ function getStoredUsers(): UserProfile[] {
       }
     }
   }
-  if (!users.some((u) => u.email.toLowerCase() === "e4s.xmergllc@gmail.com")) {
+  if (!users.some((u) => u.email.toLowerCase() === "admin@e4s-usa.com")) {
     users = [DEFAULT_MASTER_ADMIN, ...users];
   }
   return users;
@@ -86,7 +86,7 @@ export async function createSignedAdminSessionToken(user: UserProfile): Promise<
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     sub: user.id || "usr-e4s-admin",
-    email: user.email || "e4s.xmergllc@gmail.com",
+    email: user.email || "admin@e4s-usa.com",
     role: "admin",
     roles: ["admin", "administrator"],
     superAdmin: true,
@@ -139,7 +139,7 @@ function syncMockSessionCookie(user: UserProfile | null) {
     return;
   }
   try {
-    if ((user.role as string) === "admin" || (user.role as string) === "administrator" || user.email.toLowerCase() === "e4s.xmergllc@gmail.com") {
+    if ((user.role as string) === "admin" || (user.role as string) === "administrator" || user.email.toLowerCase() === "admin@e4s-usa.com") {
       createSignedAdminSessionToken(user).catch(() => {});
       return;
     }
@@ -180,7 +180,7 @@ class MockAuthService implements IAuthService {
   }
 
   async signIn(email: string, password?: string): Promise<UserProfile> {
-    const isMasterAdmin = email.trim().toLowerCase() === "e4s.xmergllc@gmail.com";
+    const isMasterAdmin = email.trim().toLowerCase() === "admin@e4s-usa.com";
     if (isMasterAdmin) {
       if (password && password !== MASTER_ADMIN_PASSWORD) {
         throw new Error("كلمة المرور المدخلة غير صحيحة لحساب مدير المؤتمر.");
@@ -368,7 +368,7 @@ class MockAuthService implements IAuthService {
     if (!trimmed || !trimmed.includes("@")) {
       return { success: false, message: "Please enter a valid email address." };
     }
-    if (trimmed === "e4s.xmergllc@gmail.com") {
+    if (trimmed === "admin@e4s-usa.com") {
       return {
         success: false,
         message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",

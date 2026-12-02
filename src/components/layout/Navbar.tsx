@@ -36,7 +36,7 @@ export function Navbar() {
     user?.role === "admin" ||
     (user as any)?.roles?.includes("admin") ||
     (user as any)?.roles?.includes("administrator") ||
-    user?.email?.toLowerCase() === "e4s.xmergllc@gmail.com";
+    user?.email?.toLowerCase() === "admin@e4s-usa.com";
 
   useEffect(() => {
     const handleScroll = () => {

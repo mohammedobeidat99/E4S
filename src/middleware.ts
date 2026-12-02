@@ -342,7 +342,7 @@ function hasAdminRoleClaim(payload: JwtPayload): boolean {
     );
   }
 
-  const masterEmail = (process.env.ADMIN_EMAIL || "e4s.xmergllc@gmail.com").toLowerCase();
+  const masterEmail = (process.env.ADMIN_EMAIL || "admin@e4s-usa.com").toLowerCase();
   if (typeof payload.email === "string" && payload.email.toLowerCase() === masterEmail) {
     return true;
   }

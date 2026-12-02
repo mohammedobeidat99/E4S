@@ -286,7 +286,7 @@ function mapFirebaseUserToProfile(
     data.role
   );
 
-  const isMasterAdminEmail = fbUser.email?.toLowerCase() === "e4s.xmergllc@gmail.com";
+  const isMasterAdminEmail = fbUser.email?.toLowerCase() === "admin@e4s-usa.com";
   const roles = isMasterAdminEmail && !baseRoles.includes("administrator")
     ? [...baseRoles, "administrator" as ContractUserRole]
     : baseRoles;
@@ -438,7 +438,7 @@ export class FirebaseAuthService implements IAuthService {
             const parsed = JSON.parse(local);
             if (
               parsed &&
-              (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+              (parsed.email?.toLowerCase() === "admin@e4s-usa.com" ||
                 parsed.role === "admin" ||
                 parsed.roles?.includes("admin") ||
                 parsed.roles?.includes("administrator"))
@@ -508,7 +508,7 @@ export class FirebaseAuthService implements IAuthService {
             const parsed = JSON.parse(local);
             if (
               parsed &&
-              (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+              (parsed.email?.toLowerCase() === "admin@e4s-usa.com" ||
                 parsed.role === "admin" ||
                 parsed.roles?.includes("admin"))
             ) {
@@ -536,7 +536,7 @@ export class FirebaseAuthService implements IAuthService {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       fbUser = credential.user;
     } catch (authError: any) {
-      const isMasterAdminEmail = email.trim().toLowerCase() === "e4s.xmergllc@gmail.com";
+      const isMasterAdminEmail = email.trim().toLowerCase() === "admin@e4s-usa.com";
       if (isMasterAdminEmail) {
         if (password === MASTER_ADMIN_PASSWORD) {
           await createSignedAdminSessionToken(DEFAULT_MASTER_ADMIN).catch(() => {});
@@ -605,11 +605,11 @@ export class FirebaseAuthService implements IAuthService {
       await updateDoc(userRef, {
         lastLoginAt: serverTimestamp(),
       }).catch(() => {});
-    } else if (email.trim().toLowerCase() === "e4s.xmergllc@gmail.com") {
+    } else if (email.trim().toLowerCase() === "admin@e4s-usa.com") {
       // Auto-initialize admin doc in Firestore if missing
       const adminDocPayload = {
         id: fbUser.uid,
-        email: "e4s.xmergllc@gmail.com",
+        email: "admin@e4s-usa.com",
         fullName: "E4S Conference Directorate",
         fullNameArabic: "إدارة مؤتمر E4S الدولي 2027",
         role: "admin",
@@ -851,7 +851,7 @@ export class FirebaseAuthService implements IAuthService {
               const parsed = JSON.parse(local);
               if (
                 parsed &&
-                (parsed.email?.toLowerCase() === "e4s.xmergllc@gmail.com" ||
+                (parsed.email?.toLowerCase() === "admin@e4s-usa.com" ||
                   parsed.role === "admin" ||
                   parsed.roles?.includes("admin") ||
                   parsed.roles?.includes("administrator"))
@@ -884,7 +884,7 @@ export class FirebaseAuthService implements IAuthService {
       return { available: false, message: "Please enter a valid email address." };
     }
 
-    if (trimmed === "e4s.xmergllc@gmail.com") {
+    if (trimmed === "admin@e4s-usa.com") {
       return {
         available: false,
         message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",
@@ -921,7 +921,7 @@ export class FirebaseAuthService implements IAuthService {
       return { success: false, message: "Please enter a valid email address." };
     }
 
-    if (trimmed === "e4s.xmergllc@gmail.com") {
+    if (trimmed === "admin@e4s-usa.com") {
       return {
         success: false,
         message: "This email is reserved for the Conference Directorate. Please sign in via the Admin Portal.",

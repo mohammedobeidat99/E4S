@@ -10,7 +10,8 @@ import { reviewService } from "@/services/reviewService";
 import { storageService } from "@/services/storageService";
 import { fileToDataUrl, isValidFileUrl, triggerFileDownload } from "@/lib/downloadFile";
 import { Paper, PaperStatus } from "@/types/paper";
-import { Review } from "@/types/review";
+import { Review, ReviewRecommendation } from "@/types/review";
+import { calculateWeightedScore } from "@/contracts/submissions";
 import {
   FileText,
   Clock,
@@ -29,12 +30,14 @@ import {
   Unlock,
   FileCheck,
   Award,
-  AlertTriangle
+  AlertTriangle,
+  Save,
+  EyeOff,
 } from "lucide-react";
 
 export default function PaperDetailPage() {
   const { isRtl, t } = useI18n();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const params = useParams();
   const router = useRouter();
   const paperId = params.id as string;
@@ -42,6 +45,19 @@ export default function PaperDetailPage() {
   const [paper, setPaper] = useState<Paper | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Reviewer 5-Criteria Rubric Evaluation State
+  const [originality, setOriginality] = useState(4);
+  const [technicalQuality, setTechnicalQuality] = useState(4);
+  const [relevance, setRelevance] = useState(5);
+  const [clarity, setClarity] = useState(4);
+  const [significance, setSignificance] = useState(4);
+  const [recommendation, setRecommendation] = useState<ReviewRecommendation>("accept");
+  const [commentsToAuthor, setCommentsToAuthor] = useState("");
+  const [confidentialComments, setConfidentialComments] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [existingReviewerAssessment, setExistingReviewerAssessment] = useState<Review | null>(null);
 
   // Message thread state
   const [messageInput, setMessageInput] = useState("");
@@ -68,6 +84,22 @@ export default function PaperDetailPage() {
       if (p) {
         const revs = await reviewService.getReviewsByPaper(p.id);
         setReviews(revs);
+        if (user) {
+          const mine = revs.find((r) => r.reviewerId === user.id);
+          if (mine) {
+            setExistingReviewerAssessment(mine);
+            if (mine.isCompleted) {
+              setOriginality(mine.scores.originality || 4);
+              setTechnicalQuality(mine.scores.technicalQuality || mine.scores.methodology || 4);
+              setRelevance(mine.scores.relevance || 4);
+              setClarity(mine.scores.clarity || 4);
+              setSignificance(mine.scores.significance || mine.scores.overallScore || 4);
+              setRecommendation(mine.recommendation || "accept");
+              setCommentsToAuthor(mine.commentsToAuthor || "");
+              setConfidentialComments(mine.confidentialCommentsToChair || "");
+            }
+          }
+        }
       }
     } catch (e) {
       console.error(e);
@@ -78,7 +110,53 @@ export default function PaperDetailPage() {
 
   useEffect(() => {
     loadData();
-  }, [paperId]);
+  }, [paperId, user?.id]);
+
+  const currentWeightedScore = calculateWeightedScore({
+    originality,
+    technicalQuality,
+    relevance,
+    clarity,
+    significance,
+  });
+
+  const handleSubmitReviewerEvaluation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paper || !user) return;
+    setIsSubmittingReview(true);
+    setReviewNotice(null);
+    try {
+      let revId = existingReviewerAssessment?.id;
+      if (!revId) {
+        const created = await reviewService.createReviewAssignment(paper.id, user.id, {
+          name: user.fullName || "Peer Reviewer",
+          email: user.email || "",
+          affiliation: user.institution || "",
+        });
+        revId = created.id;
+      }
+
+      await reviewService.submitDoubleBlindReview(revId, {
+        scores: {
+          originality,
+          technicalQuality,
+          relevance,
+          clarity,
+          significance,
+        },
+        recommendation,
+        constructiveCommentsToAuthor: commentsToAuthor.trim(),
+        confidentialCommentsToChair: confidentialComments.trim(),
+      });
+
+      setReviewNotice("Your double-blind peer review assessment has been submitted and recorded for the editorial committee.");
+      await loadData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to submit peer review evaluation.");
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,6 +324,17 @@ export default function PaperDetailPage() {
     );
   }
 
+  // Determine if current user is acting as an assigned Peer Reviewer (Double-Blind mode)
+  const activeRole = (role || user?.role || "author") as string;
+  const userRolesList = (user as { roles?: string[] } | null)?.roles || [];
+  const hasReviewerRole = activeRole === "reviewer" || userRolesList.includes("reviewer");
+  const isAssignedReviewer = Boolean(
+    user &&
+      hasReviewerRole &&
+      paper.primaryAuthorId !== user.id &&
+      (paper.assignedReviewerIds?.includes(user.id) || activeRole === "reviewer")
+  );
+
   // Determine stage unlock states
   const isAbstractAccepted = 
     paper.status === "abstract_accepted" || 
@@ -305,9 +394,9 @@ export default function PaperDetailPage() {
           </h1>
         </div>
 
-        {/* Dynamic Action Buttons */}
+        {/* Dynamic Action Buttons (Author Only — hidden in Reviewer mode) */}
         <div className="flex items-center gap-2 shrink-0">
-          {isAbstractAccepted && !isFullPaperSubmitted && (
+          {!isAssignedReviewer && isAbstractAccepted && !isFullPaperSubmitted && (
             <button
               onClick={() => setStage2Open(true)}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-lime-400 hover:bg-lime-300 text-slate-950 transition-all flex items-center gap-2 shadow-lg shadow-lime-400/20"
@@ -317,7 +406,7 @@ export default function PaperDetailPage() {
             </button>
           )}
 
-          {isPaperAccepted && paper.status !== "camera_ready_submitted" && paper.status !== "camera_ready_approved" && (
+          {!isAssignedReviewer && isPaperAccepted && paper.status !== "camera_ready_submitted" && paper.status !== "camera_ready_approved" && (
             <button
               onClick={() => setCameraReadyOpen(true)}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-all flex items-center gap-2 shadow-lg shadow-emerald-400/20"
@@ -325,6 +414,13 @@ export default function PaperDetailPage() {
               <Award className="w-4 h-4" />
               <span>{isRtl ? "رفع النسخة النهائية وحقوق النشر" : "Submit Camera-Ready"}</span>
             </button>
+          )}
+
+          {isAssignedReviewer && (
+            <span className="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 flex items-center gap-1.5">
+              <EyeOff className="w-3.5 h-3.5" />
+              <span>Double-Blind Reviewer Mode</span>
+            </span>
           )}
         </div>
       </div>
@@ -533,19 +629,33 @@ export default function PaperDetailPage() {
             </h3>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
-                <span className="text-[10px] font-bold uppercase text-lime-400 block">Primary Author</span>
-                <span className="font-bold text-white block mt-0.5">{paper.primaryAuthorName}</span>
-                <span className="text-slate-400 block text-[11px]">{paper.primaryAuthorAffiliation}</span>
-              </div>
-
-              {paper.coAuthors.map((coa, i) => (
-                <div key={i} className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
-                  <span className="text-[10px] font-bold uppercase text-emerald-400 block">Co-Author</span>
-                  <span className="font-bold text-white block mt-0.5">{coa.name}</span>
-                  <span className="text-slate-400 block text-[11px]">{coa.affiliation} • {coa.country}</span>
+              {isAssignedReviewer ? (
+                <div className="p-4 rounded-xl bg-[#0b0f19] border border-purple-500/30 text-center space-y-1.5">
+                  <EyeOff className="w-5 h-5 text-purple-400 mx-auto" />
+                  <span className="font-bold text-purple-300 block">
+                    Author Identity Redacted
+                  </span>
+                  <span className="text-[11px] text-slate-400 block">
+                    Hidden under Double-Blind Peer Review policy to guarantee objective evaluation.
+                  </span>
                 </div>
-              ))}
+              ) : (
+                <>
+                  <div className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
+                    <span className="text-[10px] font-bold uppercase text-lime-400 block">Primary Author</span>
+                    <span className="font-bold text-white block mt-0.5">{paper.primaryAuthorName}</span>
+                    <span className="text-slate-400 block text-[11px]">{paper.primaryAuthorAffiliation}</span>
+                  </div>
+
+                  {paper.coAuthors.map((coa, i) => (
+                    <div key={i} className="p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
+                      <span className="text-[10px] font-bold uppercase text-emerald-400 block">Co-Author</span>
+                      <span className="font-bold text-white block mt-0.5">{coa.name}</span>
+                      <span className="text-slate-400 block text-[11px]">{coa.affiliation} • {coa.country}</span>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           </div>
 
@@ -564,7 +674,183 @@ export default function PaperDetailPage() {
         </div>
       </div>
 
-      {/* Reviewer Reports Section */}
+      {/* REVIEWER EVALUATION WORKSPACE (Shown ONLY to Assigned Peer Reviewers) */}
+      {isAssignedReviewer && (
+        <div className="bg-[#141c2e] border border-lime-400/30 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-lime-400/15 text-lime-400 border border-lime-400/30">
+                  Peer Reviewer Evaluation Form
+                </span>
+                {existingReviewerAssessment?.isCompleted && (
+                  <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Submitted
+                  </span>
+                )}
+              </div>
+              <h3 className="text-lg font-bold text-white">
+                5-Criteria Double-Blind Rubric Assessment
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Score each criterion from 1 (Poor) to 5 (Excellent) and provide constructive feedback for the author and editorial committee.
+              </p>
+            </div>
+            <div className="text-left sm:text-right bg-[#0b0f19] px-4 py-2.5 rounded-xl border border-slate-800 shrink-0">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Weighted Score</span>
+              <span className="text-2xl font-black font-mono text-lime-400">{currentWeightedScore}%</span>
+            </div>
+          </div>
+
+          {reviewNotice && (
+            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{reviewNotice}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmitReviewerEvaluation} className="space-y-5 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800">
+                <div className="flex justify-between mb-2">
+                  <label className="font-semibold text-white">1. Originality &amp; Novelty (20%)</label>
+                  <span className="font-bold font-mono text-lime-400">{originality} / 5</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={originality}
+                  onChange={(e) => setOriginality(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800">
+                <div className="flex justify-between mb-2">
+                  <label className="font-semibold text-white">2. Technical Quality &amp; Rigor (25%)</label>
+                  <span className="font-bold font-mono text-lime-400">{technicalQuality} / 5</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={technicalQuality}
+                  onChange={(e) => setTechnicalQuality(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800">
+                <div className="flex justify-between mb-2">
+                  <label className="font-semibold text-white">3. Relevance to Track Scope (20%)</label>
+                  <span className="font-bold font-mono text-lime-400">{relevance} / 5</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={relevance}
+                  onChange={(e) => setRelevance(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800">
+                <div className="flex justify-between mb-2">
+                  <label className="font-semibold text-white">4. Clarity &amp; Presentation (15%)</label>
+                  <span className="font-bold font-mono text-lime-400">{clarity} / 5</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={clarity}
+                  onChange={(e) => setClarity(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#0b0f19] border border-slate-800 md:col-span-2">
+                <div className="flex justify-between mb-2">
+                  <label className="font-semibold text-white">5. Significance &amp; Impact (20%)</label>
+                  <span className="font-bold font-mono text-lime-400">{significance} / 5</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={significance}
+                  onChange={(e) => setSignificance(Number(e.target.value))}
+                  className="w-full accent-lime-400"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="font-semibold text-white block mb-1.5">
+                Final Recommendation <span className="text-lime-400">*</span>
+              </label>
+              <select
+                value={recommendation}
+                onChange={(e) => setRecommendation(e.target.value as ReviewRecommendation)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-slate-700 text-white focus:outline-none focus:border-lime-400"
+              >
+                <option value="accept">Accept</option>
+                <option value="minor_revision">Accept with Minor Revision</option>
+                <option value="major_revision">Major Revision Required</option>
+                <option value="reject">Reject</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="font-semibold text-white block mb-1.5">
+                Constructive Comments to Author <span className="text-lime-400">*</span>
+              </label>
+              <textarea
+                rows={5}
+                value={commentsToAuthor}
+                onChange={(e) => setCommentsToAuthor(e.target.value)}
+                placeholder="Provide objective, structured feedback on the paper's strengths, methodology, and areas for improvement..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-lime-400 leading-relaxed"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="font-semibold text-white block mb-1.5">
+                Confidential Notes to Track Chair / Admin (Optional — Hidden from Author)
+              </label>
+              <textarea
+                rows={3}
+                value={confidentialComments}
+                onChange={(e) => setConfidentialComments(e.target.value)}
+                placeholder="Private remarks visible only to the conference editorial committee..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-lime-400 leading-relaxed"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmittingReview}
+              className="w-full sm:w-auto px-8 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs shadow-lg shadow-lime-400/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              <span>
+                {isSubmittingReview
+                  ? "Submitting Review..."
+                  : existingReviewerAssessment?.isCompleted
+                  ? "Update Peer Review Assessment"
+                  : "Submit Peer Review Assessment"}
+              </span>
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Reviewer Reports Section (Author View) */}
+      {!isAssignedReviewer && (
       <div className="bg-[#141c2e] border border-slate-800 rounded-2xl p-6 sm:p-8">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
           <div>
@@ -658,6 +944,7 @@ export default function PaperDetailPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Stage 2 Modal: Upload Blinded Full Paper */}
       {stage2Open && (
