@@ -1,0 +1,253 @@
+@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Readex+Pro:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0b0f19;
+  --foreground: #ffffff;
+  --card: #141c2e;
+  --card-foreground: #ffffff;
+  --popover: #141c2e;
+  --popover-foreground: #ffffff;
+  --primary: #a3e635;
+  --primary-foreground: #0b0f19;
+  --secondary: #10b981;
+  --secondary-foreground: #ffffff;
+  --muted: #1a2438;
+  --muted-foreground: #94a3b8;
+  --accent: #a3e635;
+  --accent-foreground: #0b0f19;
+  --destructive: #fb7185;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #a3e635;
+  --radius: 0.75rem;
+
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-arabic-display: 'Almarai', 'Readex Pro', sans-serif;
+  --font-arabic-body: 'Almarai', 'Readex Pro', sans-serif;
+}
+
+.dark {
+  --background: #0b0f19;
+  --foreground: #ffffff;
+  --card: #141c2e;
+  --card-foreground: #ffffff;
+  --popover: #141c2e;
+  --popover-foreground: #ffffff;
+  --primary: #a3e635;
+  --primary-foreground: #0b0f19;
+  --secondary: #10b981;
+  --secondary-foreground: #ffffff;
+  --muted: #1a2438;
+  --muted-foreground: #94a3b8;
+  --accent: #a3e635;
+  --accent-foreground: #0b0f19;
+  --destructive: #fb7185;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #a3e635;
+  color-scheme: dark;
+}
+
+.light {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #4d7c0f;
+  --primary-foreground: #ffffff;
+  --secondary: #0d9488;
+  --secondary-foreground: #ffffff;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #4d7c0f;
+  --accent-foreground: #ffffff;
+  --destructive: #be123c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #4d7c0f;
+  color-scheme: light;
+}
+
+/* Base heading contrast enforcement */
+.light h1, .light h2, .light h3, .light h4, .light h5, .light h6 {
+  color: #0f172a;
+}
+
+.dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
+  color: #ffffff;
+}
+
+/* Surface elevations & crisp contrast definitions */
+.bg-card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+
+.light .bg-card {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+.dark .bg-card,
+.dark .bg-ink-surface {
+  background-color: var(--card);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.dark .bg-muted,
+.dark .bg-ink-raised {
+  background-color: var(--muted);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark header {
+  background-color: rgba(11, 15, 25, 0.9) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark footer {
+  background-color: #0e1422 !important;
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark aside {
+  background-color: #0e1422 !important;
+}
+
+html {
+  scroll-padding-top: 5.5rem;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  border-color: var(--border);
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  overflow-x: hidden;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
+}
+
+/* iOS Safari Zoom Prevention: Inputs < 16px cause auto-zoom on mobile */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Touch-target ergonomics utility */
+.touch-target-min {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Subtle grid pattern - clean & modern */
+.bg-grid-subtle {
+  background-size: 48px 48px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+:root:not(.dark) .bg-grid-subtle {
+  background-image: 
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[dir="rtl"] body {
+  font-family: var(--font-arabic-body);
+  line-height: 1.8;
+  letter-spacing: normal !important;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5,
+[dir="rtl"] h6,
+[dir="rtl"] .font-display {
+  font-family: var(--font-arabic-display);
+  letter-spacing: normal !important;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 7, 24, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 209, 58, 0.25);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 209, 58, 0.45);
+}
+
+/* Subtle ribbon beam */
+.ribbon-beam {
+  background: linear-gradient(90deg, transparent, rgba(155, 209, 58, 0.3), transparent);
+}
+
+/* Focus styles - WCAG compliant per active theme */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
