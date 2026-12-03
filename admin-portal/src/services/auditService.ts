@@ -1,9 +1,16 @@
 import { AuditLogEntry } from "@/types/audit";
 import { MOCK_AUDIT_LOGS } from "./mockData";
 import { firebaseAuditService } from "./firebase/auditService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 export interface IAuditService {
   getLogs(limit?: number): Promise<AuditLogEntry[]>;
+  subscribeToLogs(
+    limitCount: number,
+    onUpdate: (logs: AuditLogEntry[]) => void,
+    onError?: (err: Error) => void
+  ): () => void;
+  purgeExpiredLogs(retentionDays?: number): Promise<{ deletedCount: number }>;
   logAction(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry>;
 }
 
@@ -29,6 +36,25 @@ class MockAuditService implements IAuditService {
     return list.slice(0, limit);
   }
 
+  subscribeToLogs(
+    limitCount: number,
+    onUpdate: (logs: AuditLogEntry[]) => void
+  ): () => void {
+    this.getLogs(limitCount).then(onUpdate).catch(() => {});
+    return () => {};
+  }
+
+  async purgeExpiredLogs(retentionDays: number = 3): Promise<{ deletedCount: number }> {
+    const cutoffMs = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+    const list = getStoredLogs();
+    const kept = list.filter((l) => new Date(l.timestamp).getTime() >= cutoffMs);
+    const deletedCount = list.length - kept.length;
+    if (typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(kept));
+    }
+    return { deletedCount };
+  }
+
   async logAction(entry: Omit<AuditLogEntry, "id" | "timestamp">): Promise<AuditLogEntry> {
     const logs = getStoredLogs();
     const newEntry: AuditLogEntry = {
@@ -46,7 +72,8 @@ class MockAuditService implements IAuditService {
   }
 }
 
-export const USE_FIREBASE_AUDIT = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+export const USE_FIREBASE_AUDIT =
+  process.env.NEXT_PUBLIC_USE_FIREBASE === "true" || isFirebaseConfigured();
 
 export const mockAuditService: IAuditService = new MockAuditService();
 export { firebaseAuditService };
