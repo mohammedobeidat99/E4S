@@ -120,8 +120,23 @@ function toLegacyRole(roles: ContractUserRole[], isSuperAdmin: boolean): LegacyU
   if (isSuperAdmin || roles.includes("administrator")) {
     return "admin";
   }
+  if (roles.includes("sponsor")) {
+    return "sponsor";
+  }
+  if (roles.includes("exhibitor")) {
+    return "exhibitor";
+  }
   if (roles.includes("reviewer") || roles.includes("committee_member")) {
     return "reviewer";
+  }
+  if (roles.includes("startup_participant")) {
+    return "startup_participant";
+  }
+  if (roles.includes("student_competitor")) {
+    return "student_competitor";
+  }
+  if (roles.includes("speaker")) {
+    return "speaker";
   }
   if (roles.includes("author")) {
     return "author";
@@ -380,7 +395,9 @@ function mapFirebaseUserToProfile(
         : fbUser.photoURL || undefined,
     idDocument,
     mustChangePassword: Boolean(data.mustChangePassword),
-    role: legacyRole,
+    sponsorDetails: data.sponsorDetails as UserProfile["sponsorDetails"],
+    exhibitorDetails: data.exhibitorDetails as UserProfile["exhibitorDetails"],
+    role: (resolvedPrimaryRole === "administrator" ? "admin" : resolvedPrimaryRole) as LegacyUserRole,
     roles,
     primaryRole: resolvedPrimaryRole,
     verificationStatus,
@@ -761,6 +778,8 @@ export class FirebaseAuthService implements IAuthService {
       participationType: formData.participationType,
       personalPhotoUrl: formData.personalPhotoUrl || "",
       idDocument,
+      ...(formData.sponsorDetails ? { sponsorDetails: formData.sponsorDetails } : {}),
+      ...(formData.exhibitorDetails ? { exhibitorDetails: formData.exhibitorDetails } : {}),
       roles,
       primaryRole,
       role: toLegacyRole(roles, false),

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import {
   Award,
@@ -9,372 +8,584 @@ import {
   Users,
   CheckCircle2,
   FileText,
-  Upload,
   Plus,
   Trash2,
-  Download,
-  ExternalLink,
-  ShieldCheck,
   Sparkles,
+  Globe,
+  RefreshCw,
+  Check,
+  X,
 } from "lucide-react";
 import {
   SponsorProfile,
+  SponsorTier,
   SPONSOR_TIER_CONFIG,
   InvoiceContract,
 } from "@/contracts/sponsors";
 import { getSponsors, saveSponsor } from "@/services/sponsorService";
 import { getInvoices } from "@/services/invoiceService";
+import { notificationService } from "@/services/notificationService";
+
+const TIER_ORDER: SponsorTier[] = [
+  "diamond",
+  "platinum",
+  "gold",
+  "silver",
+  "academic_partner",
+  "institutional",
+];
 
 export default function SponsorPortalPage() {
-  const { isRtl } = useI18n();
   const { user } = useAuth();
   const [sponsor, setSponsor] = useState<SponsorProfile | null>(null);
   const [invoices, setInvoices] = useState<InvoiceContract[]>([]);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showPackagePicker, setShowPackagePicker] = useState(false);
+  const [subscribingTier, setSubscribingTier] = useState<SponsorTier | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // New badge delegate form
   const [newBadge, setNewBadge] = useState({ fullName: "", email: "", title: "" });
   const [showAddBadgeModal, setShowAddBadgeModal] = useState(false);
 
-  useEffect(() => {
-    async function init() {
+  const loadSponsorData = async () => {
+    if (!user?.email) {
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    try {
       const allSponsors = await getSponsors();
-      // Look up sponsor by user email or default to first confirmed sponsor for showcase
-      const found = allSponsors.find((s) => s.contactEmail === user?.email) || allSponsors[0];
+      const found =
+        allSponsors.find(
+          (s) => s.contactEmail?.toLowerCase() === user.email.toLowerCase()
+        ) || null;
       setSponsor(found);
+      setShowPackagePicker(!found);
 
       const allInvoices = await getInvoices();
       const matched = allInvoices.filter(
-        (inv) => inv.recipientEmail === found?.contactEmail || inv.organization === found?.companyName
+        (inv) =>
+          inv.recipientEmail?.toLowerCase() === user.email.toLowerCase() ||
+          (found && inv.organization?.toLowerCase() === found.companyName?.toLowerCase())
       );
-      setInvoices(matched.length > 0 ? matched : [allInvoices[0]]);
+      setInvoices(matched);
+    } finally {
+      setIsLoading(false);
     }
-    init();
-  }, [user]);
+  };
+
+  useEffect(() => {
+    loadSponsorData();
+  }, [user?.email]);
+
+  const handleSubscribeTier = async (tier: SponsorTier) => {
+    if (!user) return;
+    setSubscribingTier(tier);
+    setSavedNotice(null);
+    try {
+      const tierCfg = SPONSOR_TIER_CONFIG[tier];
+      const nowIso = new Date().toISOString();
+      const companyName =
+        sponsor?.companyName ||
+        user.sponsorDetails?.organizationName ||
+        user.institution ||
+        user.fullName;
+
+      const profileToSave: SponsorProfile = {
+        id: sponsor?.id || `spn-${user.id.slice(0, 12)}`,
+        companyName,
+        tier,
+        logoUrl: sponsor?.logoUrl || "",
+        websiteUrl: sponsor?.websiteUrl || "",
+        descriptionEn: sponsor?.descriptionEn || "",
+        contactEmail: user.email,
+        contactPhone: sponsor?.contactPhone || user.phoneNumber || "",
+        boothNumber: sponsor?.boothNumber || (tierCfg.boothSizeM2 > 0 ? "Pending Allocation" : "N/A"),
+        boothDimensionsM2: tierCfg.boothSizeM2,
+        allocatedBadges: sponsor?.allocatedBadges || [
+          {
+            fullName: user.fullName,
+            email: user.email,
+            title: user.sponsorDetails?.representativeTitle || user.position || "Primary Representative",
+          },
+        ],
+        status: sponsor?.status === "confirmed" ? "confirmed" : "pending_payment",
+        createdAt: sponsor?.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+
+      await saveSponsor(profileToSave, user.id);
+
+      await notificationService
+        .createNotification({
+          userId: "admin",
+          titleEn: `Sponsor Package Selected: ${tierCfg.titleEn}`,
+          titleAr: `اشتراك راعي جديد: ${tierCfg.titleEn}`,
+          messageEn: `${companyName} (${user.email}) subscribed to ${tierCfg.titleEn} (${tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}).`,
+          messageAr: `اشتركت جهة ${companyName} في باقة ${tierCfg.titleEn}.`,
+          type: "success",
+          actionLink: "/admin/sponsors",
+        })
+        .catch(() => {});
+
+      setSponsor(profileToSave);
+      setShowPackagePicker(false);
+      setSavedNotice(
+        `Subscribed to ${tierCfg.titleEn} (${tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}). The Conference Secretariat will issue your official invoice shortly.`
+      );
+    } finally {
+      setSubscribingTier(null);
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sponsor) return;
-    await saveSponsor(sponsor, user?.id || "sponsor-portal");
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    if (!sponsor || !user) return;
+    await saveSponsor({ ...sponsor, updatedAt: new Date().toISOString() }, user.id);
+    setSavedNotice("Sponsor organization profile saved successfully.");
+    setTimeout(() => setSavedNotice(null), 4000);
   };
 
   const handleAddBadge = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sponsor || !newBadge.fullName || !newBadge.email) return;
-    const updated = {
+    if (!sponsor || !user || !newBadge.fullName.trim() || !newBadge.email.trim()) return;
+    const updated: SponsorProfile = {
       ...sponsor,
       allocatedBadges: [...(sponsor.allocatedBadges || []), newBadge],
+      updatedAt: new Date().toISOString(),
     };
     setSponsor(updated);
-    await saveSponsor(updated, user?.id || "sponsor-portal");
+    await saveSponsor(updated, user.id);
     setNewBadge({ fullName: "", email: "", title: "" });
     setShowAddBadgeModal(false);
+    setSavedNotice("Delegation pass added successfully.");
   };
 
   const handleRemoveBadge = async (index: number) => {
-    if (!sponsor) return;
-    const updatedBadges = [...sponsor.allocatedBadges];
+    if (!sponsor || !user) return;
+    const updatedBadges = [...(sponsor.allocatedBadges || [])];
     updatedBadges.splice(index, 1);
-    const updated = { ...sponsor, allocatedBadges: updatedBadges };
+    const updated: SponsorProfile = {
+      ...sponsor,
+      allocatedBadges: updatedBadges,
+      updatedAt: new Date().toISOString(),
+    };
     setSponsor(updated);
-    await saveSponsor(updated, user?.id || "sponsor-portal");
+    await saveSponsor(updated, user.id);
   };
 
-  if (!sponsor) {
+  if (isLoading) {
     return (
-      <div className="p-8 text-center text-gray-400">
-        Loading Sponsor & Exhibitor Portal...
+      <div className="p-12 text-center text-muted-foreground text-xs">
+        <div className="w-6 h-6 border-2 border-brand-lime border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+        Loading Sponsor &amp; Exhibitor Portal...
       </div>
     );
   }
 
-  const tierCfg = SPONSOR_TIER_CONFIG[sponsor.tier];
-  const maxBadges = tierCfg?.delegatePasses || 4;
+  const preferredTier = (user?.sponsorDetails?.tierInterest || "").toLowerCase();
+
+  // Package Selection View (shown for new sponsors or when clicking "Change Package")
+  if (!sponsor || showPackagePicker) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/25 text-brand-lime text-[11px] font-bold uppercase mb-2">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>E4S 2027 Sponsorship Packages</span>
+            </span>
+            <h1 className="text-2xl font-black font-display text-foreground">
+              {sponsor ? "Change or Upgrade Your Sponsorship Package" : "Select Your Sponsorship Package"}
+            </h1>
+            <p className="text-xs text-muted-foreground mt-1">
+              Choose your partnership tier below to activate your Sponsor Dashboard, exhibition booth allocation, and team delegation passes.
+            </p>
+          </div>
+          {sponsor && (
+            <button
+              type="button"
+              onClick={() => setShowPackagePicker(false)}
+              className="px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground"
+            >
+              Back to My Package
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {TIER_ORDER.map((tierKey) => {
+            const cfg = SPONSOR_TIER_CONFIG[tierKey];
+            const isCurrent = sponsor?.tier === tierKey;
+            const isPreferred = !sponsor && preferredTier === tierKey;
+            const isBusy = subscribingTier === tierKey;
+
+            return (
+              <div
+                key={tierKey}
+                className={`rounded-2xl border p-6 flex flex-col justify-between bg-card shadow-sm transition-all ${
+                  isCurrent || isPreferred
+                    ? "border-brand-lime ring-1 ring-brand-lime/30"
+                    : "border-border hover:border-brand-lime/40"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-lime/10 text-brand-lime border border-brand-lime/25">
+                      {cfg.boothSizeM2 > 0 ? `${cfg.boothSizeM2} m² Booth` : "Brand Recognition"}
+                    </span>
+                    {isCurrent && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+                        Current Plan
+                      </span>
+                    )}
+                    {isPreferred && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                        Your Selection
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="text-lg font-bold text-foreground">{cfg.titleEn}</h3>
+                  <div className="text-2xl font-black font-mono text-brand-lime mt-1">
+                    {cfg.priceDisplay || `$${cfg.priceUsd.toLocaleString()}`}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    {cfg.delegatePasses} Delegation Passes • {cfg.vipGalaSeats} VIP Gala Seats
+                  </p>
+
+                  <ul className="mt-4 pt-4 border-t border-border space-y-2 text-xs text-muted-foreground">
+                    {cfg.benefits.map((b, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-brand-lime shrink-0 mt-0.5" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={Boolean(subscribingTier) || isCurrent}
+                  onClick={() => handleSubscribeTier(tierKey)}
+                  className={`mt-6 w-full py-2.5 rounded-xl text-xs font-bold transition-all disabled:opacity-50 ${
+                    isCurrent
+                      ? "bg-muted text-muted-foreground cursor-default"
+                      : "bg-brand-lime hover:opacity-95 text-ink-void shadow-sm"
+                  }`}
+                >
+                  {isBusy
+                    ? "Activating Package..."
+                    : isCurrent
+                    ? "Active Subscription"
+                    : sponsor
+                    ? `Switch to ${cfg.titleEn}`
+                    : `Subscribe to ${cfg.titleEn}`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const tierCfg = SPONSOR_TIER_CONFIG[sponsor.tier] || SPONSOR_TIER_CONFIG.gold;
+  const maxBadges = tierCfg.delegatePasses || 4;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/20 text-brand-lime text-xs font-bold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/25 text-brand-lime text-xs font-bold mb-2">
             <Award className="w-3.5 h-3.5" />
-            <span>{tierCfg?.titleEn}</span>
+            <span>
+              {tierCfg.titleEn} • {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}
+            </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black font-display text-white">
-            {sponsor.companyName} — {isRtl ? "بوابة الشركاء والعارضين" : "Sponsor & Exhibitor Portal"}
+          <h1 className="text-2xl font-black font-display text-foreground">
+            {sponsor.companyName} — Sponsor &amp; Exhibitor Hub
           </h1>
-          <p className="text-xs text-gray-400 mt-1">
-            {isRtl
-              ? "إدارة بيانات الجناح، اعتماد شعار المؤسسة، وتخصيص بطاقات وفد الشركة لمؤتمر E4S 2027."
-              : "Manage exhibition booth specs, official logo assets, and allocate conference delegation passes for E4S 2027."}
+          <p className="text-xs text-muted-foreground mt-1">
+            Manage your sponsorship subscription, exhibition booth details, company branding, and delegation passes for E4S 2027.
           </p>
         </div>
 
-        {savedSuccess && (
-          <div className="px-3 py-1.5 rounded-lg bg-brand-emerald/10 border border-brand-emerald/30 text-brand-emerald text-xs font-bold flex items-center gap-1.5 animate-fade-in">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{isRtl ? "تم حفظ التغييرات بنجاح" : "Profile Changes Saved"}</span>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowPackagePicker(true)}
+          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border bg-card hover:border-brand-lime text-xs font-bold text-foreground transition-all"
+        >
+          <RefreshCw className="w-3.5 h-3.5 text-brand-lime" />
+          <span>Change / Upgrade Package</span>
+        </button>
       </div>
 
-      {/* Overview Cards */}
+      {savedNotice && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{savedNotice}</span>
+        </div>
+      )}
+
+      {/* Overview KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#141c2e] p-5">
-          <div className="text-xs text-gray-400 flex items-center gap-1.5">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
             <Building2 className="w-4 h-4 text-brand-lime" />
-            <span>{isRtl ? "رقم ومساحة الجناح" : "Exhibition Booth"}</span>
+            <span>Exhibition Booth</span>
           </div>
-          <div className="text-2xl font-black text-white mt-2">
-            {sponsor.boothNumber || "Pending Slot"}
+          <div className="text-xl font-black text-foreground mt-2">
+            {sponsor.boothNumber || "Pending Allocation"}
           </div>
-          <div className="text-xs text-gray-400 mt-1">
-            {sponsor.boothDimensionsM2 > 0 ? `${sponsor.boothDimensionsM2} m² Exhibition Space` : "Academic Partnership"}
+          <div className="text-xs text-muted-foreground mt-1">
+            {sponsor.boothDimensionsM2 > 0
+              ? `${sponsor.boothDimensionsM2} m² Exhibition Space`
+              : "Brand & Program Recognition"}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#141c2e] p-5">
-          <div className="text-xs text-gray-400 flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-brand-emerald" />
-            <span>{isRtl ? "بطاقات وفد الشركة" : "Delegation Passes"}</span>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
+            <Users className="w-4 h-4 text-emerald-500" />
+            <span>Delegation Passes</span>
           </div>
-          <div className="text-2xl font-black text-white mt-2">
+          <div className="text-xl font-black text-foreground mt-2">
             {sponsor.allocatedBadges?.length || 0} / {maxBadges}
           </div>
-          <div className="text-xs text-gray-400 mt-1">
-            {maxBadges - (sponsor.allocatedBadges?.length || 0)} passes remaining
+          <div className="text-xs text-muted-foreground mt-1">
+            {Math.max(0, maxBadges - (sponsor.allocatedBadges?.length || 0))} passes remaining
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#141c2e] p-5">
-          <div className="text-xs text-gray-400 flex items-center gap-1.5">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
             <FileText className="w-4 h-4 text-amber-500" />
-            <span>{isRtl ? "حالة الفاتورة والاتفاقية" : "Billing & Contract"}</span>
+            <span>Subscription Status</span>
           </div>
-          <div className="text-2xl font-black text-white mt-2 uppercase text-brand-emerald">
-            {sponsor.status}
+          <div className="text-xl font-black mt-2 uppercase text-brand-lime">
+            {sponsor.status.replace(/_/g, " ")}
           </div>
-          <div className="text-xs text-gray-400 mt-1">
-            Official E4S 2027 Partner
+          <div className="text-xs text-muted-foreground mt-1">
+            Fee: {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}
           </div>
         </div>
       </div>
 
-      {/* Main Configuration Tabs */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Company Profile & Assets Form */}
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#141c2e] p-6 space-y-6">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-lime" />
-            <span>{isRtl ? "بيانات المؤسسة والشعار الرسمي" : "Company Profile & Branding Assets"}</span>
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Organization Profile & Branding */}
+        <form
+          onSubmit={handleSaveProfile}
+          className="lg:col-span-7 rounded-2xl border border-border bg-card p-6 space-y-4 shadow-sm text-xs"
+        >
+          <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
+            <Globe className="w-4 h-4 text-brand-lime" />
+            <span>Company Branding &amp; Directory Profile</span>
           </h2>
 
-          <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-gray-400 mb-1">Company Name (English)</label>
-                <input
-                  type="text"
-                  value={sponsor.companyName}
-                  onChange={(e) => setSponsor({ ...sponsor, companyName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-400 mb-1">Company Name (Arabic / Optional)</label>
-                <input
-                  type="text"
-                  value={sponsor.companyNameAr || ""}
-                  onChange={(e) => setSponsor({ ...sponsor, companyNameAr: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-400 mb-1">Official Website URL</label>
-                <input
-                  type="url"
-                  value={sponsor.websiteUrl || ""}
-                  onChange={(e) => setSponsor({ ...sponsor, websiteUrl: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-400 mb-1">Contact Email</label>
-                <input
-                  type="email"
-                  value={sponsor.contactEmail}
-                  onChange={(e) => setSponsor({ ...sponsor, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
-                />
-              </div>
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-400 mb-1">Company Profile & Solutions Description (English)</label>
-              <textarea
-                rows={3}
-                value={sponsor.descriptionEn || ""}
-                onChange={(e) => setSponsor({ ...sponsor, descriptionEn: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none resize-none"
+              <label className="block font-semibold text-foreground mb-1">Organization Name</label>
+              <input
+                type="text"
+                required
+                value={sponsor.companyName}
+                onChange={(e) => setSponsor({ ...sponsor, companyName: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
               />
             </div>
-
             <div>
-              <label className="block text-gray-400 mb-1">Logo URL (Vector SVG / High-Res PNG)</label>
+              <label className="block font-semibold text-foreground mb-1">Contact Phone</label>
+              <input
+                type="text"
+                value={sponsor.contactPhone || ""}
+                onChange={(e) => setSponsor({ ...sponsor, contactPhone: e.target.value })}
+                placeholder="+1 (555) 000-0000"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Website URL</label>
+              <input
+                type="url"
+                value={sponsor.websiteUrl || ""}
+                onChange={(e) => setSponsor({ ...sponsor, websiteUrl: e.target.value })}
+                placeholder="https://company.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Official Logo URL</label>
               <input
                 type="url"
                 value={sponsor.logoUrl || ""}
                 onChange={(e) => setSponsor({ ...sponsor, logoUrl: e.target.value })}
-                placeholder="https://.../logo.svg"
-                className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
+                placeholder="https://company.com/logo.svg"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
               />
             </div>
+          </div>
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl font-bold bg-brand-lime text-[#0b0f19] hover:bg-brand-lime/90 transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(163,230,53,0.25)]"
-              >
-                <span>{isRtl ? "تحديث بيانات المؤسسة" : "Save Changes"}</span>
-              </button>
-            </div>
-          </form>
-        </div>
+          <div>
+            <label className="block font-semibold text-foreground mb-1">Company Bio / Program Description</label>
+            <textarea
+              rows={3}
+              value={sponsor.descriptionEn || ""}
+              onChange={(e) => setSponsor({ ...sponsor, descriptionEn: e.target.value })}
+              placeholder="Short description featured in the E4S 2027 conference catalog and website..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+            />
+          </div>
 
-        {/* Delegate Pass Allocation Card */}
-        <div className="rounded-2xl border border-white/10 bg-[#141c2e] p-6 space-y-5">
-          <div className="flex items-center justify-between pb-2 border-b border-white/10">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Users className="w-4 h-4 text-brand-emerald" />
-              <span>{isRtl ? "بطاقات وفد الشركة" : "Booth Staff Badges"}</span>
-            </h2>
+          <div className="pt-2 flex justify-end">
             <button
-              onClick={() => setShowAddBadgeModal(true)}
-              disabled={(sponsor.allocatedBadges?.length || 0) >= maxBadges}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 text-brand-lime disabled:opacity-40 flex items-center gap-1 border border-white/10"
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add</span>
+              Save Organization Profile
             </button>
           </div>
+        </form>
 
-          <div className="space-y-3">
-            {sponsor.allocatedBadges?.map((b, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-white/10 bg-[#0b0f19] p-3 text-xs flex items-center justify-between group"
-              >
-                <div>
-                  <div className="font-bold text-white">{b.fullName}</div>
-                  <div className="text-[11px] text-gray-400">{b.title}</div>
-                  <div className="text-[10px] text-brand-emerald font-mono">{b.email}</div>
-                </div>
+        {/* Right: Team Delegation Passes & Invoices */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Delegation Passes */}
+          <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-sm text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h2 className="text-sm font-bold text-foreground">Delegation Passes</h2>
+              {(sponsor.allocatedBadges?.length || 0) < maxBadges && (
                 <button
-                  onClick={() => handleRemoveBadge(idx)}
-                  className="text-gray-500 hover:text-red-400 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  type="button"
+                  onClick={() => setShowAddBadgeModal(true)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-lime text-ink-void font-bold"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Member</span>
                 </button>
-              </div>
-            ))}
+              )}
+            </div>
 
-            {(!sponsor.allocatedBadges || sponsor.allocatedBadges.length === 0) && (
-              <div className="text-xs text-gray-500 text-center py-4">
-                No delegate badges allocated yet. Click Add to register your booth staff.
-              </div>
-            )}
+            <div className="space-y-2">
+              {(sponsor.allocatedBadges || []).map((b, i) => (
+                <div
+                  key={i}
+                  className="p-3 rounded-xl border border-border bg-muted/40 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <span className="font-bold text-foreground block truncate">{b.fullName}</span>
+                    <span className="text-[11px] text-muted-foreground block truncate">
+                      {b.title} • {b.email}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveBadge(i)}
+                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
+                    title="Remove pass"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Invoices & Receipts */}
-          <div className="pt-4 border-t border-white/10 space-y-3">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-brand-lime" />
-              <span>{isRtl ? "الفواتير والإيصالات" : "Official Invoices"}</span>
-            </h3>
-
-            {invoices.map((inv) => (
-              <div
-                key={inv.id}
-                className="rounded-xl border border-white/10 bg-[#0b0f19] p-3 text-xs flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-mono font-bold text-white">{inv.invoiceNumber}</div>
-                  <div className="text-[11px] text-gray-400">${inv.totalUsd.toLocaleString()} USD</div>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/20">
-                  {inv.status}
-                </span>
+          {/* Billing & Invoices */}
+          <div className="rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm text-xs">
+            <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border">
+              Billing &amp; Invoices
+            </h2>
+            {invoices.length === 0 ? (
+              <p className="text-muted-foreground leading-relaxed">
+                Your official sponsorship invoice for <strong>{tierCfg.titleEn}</strong> ({tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}) is being prepared by the E4S 2027 Secretariat and will appear here once issued.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {invoices.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="p-3 rounded-xl border border-border bg-muted/40 flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-foreground block">
+                        {inv.invoiceNumber}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        ${inv.totalUsd?.toLocaleString()} • {inv.status.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>
 
-      {/* Add Badge Modal */}
+      {/* Add Delegation Pass Modal */}
       {showAddBadgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="rounded-2xl border border-white/15 bg-[#141c2e] max-w-md w-full p-6 shadow-2xl relative">
-            <button
-              onClick={() => setShowAddBadgeModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white text-lg font-bold"
-            >
-              ×
-            </button>
-            <h3 className="text-base font-bold text-white mb-4 flex items-center gap-2">
-              <Users className="w-4 h-4 text-brand-lime" />
-              <span>Register Delegation Representative</span>
-            </h3>
-
-            <form onSubmit={handleAddBadge} className="space-y-3 text-xs">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground">Add Team Delegation Pass</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddBadgeModal(false)}
+                className="p-1 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAddBadge} className="space-y-3">
               <div>
-                <label className="block text-gray-400 mb-1">Full Name</label>
+                <label className="block font-semibold text-foreground mb-1">Full Name *</label>
                 <input
-                  required
                   type="text"
+                  required
                   value={newBadge.fullName}
                   onChange={(e) => setNewBadge({ ...newBadge, fullName: e.target.value })}
-                  placeholder="e.g. Dr. Jane Miller"
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
                 />
               </div>
               <div>
-                <label className="block text-gray-400 mb-1">Professional Email</label>
+                <label className="block font-semibold text-foreground mb-1">Email *</label>
                 <input
-                  required
                   type="email"
+                  required
                   value={newBadge.email}
                   onChange={(e) => setNewBadge({ ...newBadge, email: e.target.value })}
-                  placeholder="jane.miller@company.com"
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
                 />
               </div>
               <div>
-                <label className="block text-gray-400 mb-1">Job Title / Designation</label>
+                <label className="block font-semibold text-foreground mb-1">Job Title</label>
                 <input
-                  required
                   type="text"
                   value={newBadge.title}
                   onChange={(e) => setNewBadge({ ...newBadge, title: e.target.value })}
-                  placeholder="e.g. Senior Clean Tech Specialist"
-                  className="w-full px-3 py-2 rounded-lg bg-[#0b0f19] border border-white/10 text-white focus:border-brand-lime focus:outline-none"
+                  placeholder="e.g. VP of Engineering"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
                 />
               </div>
-
-              <div className="flex gap-2 justify-end pt-3">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddBadgeModal(false)}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 text-gray-300"
+                  className="px-4 py-2 rounded-xl border border-border bg-card text-foreground font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg font-bold bg-brand-lime text-[#0b0f19]"
+                  className="px-5 py-2 rounded-xl bg-brand-lime text-ink-void font-bold"
                 >
-                  Add Delegate Pass
+                  Add Pass
                 </button>
               </div>
             </form>

@@ -62,13 +62,23 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
+      const signedInProfile = await login(email, password);
       const search = typeof window !== "undefined" ? window.location.search : "";
       const redirectParam = new URLSearchParams(search).get("redirect");
+      const userRole = String(signedInProfile?.role || "").toLowerCase();
+      const userRoles = ((signedInProfile as { roles?: string[] } | null)?.roles || []).map((r) =>
+        r.toLowerCase()
+      );
+      const isSponsorOrExhibitor =
+        userRole === "sponsor" ||
+        userRole === "exhibitor" ||
+        userRoles.includes("sponsor") ||
+        userRoles.includes("exhibitor");
+      const defaultPortal = isSponsorOrExhibitor ? "/portal/sponsor" : "/portal";
       const safeTarget =
         redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//") && !redirectParam.startsWith("/admin")
           ? redirectParam
-          : "/portal";
+          : defaultPortal;
       window.location.assign(safeTarget);
     } catch (err: any) {
       setErrorMsg(
