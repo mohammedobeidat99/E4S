@@ -57,6 +57,7 @@ export default function PaperDetailPage() {
   const [confidentialComments, setConfidentialComments] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [existingReviewerAssessment, setExistingReviewerAssessment] = useState<Review | null>(null);
 
   // Message thread state
@@ -125,6 +126,8 @@ export default function PaperDetailPage() {
     if (!paper || !user) return;
     setIsSubmittingReview(true);
     setReviewNotice(null);
+    setReviewError(null);
+    const wasUpdate = Boolean(existingReviewerAssessment?.isCompleted);
     try {
       let revId = existingReviewerAssessment?.id;
       if (!revId) {
@@ -136,7 +139,7 @@ export default function PaperDetailPage() {
         revId = created.id;
       }
 
-      await reviewService.submitDoubleBlindReview(revId, {
+      const saved = await reviewService.submitDoubleBlindReview(revId, {
         scores: {
           originality,
           technicalQuality,
@@ -149,10 +152,17 @@ export default function PaperDetailPage() {
         confidentialCommentsToChair: confidentialComments.trim(),
       });
 
-      setReviewNotice("Your double-blind peer review assessment has been submitted and recorded for the editorial committee.");
+      setExistingReviewerAssessment(saved);
+      const recLabel = recommendation.replace(/_/g, " ").toUpperCase();
+      setReviewNotice(
+        wasUpdate
+          ? `Peer review updated successfully — Saved recommendation: ${recLabel} (${saved.weightedScore ?? currentWeightedScore}%). The editorial committee will review your recommendation before issuing the final decision.`
+          : `Peer review submitted successfully — Saved recommendation: ${recLabel} (${saved.weightedScore ?? currentWeightedScore}%). The editorial committee will review your recommendation before issuing the final decision.`
+      );
       await loadData();
     } catch (err: any) {
-      alert(err?.message || "Failed to submit peer review evaluation.");
+      const msg = err?.message || "Failed to submit peer review evaluation.";
+      setReviewError(msg);
     } finally {
       setIsSubmittingReview(false);
     }
@@ -679,15 +689,28 @@ export default function PaperDetailPage() {
         <div className="bg-[#141c2e] border border-lime-400/30 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-lime-400/15 text-lime-400 border border-lime-400/30">
                   Peer Reviewer Evaluation Form
                 </span>
                 {existingReviewerAssessment?.isCompleted && (
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    Submitted
-                  </span>
+                  <>
+                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Submitted
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                        existingReviewerAssessment.recommendation === "reject"
+                          ? "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                          : existingReviewerAssessment.recommendation === "accept"
+                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                      }`}
+                    >
+                      Saved: {existingReviewerAssessment.recommendation.replace(/_/g, " ")}
+                    </span>
+                  </>
                 )}
               </div>
               <h3 className="text-lg font-bold text-white">
@@ -831,20 +854,41 @@ export default function PaperDetailPage() {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmittingReview}
-              className="w-full sm:w-auto px-8 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs shadow-lg shadow-lime-400/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>
-                {isSubmittingReview
-                  ? "Submitting Review..."
-                  : existingReviewerAssessment?.isCompleted
-                  ? "Update Peer Review Assessment"
-                  : "Submit Peer Review Assessment"}
-              </span>
-            </button>
+            {reviewError && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{reviewError}</span>
+              </div>
+            )}
+
+            {reviewNotice && (
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{reviewNotice}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={isSubmittingReview}
+                className="w-full sm:w-auto px-8 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-xs shadow-lg shadow-lime-400/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                <span>
+                  {isSubmittingReview
+                    ? "Saving Review..."
+                    : existingReviewerAssessment?.isCompleted
+                    ? "Update Peer Review Assessment"
+                    : "Submit Peer Review Assessment"}
+                </span>
+              </button>
+              {existingReviewerAssessment?.submittedAt && (
+                <span className="text-[11px] text-slate-400">
+                  Last saved: {new Date(existingReviewerAssessment.submittedAt).toLocaleString()}
+                </span>
+              )}
+            </div>
           </form>
         </div>
       )}
