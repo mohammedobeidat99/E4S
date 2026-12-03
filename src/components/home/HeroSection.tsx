@@ -16,6 +16,7 @@ import {
   FileText,
   UserPlus,
   Handshake,
+  Store,
   Sparkles,
 } from "lucide-react";
 
@@ -193,8 +194,8 @@ export function HeroSection({ block }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* 3 Call to Action Buttons */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
+        {/* 4 Call to Action Buttons */}
+        <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
           <Link
             href={ctaPrimaryUrl}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all min-h-[44px]"
@@ -217,6 +218,14 @@ export function HeroSection({ block }: HeroSectionProps) {
           >
             <Handshake className="size-4 text-brand-lime" />
             <span>{isRtl ? "كن راعياً للحدث" : "Become a Sponsor"}</span>
+          </Link>
+
+          <Link
+            href="/exhibit"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold border border-border/80 bg-card/60 backdrop-blur-sm hover:bg-card hover:border-brand-lime/40 text-foreground shadow-sm transition-all min-h-[44px]"
+          >
+            <Store className="size-4 text-brand-lime" />
+            <span>Exhibitors</span>
           </Link>
         </div>
 
