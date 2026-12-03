@@ -1,6 +1,7 @@
 import {
   User as FirebaseUser,
   createUserWithEmailAndPassword,
+  deleteUser,
   fetchSignInMethodsForEmail,
   onAuthStateChanged,
   onIdTokenChanged,
@@ -454,7 +455,14 @@ export class FirebaseAuthService implements IAuthService {
       return null;
     }
 
-    const { db } = requireFirebaseServices();
+    const { auth, db } = requireFirebaseServices();
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await firebaseSignOut(auth).catch(() => {});
+      return null;
+    }
+
     const tokenResult = await fbUser.getIdTokenResult();
     syncSessionCookie(tokenResult.token);
 
@@ -594,6 +602,13 @@ export class FirebaseAuthService implements IAuthService {
           .trim();
         throw new Error(cleaned || "Failed to sign in. Please verify your credentials and try again.");
       }
+    }
+
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await deleteUser(fbUser).catch(() => firebaseSignOut(auth).catch(() => {}));
+      throw new Error("This account has been deleted by the Conference Directorate.");
     }
 
     const tokenResult = await fbUser.getIdTokenResult(true);
@@ -747,6 +762,13 @@ export class FirebaseAuthService implements IAuthService {
     };
 
     await setDoc(doc(db, "users", fbUser.uid), userDocumentPayload);
+
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await deleteUser(fbUser).catch(() => firebaseSignOut(auth).catch(() => {}));
+      throw new Error("This account has been deleted by the Conference Directorate.");
+    }
 
     const tokenResult = await fbUser.getIdTokenResult(true);
     syncSessionCookie(tokenResult.token);

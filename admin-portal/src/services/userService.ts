@@ -32,6 +32,7 @@ export interface IUserService {
     adminName?: string
   ): Promise<UserProfile>;
   updateUserRole(userId: string, newRole: UserRole, adminId?: string): Promise<UserProfile>;
+  deleteUserAccount(userId: string, adminId?: string, adminName?: string): Promise<void>;
   exportUsersCsv(): Promise<string>;
 }
 
@@ -224,6 +225,12 @@ class MockUserService implements IUserService {
     });
 
     return users[idx];
+  }
+
+  async deleteUserAccount(userId: string): Promise<void> {
+    const users = getStoredUsers();
+    const filtered = users.filter((u) => u.id !== userId);
+    saveStoredUsers(filtered);
   }
 
   async exportUsersCsv(): Promise<string> {

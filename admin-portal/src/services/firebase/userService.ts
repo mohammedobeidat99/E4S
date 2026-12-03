@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -7,7 +8,10 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
+  where,
+  writeBatch,
 } from "firebase/firestore";
 import { UserProfile, VerificationStatus, UserRole, IdDocument } from "@/types/user";
 import type { IUserService, UserFilterOptions, UserListResult } from "@/services/userService";
@@ -371,6 +375,61 @@ export class FirebaseUserService implements IUserService {
     }
 
     return updated;
+  }
+
+  async deleteUserAccount(
+    userId: string,
+    adminId?: string,
+    adminName?: string
+  ): Promise<void> {
+    const { db } = requireFirebaseServices();
+    const existing = await this.getUserById(userId);
+
+    if (
+      existing?.email?.toLowerCase() === "admin@e4s-usa.com" ||
+      (adminId && userId === adminId)
+    ) {
+      throw new Error("The primary administrator account cannot be deleted.");
+    }
+
+    // 1. Write deleted_accounts tombstone so Firebase Auth login is immediately blocked
+    await setDoc(doc(db, "deleted_accounts", userId), {
+      userId,
+      email: existing?.email || "",
+      fullName: existing?.fullName || "",
+      deletedBy: adminId || "admin",
+      deletedByName: adminName || "Directorate Administrator",
+      deletedAt: serverTimestamp(),
+    });
+
+    // 2. Delete user profile document
+    await deleteDoc(doc(db, USERS_COLLECTION, userId));
+
+    // 3. Clean up user's notifications
+    try {
+      const notifSnap = await getDocs(
+        query(collection(db, "notifications"), where("userId", "==", userId))
+      );
+      if (!notifSnap.empty) {
+        const batch = writeBatch(db);
+        notifSnap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+    } catch {}
+
+    // 4. Audit trail
+    await auditService
+      .logAction({
+        action: "user_deleted_by_admin",
+        actorId: adminId || "admin",
+        actorName: adminName || "Directorate Administrator",
+        actorRole: "admin",
+        targetId: userId,
+        targetName: existing?.fullName || existing?.email || userId,
+        targetType: "user",
+        details: { email: existing?.email || "" },
+      })
+      .catch(() => {});
   }
 
   async exportUsersCsv(): Promise<string> {

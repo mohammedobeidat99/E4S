@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
-import { authService } from "@/services/authService";
+import { authService, firebaseAuthService } from "@/services/authService";
 import { DocumentType } from "@/types/user";
 import {
   User,
@@ -18,6 +18,8 @@ import {
   Mail,
   Phone,
   Calendar,
+  Trash2,
+  X,
 } from "lucide-react";
 
 export default function ProfilePage() {
@@ -33,6 +35,13 @@ export default function ProfilePage() {
   const [academicDegree, setAcademicDegree] = useState("");
   const [orcid, setOrcid] = useState("");
   const [linkedin, setLinkedin] = useState("");
+
+  // Self-Delete Account Modal State
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // ID Document state
   const [docType, setDocType] = useState<DocumentType>("national_id");
@@ -418,6 +427,132 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+
+      {/* Danger Zone: Permanently Delete Own Account */}
+      {user && user.email.toLowerCase() !== "admin@e4s-usa.com" && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.04] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-rose-500 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Danger Zone — Delete Account</span>
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
+              Permanently delete your E4S 2027 conference account, profile, and login credentials. This action cannot be undone.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError(null);
+              setDeletePassword("");
+              setDeleteConfirmText("");
+              setDeleteModalOpen(true);
+            }}
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/40 text-xs font-bold transition-all"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Delete My Account</span>
+          </button>
+        </div>
+      )}
+
+      {/* Self-Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-card shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-border bg-rose-500/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 text-rose-500">
+                <Trash2 className="w-5 h-5" />
+                <h3 className="text-sm font-bold">Confirm Permanent Account Deletion</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className="p-1 text-muted-foreground hover:text-foreground"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setDeleteError(null);
+                if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
+                  setDeleteError('Please type "DELETE" in the confirmation box.');
+                  return;
+                }
+                setIsDeletingAccount(true);
+                try {
+                  await firebaseAuthService.deleteOwnAccount(deletePassword);
+                  window.location.assign("/login");
+                } catch (err: any) {
+                  setDeleteError(err?.message || "Failed to delete account.");
+                  setIsDeletingAccount(false);
+                }
+              }}
+              className="p-6 space-y-4 text-xs"
+            >
+              <p className="text-muted-foreground leading-relaxed">
+                This will permanently remove your account (<strong className="text-foreground">{user?.email}</strong>) and sign you out immediately.
+              </p>
+
+              {deleteError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 font-medium">
+                  {deleteError}
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold text-foreground mb-1.5">
+                  Current Password <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Enter your current password"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-foreground mb-1.5">
+                  Type <span className="font-mono text-rose-500">DELETE</span> to confirm <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground font-mono focus:outline-none focus:border-rose-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(false)}
+                  disabled={isDeletingAccount}
+                  className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== "DELETE" || !deletePassword}
+                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 transition-colors"
+                >
+                  {isDeletingAccount ? "Deleting..." : "Permanently Delete"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

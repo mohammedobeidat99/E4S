@@ -1,9 +1,12 @@
 import {
+  EmailAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
+  deleteUser,
   fetchSignInMethodsForEmail,
   onAuthStateChanged,
   onIdTokenChanged,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -11,11 +14,17 @@ import {
   updateProfile,
 } from "firebase/auth";
 import {
+  collection,
+  deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
+  writeBatch,
 } from "firebase/firestore";
 import {
   ALL_ROLES,
@@ -455,7 +464,14 @@ export class FirebaseAuthService implements IAuthService {
       return null;
     }
 
-    const { db } = requireFirebaseServices();
+    const { auth, db } = requireFirebaseServices();
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await firebaseSignOut(auth).catch(() => {});
+      return null;
+    }
+
     let tokenResult = await fbUser.getIdTokenResult();
     const expMs = new Date(tokenResult.expirationTime).getTime();
     // Force-refresh if token is expired or expires within 10 minutes
@@ -600,6 +616,13 @@ export class FirebaseAuthService implements IAuthService {
           .trim();
         throw new Error(cleaned || "Failed to sign in. Please verify your credentials and try again.");
       }
+    }
+
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await deleteUser(fbUser).catch(() => firebaseSignOut(auth).catch(() => {}));
+      throw new Error("This account has been deleted by the Conference Directorate.");
     }
 
     const tokenResult = await fbUser.getIdTokenResult(true);
@@ -781,6 +804,13 @@ export class FirebaseAuthService implements IAuthService {
         .catch(() => {}),
     ]);
 
+    const deletedSnap = await getDoc(doc(db, "deleted_accounts", fbUser.uid)).catch(() => null);
+    if (deletedSnap && deletedSnap.exists()) {
+      syncSessionCookie(null);
+      await deleteUser(fbUser).catch(() => firebaseSignOut(auth).catch(() => {}));
+      throw new Error("This account has been deleted by the Conference Directorate.");
+    }
+
     const tokenResult = await fbUser.getIdTokenResult(true);
     syncSessionCookie(tokenResult.token);
 
@@ -801,6 +831,75 @@ export class FirebaseAuthService implements IAuthService {
     syncSessionCookie(null);
     if (auth) {
       await firebaseSignOut(auth);
+    }
+  }
+
+  async deleteOwnAccount(currentPassword: string): Promise<void> {
+    const { auth, db } = requireFirebaseServices();
+    const fbUser = auth.currentUser;
+    if (!fbUser || !fbUser.email) {
+      throw new Error("You must be signed in to delete your account.");
+    }
+    if (fbUser.email.toLowerCase() === "admin@e4s-usa.com") {
+      throw new Error("The primary conference administrator account cannot be self-deleted.");
+    }
+    if (!currentPassword) {
+      throw new Error("Please enter your current password to confirm account deletion.");
+    }
+
+    // Re-authenticate first so Firebase Auth allows permanent deletion without requires-recent-login
+    try {
+      const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
+      await reauthenticateWithCredential(fbUser, cred);
+    } catch (err: any) {
+      if (
+        err?.code === "auth/wrong-password" ||
+        err?.code === "auth/invalid-credential" ||
+        err?.code === "auth/invalid-login-credentials"
+      ) {
+        throw new Error("Incorrect password. Please enter your current password and try again.");
+      }
+      throw new Error(err?.message || "Re-authentication failed. Please try again.");
+    }
+
+    const uid = fbUser.uid;
+    const email = fbUser.email;
+    const displayName = fbUser.displayName || email;
+
+    // Delete Firestore user profile
+    await deleteDoc(doc(db, "users", uid)).catch(() => {});
+
+    // Clean up user's notifications
+    try {
+      const notifSnap = await getDocs(
+        query(collection(db, "notifications"), where("userId", "==", uid))
+      );
+      if (!notifSnap.empty) {
+        const batch = writeBatch(db);
+        notifSnap.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+    } catch {}
+
+    // Notify admin that user deleted their own account
+    await notificationService
+      .createNotification({
+        userId: "admin",
+        titleEn: `Account Deleted by User: ${displayName}`,
+        titleAr: `حذف حساب بواسطة المستخدم: ${displayName}`,
+        messageEn: `${displayName} (${email}) permanently deleted their conference account.`,
+        messageAr: `قام ${displayName} (${email}) بحذف حسابه نهائياً من المنصة.`,
+        type: "warning",
+        actionLink: "/admin/users",
+      })
+      .catch(() => {});
+
+    // Permanently delete Firebase Auth user
+    await deleteUser(fbUser);
+
+    syncSessionCookie(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("xmerg_auth_user");
     }
   }
 

@@ -31,6 +31,7 @@ import {
   Sparkles,
   BadgeCheck,
   Upload,
+  Trash2,
 } from "lucide-react";
 import { AlertDialog } from "@/components/ui/AlertDialog";
 import { BulkUserImportModal } from "@/components/admin/BulkUserImportModal";
@@ -46,6 +47,8 @@ export default function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
   const [isLoading, setIsLoading] = useState(true);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserProfile | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
   // Selected User Detail Drawer
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -420,13 +423,27 @@ export default function AdminUsersPage() {
 
                     {/* Actions */}
                     <td className="py-3.5 px-4 text-end">
-                      <button
-                        onClick={() => handleOpenUserDrawer(u)}
-                        className="px-3 py-1.5 rounded-lg border border-border hover:border-brand-lime bg-white/5 hover:bg-brand-lime hover:text-ink-void font-semibold text-xs transition-all inline-flex items-center gap-1.5"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{isRtl ? "تدقيق ومعاينة" : "Inspect ID"}</span>
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={() => handleOpenUserDrawer(u)}
+                          className="px-3 py-1.5 rounded-lg border border-border hover:border-brand-lime bg-white/5 hover:bg-brand-lime hover:text-ink-void font-semibold text-xs transition-all inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>{isRtl ? "تدقيق ومعاينة" : "Inspect ID"}</span>
+                        </button>
+                        {u.email.toLowerCase() !== "admin@e4s-usa.com" &&
+                          u.id !== currentAdmin?.id && (
+                            <button
+                              type="button"
+                              onClick={() => setUserToDelete(u)}
+                              className="p-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500 hover:text-white text-rose-500 transition-all"
+                              title="Delete Account"
+                              aria-label={`Delete ${u.fullName}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -847,6 +864,42 @@ export default function AdminUsersPage() {
           />
         </div>
       )}
+
+      {/* Permanent Account Deletion Dialog */}
+      <AlertDialog
+        isOpen={Boolean(userToDelete)}
+        onClose={() => setUserToDelete(null)}
+        onConfirm={async () => {
+          if (!userToDelete) return;
+          setIsDeletingUser(true);
+          try {
+            await userService.deleteUserAccount(
+              userToDelete.id,
+              currentAdmin?.id || "admin",
+              currentAdmin?.fullName || "E4S Conference Directorate"
+            );
+            if (selectedUser?.id === userToDelete.id) {
+              setSelectedUser(null);
+            }
+            setUserToDelete(null);
+            await loadUsers();
+          } catch (err: any) {
+            alert(err?.message || "Failed to delete user account.");
+          } finally {
+            setIsDeletingUser(false);
+          }
+        }}
+        isLoading={isDeletingUser}
+        variant="destructive"
+        title="Delete User Account Permanently"
+        description={
+          userToDelete
+            ? `Are you sure you want to permanently delete "${userToDelete.fullName}" (${userToDelete.email})? This removes their profile and immediately revokes their access to the conference platform.`
+            : ""
+        }
+        confirmLabel="Delete Account"
+        cancelLabel="Cancel"
+      />
     </div>
   );
 }
