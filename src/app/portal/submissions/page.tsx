@@ -70,6 +70,7 @@ export default function MySubmissionsPage() {
           user?.verificationStatus === "approved" ? (
             <Link
               href="/portal/submissions/new"
+              prefetch={false}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center"
             >
               <PlusCircle className="w-4 h-4" />

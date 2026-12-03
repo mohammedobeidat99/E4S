@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
+import { firebaseAuthService } from "@/services/authService";
 import {
   Mail,
   Lock,
@@ -34,6 +35,27 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // If user is already authenticated in Firebase Auth and was bounced to /login?redirect=/portal/...
+  // due to an expired __session cookie, immediately refresh the token cookie and return them seamlessly.
+  useEffect(() => {
+    if (!user || typeof window === "undefined") return;
+    const redirectParam = new URLSearchParams(window.location.search).get("redirect");
+    if (
+      redirectParam &&
+      redirectParam.startsWith("/portal") &&
+      !redirectParam.startsWith("//")
+    ) {
+      firebaseAuthService
+        .refreshIdToken(true)
+        .then((token) => {
+          if (token) {
+            window.location.assign(redirectParam);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user?.id]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -44,10 +66,10 @@ export default function LoginPage() {
       const search = typeof window !== "undefined" ? window.location.search : "";
       const redirectParam = new URLSearchParams(search).get("redirect");
       const safeTarget =
-        redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("/admin")
+        redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//") && !redirectParam.startsWith("/admin")
           ? redirectParam
           : "/portal";
-      router.push(safeTarget);
+      window.location.assign(safeTarget);
     } catch (err: any) {
       setErrorMsg(
         err.message ||

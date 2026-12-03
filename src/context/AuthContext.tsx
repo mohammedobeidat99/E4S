@@ -63,6 +63,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadUser();
   }, []);
 
+  // Proactively refresh Firebase ID token & __session cookie before the 1-hour expiry
+  useEffect(() => {
+    if (!USE_FIREBASE_AUTH || !user) return;
+
+    const refreshSession = () => {
+      firebaseAuthService.refreshIdToken(true).catch(() => {});
+    };
+
+    const intervalId = window.setInterval(refreshSession, 40 * 60 * 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        firebaseAuthService.refreshIdToken(false).catch(() => {});
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [user?.id]);
+
   const login = async (email: string, password?: string) => {
     setIsLoading(true);
     try {

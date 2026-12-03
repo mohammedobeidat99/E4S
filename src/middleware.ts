@@ -210,7 +210,7 @@ async function getSessionCookiePublicKey(kid: string, forceRefresh = false): Pro
 
 function validateStandardClaims(payload: JwtPayload): boolean {
   const nowSec = Math.floor(Date.now() / 1000);
-  if (typeof payload.exp !== "number" || payload.exp <= nowSec) return false;
+  if (typeof payload.exp !== "number" || payload.exp + CLOCK_SKEW_SECONDS <= nowSec) return false;
   if (typeof payload.iat === "number" && payload.iat > nowSec + CLOCK_SKEW_SECONDS) return false;
   if (typeof payload.nbf === "number" && payload.nbf > nowSec + CLOCK_SKEW_SECONDS) return false;
   if (typeof payload.sub !== "string" || payload.sub.length === 0 || payload.sub.length > 128) return false;

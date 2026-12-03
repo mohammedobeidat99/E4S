@@ -454,7 +454,12 @@ export class FirebaseAuthService implements IAuthService {
     }
 
     const { db } = requireFirebaseServices();
-    const tokenResult = await fbUser.getIdTokenResult();
+    let tokenResult = await fbUser.getIdTokenResult();
+    const expMs = new Date(tokenResult.expirationTime).getTime();
+    // Force-refresh if token is expired or expires within 10 minutes
+    if (!Number.isFinite(expMs) || expMs - Date.now() < 10 * 60 * 1000) {
+      tokenResult = await fbUser.getIdTokenResult(true);
+    }
     syncSessionCookie(tokenResult.token);
 
     const userSnap = await getDoc(doc(db, "users", fbUser.uid));
@@ -869,6 +874,10 @@ export class FirebaseAuthService implements IAuthService {
       }
 
       try {
+        // Sync __session cookie immediately before Firestore profile fetch so middleware sees it right away
+        const freshToken = await fbUser.getIdToken();
+        syncSessionCookie(freshToken);
+
         const profile = await this.getCurrentUser();
         callback(profile);
       } catch (error) {
