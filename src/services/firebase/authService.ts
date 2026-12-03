@@ -145,8 +145,15 @@ function toLegacyRole(roles: ContractUserRole[], isSuperAdmin: boolean): LegacyU
 }
 
 function resolveSelfRegistrationRoles(input: FirebaseRegistrationInput): ContractUserRole[] {
-  if (Array.isArray(input.roles) && input.roles.length > 0) {
-    const allowed = input.roles
+  const rawList =
+    Array.isArray(input.roles) && input.roles.length > 0
+      ? input.roles
+      : Array.isArray(input.selectedRoles) && input.selectedRoles.length > 0
+      ? input.selectedRoles
+      : [];
+
+  if (rawList.length > 0) {
+    const allowed = rawList
       .map((r) => normalizeContractRole(r))
       .filter((r): r is ContractUserRole => r !== null && SELF_REG_ROLES_SET.has(r));
     if (allowed.length > 0) {

@@ -61,14 +61,26 @@ function mapDocToUserProfile(id: string, data: Record<string, unknown>): UserPro
     rejectionReason: typeof rawDoc.rejectionReason === "string" ? rawDoc.rejectionReason : undefined,
   };
 
-  const rawRole = String(data.role || "attendee").toLowerCase();
+  const rawRole = String(data.role || data.primaryRole || "attendee").toLowerCase();
+  const VALID_ROLES = new Set<string>([
+    "admin",
+    "reviewer",
+    "author",
+    "attendee",
+    "sponsor",
+    "exhibitor",
+    "startup_participant",
+    "student_competitor",
+    "speaker",
+    "session_chair",
+  ]);
   const role: UserRole =
     rawRole === "admin" || rawRole === "administrator" || rawRole === "super_admin"
       ? "admin"
       : rawRole === "reviewer" || rawRole === "committee_member"
       ? "reviewer"
-      : rawRole === "author"
-      ? "author"
+      : VALID_ROLES.has(rawRole)
+      ? (rawRole as UserRole)
       : "attendee";
 
   const rawStatus = String(data.verificationStatus || "pending_verification").toLowerCase();
