@@ -375,7 +375,7 @@ function buildLoginRedirect(request: NextRequest, clearSessionCookie: boolean, i
   return response;
 }
 
-const ADMIN_PORTAL_URL = "https://e4s-conference-admin.netlify.app";
+const ADMIN_PORTAL_URL = "https://e4s-admin-2027.netlify.app";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
