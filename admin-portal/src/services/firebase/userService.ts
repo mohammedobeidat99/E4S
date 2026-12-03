@@ -102,6 +102,27 @@ function mapDocToUserProfile(id: string, data: Record<string, unknown>): UserPro
     idDocument,
     role,
     roles: Array.isArray(data.roles) ? (data.roles as UserRole[]) : [role],
+    assignedTracks: (() => {
+      const list: string[] = [];
+      if (Array.isArray(data.assignedTracks)) {
+        data.assignedTracks.forEach((t) => {
+          if (typeof t === "string" && t.trim()) list.push(t.trim().toLowerCase());
+        });
+      }
+      if (typeof data.assignedTrack === "string" && data.assignedTrack.trim()) {
+        list.push(data.assignedTrack.trim().toLowerCase());
+      }
+      if (typeof data.track === "string" && data.track.trim()) {
+        list.push(data.track.trim().toLowerCase());
+      }
+      if (list.length === 0 && typeof data.department === "string") {
+        const dep = data.department.trim().toLowerCase();
+        if (["energy", "engineering", "environment", "sustainability"].includes(dep)) {
+          list.push(dep);
+        }
+      }
+      return Array.from(new Set(list));
+    })(),
     verificationStatus,
     statusNotes: typeof data.statusNotes === "string" ? data.statusNotes : undefined,
     internalAdminNotes: typeof data.internalAdminNotes === "string" ? data.internalAdminNotes : undefined,
