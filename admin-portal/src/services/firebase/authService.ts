@@ -369,6 +369,7 @@ function mapFirebaseUserToProfile(
         ? data.personalPhotoUrl
         : fbUser.photoURL || undefined,
     idDocument,
+    mustChangePassword: Boolean(data.mustChangePassword),
     role: legacyRole,
     roles,
     primaryRole: resolvedPrimaryRole,

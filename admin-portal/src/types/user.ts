@@ -86,6 +86,7 @@ export interface UserProfile {
   participationType: ParticipationType;
   personalPhotoUrl?: string;
   idDocument: IdDocument;
+  mustChangePassword?: boolean;
   
   // Multi-role support
   role: UserRole; // Primary role

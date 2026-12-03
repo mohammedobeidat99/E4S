@@ -8,6 +8,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { XmergMark } from "@/components/brand/XmergLogo";
 import { NotificationBell } from "@/components/layout/NotificationBell";
+import { ForcePasswordChangeModal } from "@/components/auth/ForcePasswordChangeModal";
 import { UserRole } from "@/types/user";
 import {
   LayoutDashboard,
@@ -219,6 +220,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <ForcePasswordChangeModal />
       {/* Dedicated Portal Top Bar — Clean, focused, zero clutter */}
       <header className="h-16 border-b border-border bg-card/85 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">

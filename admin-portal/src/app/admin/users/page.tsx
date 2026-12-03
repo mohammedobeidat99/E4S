@@ -30,8 +30,10 @@ import {
   ExternalLink,
   Sparkles,
   BadgeCheck,
+  Upload,
 } from "lucide-react";
 import { AlertDialog } from "@/components/ui/AlertDialog";
+import { BulkUserImportModal } from "@/components/admin/BulkUserImportModal";
 
 export default function AdminUsersPage() {
   const { isRtl, t } = useI18n();
@@ -43,6 +45,7 @@ export default function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState<VerificationStatus | "all">("all");
   const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
   const [isLoading, setIsLoading] = useState(true);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
 
   // Selected User Detail Drawer
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
@@ -175,14 +178,33 @@ export default function AdminUsersPage() {
           </p>
         </div>
 
-        <button
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:border-brand-lime text-xs font-semibold text-foreground transition-all"
-        >
-          <Download className="w-3.5 h-3.5 text-brand-lime" />
-          <span>{isRtl ? "تصدير القائمة (CSV)" : "Export Users CSV"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setBulkImportOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-xs font-bold text-white shadow-sm transition-all"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Import Excel / CSV</span>
+          </button>
+
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:border-brand-lime text-xs font-semibold text-foreground transition-all"
+          >
+            <Download className="w-3.5 h-3.5 text-brand-lime" />
+            <span>{isRtl ? "تصدير القائمة (CSV)" : "Export Users CSV"}</span>
+          </button>
+        </div>
       </div>
+
+      <BulkUserImportModal
+        open={bulkImportOpen}
+        onClose={() => setBulkImportOpen(false)}
+        onImported={loadUsers}
+        adminId={currentAdmin?.id}
+        adminName={currentAdmin?.fullName}
+      />
 
       {/* Filter and Search Bar */}
       <div className="p-4 rounded-xl border border-border bg-card flex flex-col md:flex-row gap-4 items-center justify-between">

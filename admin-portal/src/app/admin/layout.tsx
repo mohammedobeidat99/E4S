@@ -12,6 +12,7 @@ import { settingsService } from "@/services/settingsService";
 import { ConferenceSettings } from "@/types/settings";
 import { E4SMark } from "@/components/brand/E4SLogo";
 import { AdminNotificationBell } from "@/components/layout/NotificationBell";
+import { ForcePasswordChangeModal } from "@/components/auth/ForcePasswordChangeModal";
 import {
   LayoutDashboard,
   Users,
@@ -224,6 +225,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col lg:flex-row">
+      <ForcePasswordChangeModal />
       {/* Mobile Drawer Backdrop */}
       {mobileSidebarOpen && (
         <div
