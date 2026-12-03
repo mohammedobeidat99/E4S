@@ -1,12 +1,20 @@
 import { AppNotification } from "@/types/audit";
 import { MOCK_NOTIFICATIONS } from "./mockData";
 import { firebaseNotificationService } from "./firebase/notificationService";
+import { isFirebaseConfigured } from "./firebase/app";
 
 export interface INotificationService {
-  getNotifications(userId: string): Promise<AppNotification[]>;
+  getNotifications(userId: string, extraTargetIds?: string[]): Promise<AppNotification[]>;
+  subscribeToNotifications(
+    userId: string,
+    onUpdate: (notifications: AppNotification[]) => void,
+    extraTargetIds?: string[]
+  ): () => void;
   markAsRead(notificationId: string): Promise<void>;
-  markAllAsRead(userId: string): Promise<void>;
-  createNotification(notif: Omit<AppNotification, "id" | "createdAt" | "isRead">): Promise<AppNotification>;
+  markAllAsRead(userId: string, extraTargetIds?: string[]): Promise<void>;
+  createNotification(
+    notif: Omit<AppNotification, "id" | "createdAt" | "isRead">
+  ): Promise<AppNotification>;
 }
 
 const STORAGE_KEY_NOTIF = "xmerg_notifications";
@@ -26,9 +34,22 @@ function getStoredNotifications(): AppNotification[] {
 }
 
 class MockNotificationService implements INotificationService {
-  async getNotifications(userId: string): Promise<AppNotification[]> {
+  async getNotifications(
+    userId: string,
+    extraTargetIds?: string[]
+  ): Promise<AppNotification[]> {
+    const allowed = new Set<string>([userId, "all", ...(extraTargetIds || [])]);
     const list = getStoredNotifications();
-    return list.filter((n) => n.userId === userId || n.userId === "all");
+    return list.filter((n) => allowed.has(n.userId));
+  }
+
+  subscribeToNotifications(
+    userId: string,
+    onUpdate: (notifications: AppNotification[]) => void,
+    extraTargetIds?: string[]
+  ): () => void {
+    this.getNotifications(userId, extraTargetIds).then(onUpdate).catch(() => {});
+    return () => {};
   }
 
   async markAsRead(notificationId: string): Promise<void> {
@@ -42,10 +63,11 @@ class MockNotificationService implements INotificationService {
     }
   }
 
-  async markAllAsRead(userId: string): Promise<void> {
+  async markAllAsRead(userId: string, extraTargetIds?: string[]): Promise<void> {
+    const allowed = new Set<string>([userId, "all", ...(extraTargetIds || [])]);
     const list = getStoredNotifications();
     list.forEach((n) => {
-      if (n.userId === userId || n.userId === "all") {
+      if (allowed.has(n.userId)) {
         n.isRead = true;
       }
     });
@@ -54,7 +76,9 @@ class MockNotificationService implements INotificationService {
     }
   }
 
-  async createNotification(notif: Omit<AppNotification, "id" | "createdAt" | "isRead">): Promise<AppNotification> {
+  async createNotification(
+    notif: Omit<AppNotification, "id" | "createdAt" | "isRead">
+  ): Promise<AppNotification> {
     const list = getStoredNotifications();
     const created: AppNotification = {
       ...notif,
@@ -70,7 +94,8 @@ class MockNotificationService implements INotificationService {
   }
 }
 
-export const USE_FIREBASE_NOTIFICATIONS = process.env.NEXT_PUBLIC_USE_FIREBASE === "true";
+export const USE_FIREBASE_NOTIFICATIONS =
+  process.env.NEXT_PUBLIC_USE_FIREBASE === "true" || isFirebaseConfigured();
 
 export const mockNotificationService: INotificationService = new MockNotificationService();
 export { firebaseNotificationService };

@@ -339,6 +339,20 @@ export class FirebaseUserService implements IUserService {
       details: { newRole },
     });
 
+    // Notify user in-app of role assignment/change
+    const roleLabelFormatted = newRole.replace(/_/g, " ").toUpperCase();
+    await notificationService
+      .createNotification({
+        userId,
+        titleEn: `Conference Role Updated: ${roleLabelFormatted}`,
+        titleAr: `تم تحديث دورك في المؤتمر إلى: ${roleLabelFormatted}`,
+        messageEn: `The conference directorate updated your account role to ${roleLabelFormatted}.`,
+        messageAr: `قامت إدارة المؤتمر بتحديث صلاحيات حسابك إلى ${roleLabelFormatted}.`,
+        type: "info",
+        actionLink: "/portal",
+      })
+      .catch(() => {});
+
     // Notify user via email of role assignment/change
     if (updated.email) {
       const roleLabel = newRole.replace(/_/g, " ").toUpperCase();

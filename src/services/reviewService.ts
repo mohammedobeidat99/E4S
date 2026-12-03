@@ -17,6 +17,7 @@ import {
 import { MOCK_REVIEWS } from "./mockData";
 import { paperService } from "./paperService";
 import { auditService } from "./auditService";
+import { notificationService } from "./notificationService";
 import { getFirebaseFirestore, isFirebaseConfigured } from "./firebase/app";
 
 export interface IReviewService {
@@ -258,6 +259,18 @@ class FirebaseReviewService implements IReviewService {
         targetName: existing.paperCode,
         targetType: "paper",
         details: { recommendation: data.recommendation, weightedScore },
+      })
+      .catch(() => {});
+
+    await notificationService
+      .createNotification({
+        userId: "admin",
+        titleEn: `Peer Review Submitted: ${existing.paperCode}`,
+        titleAr: `تم تسليم تقييم محكّم: ${existing.paperCode}`,
+        messageEn: `${existing.reviewerName} recommended "${data.recommendation.replace(/_/g, " ").toUpperCase()}" (${weightedScore}%) for ${existing.paperCode}.`,
+        messageAr: `أوصى ${existing.reviewerName} بـ "${data.recommendation.replace(/_/g, " ").toUpperCase()}" (${weightedScore}%) للورقة ${existing.paperCode}.`,
+        type: data.recommendation === "reject" ? "warning" : "success",
+        actionLink: `/admin/papers/${existing.paperId}`,
       })
       .catch(() => {});
 

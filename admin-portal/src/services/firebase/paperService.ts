@@ -601,6 +601,22 @@ export class FirebasePaperService implements IPaperService {
       details: { assignedCount: reviewerIds.length },
     });
 
+    await Promise.all(
+      reviewerIds.map((revId) =>
+        notificationService
+          .createNotification({
+            userId: revId,
+            titleEn: `New Paper Assigned for Review: ${existing.paperCode}`,
+            titleAr: `تم إسناد ورقة بحثية جديدة للتحكيم: ${existing.paperCode}`,
+            messageEn: `You have been assigned to review "${existing.title}" (${existing.paperCode}) in double-blind mode.`,
+            messageAr: `تم إسناد الورقة "${existing.title}" (${existing.paperCode}) إليك للتحكيم المزدوج.`,
+            type: "info",
+            actionLink: `/portal/submissions/${paperId}`,
+          })
+          .catch(() => {})
+      )
+    );
+
     const updated = await this.getPaperById(paperId);
     return updated!;
   }
@@ -674,6 +690,20 @@ export class FirebasePaperService implements IPaperService {
       feedbackPublished: publish,
       updatedAt: serverTimestamp(),
     });
+
+    if (publish && existing.primaryAuthorId) {
+      await notificationService
+        .createNotification({
+          userId: existing.primaryAuthorId,
+          titleEn: `Peer Review Feedback Published: ${existing.paperCode}`,
+          titleAr: `تم نشر تقارير وملاحظات التحكيم: ${existing.paperCode}`,
+          messageEn: `Reviewer scores and constructive comments for "${existing.title}" are now available in your portal.`,
+          messageAr: `أصبحت تقارير وملاحظات المحكّمين للورقة "${existing.title}" متاحة الآن في بوابتك.`,
+          type: "success",
+          actionLink: `/portal/submissions/${existing.id}`,
+        })
+        .catch(() => {});
+    }
 
     if (publish && existing.primaryAuthorEmail) {
       await sendTransactionalEmail({

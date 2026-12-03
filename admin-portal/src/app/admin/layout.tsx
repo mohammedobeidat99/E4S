@@ -11,6 +11,7 @@ import { paperService } from "@/services/paperService";
 import { settingsService } from "@/services/settingsService";
 import { ConferenceSettings } from "@/types/settings";
 import { E4SMark } from "@/components/brand/E4SLogo";
+import { AdminNotificationBell } from "@/components/layout/NotificationBell";
 import {
   LayoutDashboard,
   Users,
@@ -389,14 +390,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
 
               {/* Notifications */}
-              <button
-                className="p-2 rounded-lg border border-border hover:border-amber-500 text-muted-foreground hover:text-foreground relative transition-colors min-w-[40px] min-h-[40px] flex items-center justify-center"
-                title={isRtl ? "التنبيهات" : "Notifications"}
-                aria-label="Notifications"
-              >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-amber-500" />
-              </button>
+              <AdminNotificationBell />
 
               {/* Theme Toggle */}
               <button

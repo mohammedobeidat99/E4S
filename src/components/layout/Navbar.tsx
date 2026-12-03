@@ -7,6 +7,7 @@ import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { E4SLogo, E4SMark } from "@/components/brand/E4SLogo";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import {
   Globe,
   Moon,
@@ -129,6 +130,9 @@ export function Navbar() {
 
           {/* Right Controls: Theme and Account Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Notifications (Logged-in Users) */}
+            {user && <NotificationBell />}
+
             {/* Dark / Light Toggle */}
             <button
               onClick={toggleTheme}

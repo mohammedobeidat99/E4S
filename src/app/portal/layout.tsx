@@ -7,6 +7,7 @@ import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { XmergMark } from "@/components/brand/XmergLogo";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { UserRole } from "@/types/user";
 import {
   LayoutDashboard,
@@ -288,6 +289,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 <span className="hidden sm:inline">{isRtl ? "لوحة الإدارة" : "Admin Desk"}</span>
               </Link>
             )}
+
+            {/* Notifications */}
+            <NotificationBell />
 
             {/* Theme toggle */}
             <button

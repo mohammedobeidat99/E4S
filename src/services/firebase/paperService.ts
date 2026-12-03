@@ -375,8 +375,20 @@ export class FirebasePaperService implements IPaperService {
       messageEn: `Your abstract "${data.title}" has been registered as ${paperCode}.`,
       messageAr: `تم تسجيل الملخص الخاص بك بعنوان "${data.title}" برمز ${paperCode}.`,
       type: "success",
-      actionLink: "/portal",
+      actionLink: `/portal/submissions/${docRef.id}`,
     });
+
+    await notificationService
+      .createNotification({
+        userId: "admin",
+        titleEn: `New Abstract Submitted: ${paperCode}`,
+        titleAr: `ملخص بحثي جديد: ${paperCode}`,
+        messageEn: `${authorInfo.name} submitted "${data.title}" in track ${data.trackId.toUpperCase()}.`,
+        messageAr: `قام ${authorInfo.name} بتقديم "${data.title}" في مسار ${data.trackId.toUpperCase()}.`,
+        type: "info",
+        actionLink: `/admin/papers/${docRef.id}`,
+      })
+      .catch(() => {});
 
     return mapDocToPaper(docRef.id, { ...newPaperPayload, createdAt: nowIso, updatedAt: nowIso });
   }

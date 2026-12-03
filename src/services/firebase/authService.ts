@@ -38,6 +38,7 @@ import {
   MASTER_ADMIN_PASSWORD,
 } from "@/services/authService";
 import { storageService } from "@/services/storageService";
+import { notificationService } from "@/services/notificationService";
 import { getFirebaseAuth, requireFirebaseServices } from "./app";
 
 export interface FirebaseCustomClaims {
@@ -751,6 +752,33 @@ export class FirebaseAuthService implements IAuthService {
     };
 
     await setDoc(doc(db, "users", fbUser.uid), userDocumentPayload);
+
+    await Promise.all([
+      notificationService
+        .createNotification({
+          userId: fbUser.uid,
+          titleEn: "Welcome to E4S Conference 2027",
+          titleAr: "أهلاً بك في مؤتمر E4S الدولي 2027",
+          messageEn:
+            "Your registration has been received. Your identity verification is currently under review by the accreditation committee.",
+          messageAr:
+            "تم استلام تسجيلك بنجاح. طلب التحقق من الهوية قيد المراجعة حالياً من قبل لجنة الاعتماد.",
+          type: "info",
+          actionLink: "/portal",
+        })
+        .catch(() => {}),
+      notificationService
+        .createNotification({
+          userId: "admin",
+          titleEn: `New Registration: ${formData.fullName}`,
+          titleAr: `تسجيل جديد: ${formData.fullName}`,
+          messageEn: `${formData.fullName} (${formData.email}) registered as ${formData.participationType} and is awaiting ID verification.`,
+          messageAr: `سجّل ${formData.fullName} (${formData.email}) بصفة ${formData.participationType} وبانتظار توثيق الهوية.`,
+          type: "info",
+          actionLink: "/admin/users",
+        })
+        .catch(() => {}),
+    ]);
 
     const tokenResult = await fbUser.getIdTokenResult(true);
     syncSessionCookie(tokenResult.token);
