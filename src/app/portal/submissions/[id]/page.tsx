@@ -345,35 +345,41 @@ export default function PaperDetailPage() {
       (paper.assignedReviewerIds?.includes(user.id) || activeRole === "reviewer")
   );
 
-  // Determine stage unlock states
-  const isAbstractAccepted = 
-    paper.status === "abstract_accepted" || 
-    paper.status === "full_paper_pending" ||
-    paper.status === "full_paper_submitted" ||
-    paper.status === "paper_under_review" ||
-    paper.status === "revision_required" ||
-    paper.status === "accepted_with_minor_revision" ||
-    paper.status === "accepted" ||
-    paper.status === "camera_ready_submitted" ||
-    paper.status === "camera_ready_approved" ||
-    paper.status === "scheduled";
+  // Determine stage unlock states using status, stage, history, and uploaded files
+  const historyStatuses = (paper.statusHistory || []).map(
+    (h) => ((h as { status?: string; toStatus?: string }).status || h.toStatus || "")
+  );
+  const hasUploadedFiles = (paper.versions?.length || 0) > 0;
 
-  const isFullPaperSubmitted =
-    paper.status === "full_paper_submitted" ||
-    paper.status === "paper_under_review" ||
-    paper.status === "revision_required" ||
-    paper.status === "accepted_with_minor_revision" ||
-    paper.status === "accepted" ||
+  const isCameraReadySubmitted =
     paper.status === "camera_ready_submitted" ||
     paper.status === "camera_ready_approved" ||
-    paper.status === "scheduled";
+    paper.status === "scheduled" ||
+    Boolean(paper.copyrightFormUrl) ||
+    (paper.stage === "stage_3_camera_ready" && (paper.versions?.length || 0) >= 2);
 
   const isPaperAccepted =
+    isCameraReadySubmitted ||
+    paper.stage === "stage_3_camera_ready" ||
     paper.status === "accepted" ||
     paper.status === "accepted_with_minor_revision" ||
-    paper.status === "camera_ready_submitted" ||
-    paper.status === "camera_ready_approved" ||
-    paper.status === "scheduled";
+    historyStatuses.includes("accepted") ||
+    historyStatuses.includes("accepted_with_minor_revision");
+
+  const isFullPaperSubmitted =
+    isPaperAccepted ||
+    paper.stage === "stage_2_full_paper" ||
+    paper.status === "full_paper_submitted" ||
+    paper.status === "paper_under_review" ||
+    paper.status === "under_review" ||
+    paper.status === "revision_required" ||
+    hasUploadedFiles;
+
+  const isAbstractAccepted =
+    isFullPaperSubmitted ||
+    paper.status === "abstract_accepted" ||
+    paper.status === "full_paper_pending" ||
+    historyStatuses.includes("abstract_accepted");
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto py-6 px-4">
@@ -416,7 +422,7 @@ export default function PaperDetailPage() {
             </button>
           )}
 
-          {!isAssignedReviewer && isPaperAccepted && paper.status !== "camera_ready_submitted" && paper.status !== "camera_ready_approved" && (
+          {!isAssignedReviewer && isPaperAccepted && !isCameraReadySubmitted && (
             <button
               onClick={() => setCameraReadyOpen(true)}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-all flex items-center gap-2 shadow-lg shadow-emerald-400/20"
@@ -512,7 +518,7 @@ export default function PaperDetailPage() {
           {/* Stage 3: Camera Ready */}
           <div
             className={`p-4 rounded-xl border transition-all ${
-              paper.status === "camera_ready_submitted" || paper.status === "camera_ready_approved" || paper.status === "scheduled"
+              isCameraReadySubmitted
                 ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
                 : isPaperAccepted
                 ? "bg-amber-500/10 border-amber-400/40 text-amber-300"
@@ -523,7 +529,7 @@ export default function PaperDetailPage() {
               <span className="text-xs font-bold uppercase tracking-wider">
                 {isRtl ? "المرحلة الثالثة" : "Stage 3"}
               </span>
-              {paper.status === "camera_ready_submitted" || paper.status === "scheduled" ? (
+              {isCameraReadySubmitted ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               ) : isPaperAccepted ? (
                 <Unlock className="w-4 h-4 text-amber-400" />
@@ -531,11 +537,13 @@ export default function PaperDetailPage() {
                 <Lock className="w-4 h-4 text-slate-600" />
               )}
             </div>
-            <h4 className={`text-sm font-bold mb-1 ${isPaperAccepted ? "text-white" : "text-slate-500"}`}>
+            <h4 className={`text-sm font-bold mb-1 ${isPaperAccepted || isCameraReadySubmitted ? "text-white" : "text-slate-500"}`}>
               {isRtl ? "النسخة النهائية للنشر" : "Camera-Ready & Copyright"}
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              {!isPaperAccepted
+              {isCameraReadySubmitted
+                ? (isRtl ? "تم تسليم النسخة النهائية ونموذج حقوق النشر بنجاح." : "Camera-ready manuscript and signed copyright form submitted.")
+                : !isPaperAccepted
                 ? (isRtl ? "مغلقة — تُفتح فور القبول النهائي للورقة." : "Locked — Unlocks upon formal manuscript acceptance.")
                 : (isRtl ? "مفتوحة! يرجى رفع النسخة النهائية ونموذج التنازل عن حقوق النشر." : "Unlocked! Upload final unblinded PDF and signed copyright form.")}
             </p>

@@ -500,8 +500,25 @@ export class FirebasePaperService implements IPaperService {
       { status, timestamp: nowIso, note },
     ];
 
+    const resolvedStage =
+      status === "camera_ready_submitted" ||
+      status === "camera_ready_approved" ||
+      status === "scheduled" ||
+      status === "accepted" ||
+      status === "accepted_with_minor_revision"
+        ? "stage_3_camera_ready"
+        : status === "abstract_accepted" ||
+          status === "full_paper_pending" ||
+          status === "full_paper_submitted" ||
+          status === "paper_under_review" ||
+          status === "under_review" ||
+          status === "revision_required"
+        ? "stage_2_full_paper"
+        : existing.stage || "stage_1_abstract";
+
     await updateDoc(docRef, {
       status,
+      stage: resolvedStage,
       statusHistory: newHistory,
       updatedAt: serverTimestamp(),
     });
@@ -584,9 +601,16 @@ export class FirebasePaperService implements IPaperService {
     const existing = await this.getPaperById(paperId);
     if (!existing) throw new Error("Paper not found");
 
+    const preserveFinalStatus =
+      existing.status === "accepted" ||
+      existing.status === "accepted_with_minor_revision" ||
+      existing.status === "camera_ready_submitted" ||
+      existing.status === "camera_ready_approved" ||
+      existing.status === "scheduled";
+
     await updateDoc(docRef, {
       assignedReviewerIds: reviewerIds,
-      status: "under_review",
+      ...(preserveFinalStatus ? {} : { status: "paper_under_review" }),
       updatedAt: serverTimestamp(),
     });
 
