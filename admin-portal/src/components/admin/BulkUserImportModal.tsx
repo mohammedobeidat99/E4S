@@ -79,6 +79,7 @@ export function BulkUserImportModal({
   const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [results, setResults] = useState<ImportResultRow[] | null>(null);
   const [summary, setSummary] = useState<{
@@ -98,14 +99,18 @@ export function BulkUserImportModal({
     setSummary(null);
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processFile = async (file: File) => {
     setParseError(null);
     setResults(null);
     setSummary(null);
     setFileName(file.name);
+
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith(".xlsx") && !lowerName.endsWith(".xls") && !lowerName.endsWith(".csv")) {
+      setParseError("Unsupported file format. Please upload an Excel (.xlsx, .xls) or CSV (.csv) file.");
+      setParsedRows([]);
+      return;
+    }
 
     try {
       const buffer = await file.arrayBuffer();
@@ -140,6 +145,34 @@ export function BulkUserImportModal({
     } catch (err: any) {
       setParseError(err?.message || "Failed to parse Excel/CSV file.");
       setParsedRows([]);
+    }
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processFile(file);
     }
   };
 
@@ -361,10 +394,24 @@ export function BulkUserImportModal({
                 </button>
               </div>
 
-              <label className="block cursor-pointer rounded-xl border-2 border-dashed border-border hover:border-amber-500/60 bg-muted/30 p-6 text-center transition-all">
+              <label
+                onDragEnter={handleDragOver}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`block cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-all ${
+                  isDragging
+                    ? "border-amber-500 bg-amber-500/10 scale-[1.01]"
+                    : "border-border hover:border-amber-500/60 bg-muted/30"
+                }`}
+              >
                 <Upload className="w-8 h-8 text-amber-500 mx-auto mb-2" />
                 <span className="block font-bold text-foreground text-sm">
-                  {fileName ? `Selected: ${fileName}` : "Click to upload Excel (.xlsx, .xls) or CSV file"}
+                  {isDragging
+                    ? "Drop your Excel / CSV file here"
+                    : fileName
+                    ? `Selected: ${fileName}`
+                    : "Drag & drop or click to upload Excel (.xlsx, .xls) or CSV file"}
                 </span>
                 <span className="block text-[11px] text-muted-foreground mt-1">
                   Up to 200 accounts per batch
