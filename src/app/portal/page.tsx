@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { paperService } from "@/services/paperService";
@@ -38,7 +37,6 @@ import {
 export default function PortalOverviewPage() {
   const { isRtl, t } = useI18n();
   const { user, role } = useAuth();
-  const router = useRouter();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
   const [papers, setPapers] = useState<Paper[]>([]);
@@ -48,13 +46,6 @@ export default function PortalOverviewPage() {
   const [emailSentSuccess, setEmailSentSuccess] = useState(false);
 
   const activeRole = (role || user?.role || "author") as string;
-
-  // Dedicated Sponsor & Exhibitor Portal: redirect directly to /portal/sponsor
-  useEffect(() => {
-    if (user && (activeRole === "sponsor" || activeRole === "exhibitor")) {
-      router.replace("/portal/sponsor");
-    }
-  }, [user, activeRole, router]);
 
   const handleResendEmail = async () => {
     setIsResendingEmail(true);
