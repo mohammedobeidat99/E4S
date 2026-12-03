@@ -46,6 +46,7 @@ export default function AdminPapersPage() {
   // Assign Reviewer Modal
   const [assignModalPaper, setAssignModalPaper] = useState<Paper | null>(null);
   const [reviewersPool, setReviewersPool] = useState<UserProfile[]>([]);
+  const [isLoadingReviewers, setIsLoadingReviewers] = useState(false);
   const [selectedReviewerIds, setSelectedReviewerIds] = useState<string[]>([]);
   const [isAssigning, setIsAssigning] = useState(false);
   const [assignmentNotice, setAssignmentNotice] = useState<string | null>(null);
@@ -75,8 +76,13 @@ export default function AdminPapersPage() {
     setAssignModalPaper(p);
     setSelectedReviewerIds(p.assignedReviewerIds || []);
     setAssignmentNotice(null);
-    const uRes = await userService.listUsers({ role: "reviewer", limit: 50 });
-    setReviewersPool(uRes.users);
+    setIsLoadingReviewers(true);
+    try {
+      const uRes = await userService.listUsers({ role: "reviewer", limit: 200 });
+      setReviewersPool(uRes.users);
+    } finally {
+      setIsLoadingReviewers(false);
+    }
   };
 
   const handleToggleReviewer = (revId: string) => {
@@ -494,10 +500,15 @@ export default function AdminPapersPage() {
               </div>
             )}
 
-            {/* Paper Author Info Banner */}
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs">
-              <span className="text-muted-foreground block mb-0.5">Submission Authors & Institutions:</span>
-              <span className="font-bold text-foreground">
+            {/* Paper Author Info & Track Banner */}
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-muted-foreground">Submission Authors &amp; Institutions:</span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  Track Filter: {assignModalPaper.trackId.toUpperCase()}
+                </span>
+              </div>
+              <span className="font-bold text-foreground block">
                 {assignModalPaper.primaryAuthorName} ({assignModalPaper.primaryAuthorAffiliation})
               </span>
               {assignModalPaper.coAuthors && assignModalPaper.coAuthors.length > 0 && (
@@ -507,67 +518,104 @@ export default function AdminPapersPage() {
               )}
             </div>
 
-            {/* Reviewers List */}
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {reviewersPool.length === 0 ? (
-                <div className="text-center py-6 text-muted-foreground text-xs">
-                  Loading reviewers pool...
-                </div>
-              ) : (
-                reviewersPool.map((rev) => {
-                  const isSelected = selectedReviewerIds.includes(rev.id);
-                  const coi = checkReviewerConflict(
-                    { email: rev.email, affiliation: rev.institution || "" },
-                    {
-                      primaryAuthorEmail: assignModalPaper.primaryAuthorEmail,
-                      primaryAuthorAffiliation: assignModalPaper.primaryAuthorAffiliation,
-                      coAuthors: assignModalPaper.coAuthors,
-                    }
-                  );
+            {/* Reviewers List — Filtered strictly by Paper Track */}
+            {(() => {
+              const targetTrack = (assignModalPaper.trackId || "").trim().toLowerCase();
+              const matchingReviewers = reviewersPool.filter((rev) => {
+                const tracks = (rev.assignedTracks || []).map((t) => t.trim().toLowerCase());
+                const dep = (rev.department || "").trim().toLowerCase();
+                return (
+                  tracks.includes(targetTrack) ||
+                  dep === targetTrack ||
+                  (assignModalPaper.assignedReviewerIds || []).includes(rev.id)
+                );
+              });
 
-                  return (
-                    <div
-                      key={rev.id}
-                      onClick={() => !coi.hasConflict && handleToggleReviewer(rev.id)}
-                      className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
-                        coi.hasConflict
-                          ? "bg-red-500/10 border-red-500/30 opacity-75 cursor-not-allowed"
-                          : isSelected
-                          ? "bg-amber-500/10 border-amber-500 text-foreground ring-1 ring-amber-500/30 cursor-pointer"
-                          : "bg-card border-border hover:bg-muted/40 cursor-pointer text-foreground"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-4 h-4 rounded border flex items-center justify-center text-xs ${
-                          isSelected ? "bg-amber-500 border-amber-500 text-ink-void" : "border-border"
-                        }`}>
-                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-foreground">{rev.fullName}</span>
-                            {coi.hasConflict && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20 flex items-center gap-1">
-                                <ShieldAlert className="w-3 h-3" />
-                                Conflict of Interest
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-muted-foreground block mt-0.5">
-                            {rev.institution || "Independent Researcher"} • {rev.email}
-                          </span>
-                          {coi.hasConflict && (
-                            <span className="text-[10px] text-red-400 block mt-0.5 italic">
-                              Blocked: {coi.reason}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+              return (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {isLoadingReviewers ? (
+                    <div className="text-center py-6 text-muted-foreground text-xs">
+                      Loading matching reviewers for {assignModalPaper.trackId.toUpperCase()}...
                     </div>
-                  );
-                })
-              )}
-            </div>
+                  ) : matchingReviewers.length === 0 ? (
+                    <div className="text-center py-8 px-4 rounded-xl border border-dashed border-border bg-muted/20 text-xs">
+                      <p className="font-bold text-foreground">
+                        No reviewers found for Track: {assignModalPaper.trackId.toUpperCase()}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Only reviewers assigned to the {assignModalPaper.trackId.toUpperCase()} track can be allocated to this paper.
+                      </p>
+                    </div>
+                  ) : (
+                    matchingReviewers.map((rev) => {
+                      const isSelected = selectedReviewerIds.includes(rev.id);
+                      const revTracks = rev.assignedTracks && rev.assignedTracks.length > 0
+                        ? rev.assignedTracks
+                        : rev.department
+                        ? [rev.department.toLowerCase()]
+                        : [];
+                      const coi = checkReviewerConflict(
+                        { email: rev.email, affiliation: rev.institution || "" },
+                        {
+                          primaryAuthorEmail: assignModalPaper.primaryAuthorEmail,
+                          primaryAuthorAffiliation: assignModalPaper.primaryAuthorAffiliation,
+                          coAuthors: assignModalPaper.coAuthors,
+                        }
+                      );
+
+                      return (
+                        <div
+                          key={rev.id}
+                          onClick={() => !coi.hasConflict && handleToggleReviewer(rev.id)}
+                          className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                            coi.hasConflict
+                              ? "bg-red-500/10 border-red-500/30 opacity-75 cursor-not-allowed"
+                              : isSelected
+                              ? "bg-amber-500/10 border-amber-500 text-foreground ring-1 ring-amber-500/30 cursor-pointer"
+                              : "bg-card border-border hover:bg-muted/40 cursor-pointer text-foreground"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-4 h-4 rounded border flex items-center justify-center text-xs ${
+                              isSelected ? "bg-amber-500 border-amber-500 text-ink-void" : "border-border"
+                            }`}>
+                              {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                            </div>
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-bold text-foreground">{rev.fullName}</span>
+                                {revTracks.map((tr) => (
+                                  <span
+                                    key={tr}
+                                    className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30"
+                                  >
+                                    {tr}
+                                  </span>
+                                ))}
+                                {coi.hasConflict && (
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20 flex items-center gap-1">
+                                    <ShieldAlert className="w-3 h-3" />
+                                    Conflict of Interest
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[11px] text-muted-foreground block mt-0.5">
+                                {rev.institution || "Independent Researcher"} • {rev.email}
+                              </span>
+                              {coi.hasConflict && (
+                                <span className="text-[10px] text-red-400 block mt-0.5 italic">
+                                  Blocked: {coi.reason}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="flex items-center justify-between pt-2 border-t border-border">
               <span className="text-xs text-muted-foreground font-semibold">
