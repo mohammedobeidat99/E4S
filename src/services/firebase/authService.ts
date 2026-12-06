@@ -752,7 +752,7 @@ export class FirebaseAuthService implements IAuthService {
     let idDocumentUrl =
       formData.idDocumentStoragePath ||
       formData.idDocumentFileUrl ||
-      `/protected_documents/${fbUser.uid}/id-document`;
+      "";
 
     if (formData.idDocumentFile && typeof window !== "undefined") {
       try {
@@ -768,10 +768,10 @@ export class FirebaseAuthService implements IAuthService {
 
     const idDocument: IdDocument = {
       type: formData.idDocumentType,
-      documentNumber: formData.idDocumentNumber,
+      documentNumber: formData.idDocumentNumber || "",
       expiryDate: formData.idExpiryDate,
       fileUrl: idDocumentUrl,
-      fileName: formData.idDocumentFileName || "Identity_Document_Scan.pdf",
+      fileName: formData.idDocumentFileName || "",
       fileSize: formData.idDocumentFile?.size || 0,
       uploadedAt: nowIso,
     };

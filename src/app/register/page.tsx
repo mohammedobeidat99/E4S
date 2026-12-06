@@ -383,14 +383,8 @@ function RegisterWizardContent() {
         return false;
       }
     } else if (step === 4) {
-      if (!formData.idDocumentNumber.trim()) {
-        setErrorMsg(isRtl ? "يرجى إدخال رقم الوثيقة (الرقم الوطني / جواز السفر / الرقم الجامعي)" : "Document number is required");
-        return false;
-      }
-      if (!formData.idDocumentFileName && !filePreview) {
-        setErrorMsg(isRtl ? "يرجى رفع صورة أو ملف الوثيقة الرسمية (JPG/PNG/PDF)" : "Please upload your verification document file");
-        return false;
-      }
+      // Step 4 (ID Document) is optional during registration
+      return true;
     } else if (step === 5) {
       if (!formData.termsAccepted || !formData.privacyAccepted || !formData.dataProcessingConsent) {
         setErrorMsg(isRtl ? "يجب الموافقة على الشروط وسياسة البيانات وقواعد المؤتمر للمتابعة" : "You must accept conference terms and data consent to register");
@@ -456,7 +450,7 @@ function RegisterWizardContent() {
     { num: 1, labelEn: "Account & Roles", labelAr: "الحساب والأدوار" },
     { num: 2, labelEn: "Personal Info", labelAr: "البيانات الشخصية" },
     { num: 3, labelEn: "Credentials", labelAr: "البيانات المهنية والتخصص" },
-    { num: 4, labelEn: "ID Document", labelAr: "توثيق الهوية" },
+    { num: 4, labelEn: "ID Document (Optional)", labelAr: "توثيق الهوية (اختياري)" },
     { num: 5, labelEn: "Review & Submit", labelAr: "المراجعة والتأكيد" },
   ];
 
@@ -1269,24 +1263,29 @@ function RegisterWizardContent() {
           {/* STEP 4: Identity & Credential Documents */}
           {step === 4 && (
             <div className="space-y-6">
-              <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center gap-2">
-                <ShieldCheck className="size-5 text-brand-lime" />
-                <span>{isRtl ? "الخطوة 4: توثيق الهوية والاعتماد الرسمي" : "Step 4: Identity & Accreditation Verification"}</span>
+              <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="size-5 text-brand-lime" />
+                  <span>{isRtl ? "الخطوة 4: توثيق الهوية والاعتماد الرسمي (اختياري)" : "Step 4: Identity & Accreditation Verification (Optional)"}</span>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-brand-lime/10 text-brand-lime border border-brand-lime/25">
+                  Optional
+                </span>
               </h2>
 
               <div className="p-3.5 rounded-xl bg-brand-emerald/10 border border-brand-emerald/25 text-xs text-foreground/90 flex items-start gap-3">
                 <ShieldCheck className="size-4 text-brand-lime shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   {isRtl
-                    ? "وفقاً لسياسات المؤتمر، تخضع كافة التسجيلات للتدقيق الأمني والأكاديمي. تُحفظ الوثائق في مساحة تخزين مشفرة خاصة بلجنة الاعتماد فقط."
-                    : "Per conference security policy, all delegate identities undergo verification. Documents are stored in encrypted private storage accessible only to verified organizers."}
+                    ? "هذه الخطوة اختيارية أثناء التسجيل — يمكنك رفع وثيقة الهوية الآن أو تجاوز هذه الخطوة وإضافتها لاحقاً من ملفك الشخصي."
+                    : "This step is optional during registration. You may upload your identity document now, or click Next Step to skip and upload it later from your profile."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "نوع الوثيقة الرسمية *" : "Identity Document Type *"}
+                    {isRtl ? "نوع الوثيقة الرسمية (اختياري)" : "Identity Document Type (Optional)"}
                   </label>
                   <select
                     value={formData.idDocumentType}
@@ -1306,11 +1305,10 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "رقم الوثيقة الرسمية *" : "Document Identification Number *"}
+                    {isRtl ? "رقم الوثيقة الرسمية (اختياري)" : "Document Identification Number (Optional)"}
                   </label>
                   <input
                     type="text"
-                    required
                     value={formData.idDocumentNumber}
                     onChange={(e) => updateField("idDocumentNumber", e.target.value)}
                     placeholder="e.g. P12345678 / ID-987654"
@@ -1322,7 +1320,7 @@ function RegisterWizardContent() {
               {/* Drag & Drop File Upload */}
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground mb-2">
-                  {isRtl ? "رفع ملف أو صورة الوثيقة (JPG, PNG, PDF بحد أقصى 10MB) *" : "Upload Document File (JPG, PNG, PDF up to 10MB) *"}
+                  {isRtl ? "رفع ملف أو صورة الوثيقة (JPG, PNG, PDF بحد أقصى 10MB) — اختياري" : "Upload Document File (JPG, PNG, PDF up to 10MB) — Optional"}
                 </label>
 
                 <div
