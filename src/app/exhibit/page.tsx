@@ -202,6 +202,7 @@ export default function ExhibitPage() {
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [selectedPackageId, setSelectedPackageId] = useState<string>("premier");
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [formData, setFormData] = useState({
@@ -241,22 +242,43 @@ export default function ExhibitPage() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      const addOnsSummary =
-        selectedAddOns.length > 0
-          ? selectedAddOns.map((a) => `${a.title} (${a.priceDisplay})`).join(", ")
-          : "None";
+      const topic = `${selectedPackage.title} (${selectedPackage.priceDisplay})`;
 
-      await submitSponsorInquiry({
-        companyName: formData.companyName,
-        contactPerson: formData.contactPerson,
-        email: formData.email,
-        phone: formData.phone,
-        country: formData.country,
-        targetTier: "institutional",
-        message: `[EXHIBITOR INQUIRY] Package: ${selectedPackage.title} (${selectedPackage.priceDisplay}) | Add-Ons: ${addOnsSummary} | Est. Total: $${estimatedTotal.toLocaleString()} | Notes: ${formData.message || "N/A"}`,
-      });
+      // 1. Send real email to admin@e4s-usa.com via /api/inquiry
+      const mailPromise = fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "Exhibition",
+          topic,
+          companyName: formData.companyName,
+          contactPerson: formData.contactPerson,
+          email: formData.email,
+          phone: formData.phone,
+          message: formData.message,
+        }),
+      }).catch(() => null);
+
+      // 2. Save to Firestore with a 4s timeout so it never hangs
+      const dbPromise = Promise.race([
+        submitSponsorInquiry({
+          companyName: formData.companyName,
+          contactPerson: formData.contactPerson,
+          email: formData.email,
+          phone: formData.phone,
+          country: formData.country,
+          targetTier: "institutional",
+          message: `[EXHIBITOR QUESTION] Package: ${topic} | Notes: ${formData.message || "N/A"}`,
+        }).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 4000)),
+      ]);
+
+      await Promise.all([mailPromise, dbPromise]);
       setInquirySubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to send your question. Please email admin@e4s-usa.com directly.");
     } finally {
       setIsSubmitting(false);
     }
@@ -660,6 +682,12 @@ export default function ExhibitPage() {
                     className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none resize-none"
                   />
                 </div>
+
+                {submitError && (
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+                    {submitError}
+                  </div>
+                )}
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
                   <Link

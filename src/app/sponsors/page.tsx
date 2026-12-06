@@ -38,6 +38,7 @@ export default function SponsorsPage() {
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     companyName: "",
     contactPerson: "",
@@ -65,9 +66,36 @@ export default function SponsorsPage() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      await submitSponsorInquiry(formData);
+      const tierCfg = SPONSOR_TIER_CONFIG[formData.targetTier];
+      const topic = `${tierCfg?.titleEn || formData.targetTier} (${tierCfg?.priceDisplay || `$${tierCfg?.priceUsd?.toLocaleString()}`})`;
+
+      // 1. Send real email to admin@e4s-usa.com via /api/inquiry
+      const mailPromise = fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "Sponsorship",
+          topic,
+          companyName: formData.companyName,
+          contactPerson: formData.contactPerson,
+          email: formData.email,
+          phone: formData.phone,
+          message: formData.message,
+        }),
+      }).catch(() => null);
+
+      // 2. Save to Firestore with a 4s timeout so it never hangs
+      const dbPromise = Promise.race([
+        submitSponsorInquiry(formData).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 4000)),
+      ]);
+
+      await Promise.all([mailPromise, dbPromise]);
       setInquirySubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to send your question. Please email admin@e4s-usa.com directly.");
     } finally {
       setIsSubmitting(false);
     }
@@ -437,6 +465,12 @@ export default function SponsorsPage() {
                     className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none resize-none"
                   />
                 </div>
+
+                {submitError && (
+                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+                    {submitError}
+                  </div>
+                )}
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
                   <Link
