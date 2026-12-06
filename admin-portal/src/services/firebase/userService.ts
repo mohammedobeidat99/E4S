@@ -436,7 +436,7 @@ export class FirebaseUserService implements IUserService {
             "Content-Type": "application/json",
             Authorization: `Bearer ${idToken}`,
           },
-          body: JSON.stringify({ userId }),
+          body: JSON.stringify({ userId, email: existing?.email || "" }),
         });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.authDeleted) {

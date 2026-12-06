@@ -59,7 +59,7 @@ async function getGoogleAccessToken(creds: ServiceAccountCreds): Promise<string>
       iat: now,
       exp: now + 3600,
       scope:
-        "https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/firebase",
+        "https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore",
     })
   );
 
@@ -90,7 +90,11 @@ async function getGoogleAccessToken(creds: ServiceAccountCreds): Promise<string>
   return tokenJson.access_token as string;
 }
 
-async function verifyAdminCaller(idToken: string): Promise<{ uid: string; email: string } | null> {
+async function verifyAdminCaller(
+  idToken: string,
+  creds: ServiceAccountCreds | null,
+  accessToken: string | null
+): Promise<{ uid: string; email: string } | null> {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey || !idToken) return null;
 
@@ -110,8 +114,12 @@ async function verifyAdminCaller(idToken: string): Promise<{ uid: string; email:
   const callerEmail = String(caller.email || "").toLowerCase();
   const adminEmail = String(process.env.ADMIN_EMAIL || "admin@e4s-usa.com").toLowerCase();
 
-  // Check primary admin email or custom claims
-  let isAdmin = callerEmail === adminEmail || callerEmail === "admin@e4s-usa.com";
+  // 1. Check known conference admin emails or Firebase custom claims
+  let isAdmin =
+    callerEmail === adminEmail ||
+    callerEmail === "admin@e4s-usa.com" ||
+    callerEmail === "e4s.xmergllc@gmail.com";
+
   if (!isAdmin && caller.customAttributes) {
     try {
       const claims = JSON.parse(caller.customAttributes);
@@ -128,6 +136,38 @@ async function verifyAdminCaller(idToken: string): Promise<{ uid: string; email:
     } catch {}
   }
 
+  // 2. Fallback: verify admin role directly from Firestore users/{uid} via Service Account
+  if (!isAdmin && creds && accessToken) {
+    try {
+      const docRes = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+          creds.project_id
+        )}/databases/(default)/documents/users/${encodeURIComponent(caller.localId)}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      if (docRes.ok) {
+        const docJson = await docRes.json().catch(() => ({}));
+        const fields = docJson?.fields || {};
+        const primaryRole = String(
+          fields.primaryRole?.stringValue || fields.role?.stringValue || ""
+        ).toLowerCase();
+        const roleValues: string[] = (fields.roles?.arrayValue?.values || []).map((v: any) =>
+          String(v?.stringValue || "").toLowerCase()
+        );
+        if (
+          primaryRole === "admin" ||
+          primaryRole === "administrator" ||
+          roleValues.includes("admin") ||
+          roleValues.includes("administrator")
+        ) {
+          isAdmin = true;
+        }
+      }
+    } catch {}
+  }
+
   return isAdmin ? { uid: caller.localId, email: callerEmail } : null;
 }
 
@@ -135,30 +175,6 @@ export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get("authorization") || "";
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-    const caller = await verifyAdminCaller(idToken);
-    if (!caller) {
-      return NextResponse.json(
-        { ok: false, error: "Unauthorized: valid administrator token required." },
-        { status: 401 }
-      );
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const userId = String(body.userId || "").trim();
-    if (!userId) {
-      return NextResponse.json(
-        { ok: false, error: "Missing userId parameter." },
-        { status: 400 }
-      );
-    }
-
-    if (userId === caller.uid) {
-      return NextResponse.json(
-        { ok: false, error: "Administrators cannot delete their own active account." },
-        { status: 400 }
-      );
-    }
 
     const creds = getServiceAccount();
     if (!creds) {
@@ -168,13 +184,64 @@ export async function POST(req: NextRequest) {
           authDeleted: false,
           missingServiceAccount: true,
           error:
-            "Firebase Service Account credentials (FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY) are not configured on the server.",
+            "Firebase Service Account credentials are not configured on the server.",
         },
         { status: 503 }
       );
     }
 
     const accessToken = await getGoogleAccessToken(creds);
+
+    const caller = await verifyAdminCaller(idToken, creds, accessToken);
+    if (!caller) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized: valid administrator token required." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
+    let targetUid = String(body.userId || "").trim();
+    const targetEmail = String(body.email || "").trim().toLowerCase();
+    if (!targetUid && !targetEmail) {
+      return NextResponse.json(
+        { ok: false, error: "Missing userId or email parameter." },
+        { status: 400 }
+      );
+    }
+
+    if (targetUid === caller.uid) {
+      return NextResponse.json(
+        { ok: false, error: "Administrators cannot delete their own active account." },
+        { status: 400 }
+      );
+    }
+
+    // If email was provided, also resolve exact Firebase Auth UID by email in case Firestore doc ID differs
+    if (targetEmail) {
+      try {
+        const lookRes = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
+            creds.project_id
+          )}/accounts:lookup`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ email: [targetEmail] }),
+          }
+        );
+        if (lookRes.ok) {
+          const lookJson = await lookRes.json().catch(() => ({}));
+          const foundUid = lookJson?.users?.[0]?.localId;
+          if (foundUid && foundUid !== caller.uid) {
+            targetUid = foundUid;
+          }
+        }
+      } catch {}
+    }
 
     const deleteRes = await fetch(
       `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(
@@ -186,7 +253,7 @@ export async function POST(req: NextRequest) {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ localId: userId }),
+        body: JSON.stringify({ localId: targetUid }),
       }
     );
 
