@@ -50,6 +50,12 @@ export default function AdminUsersPage() {
   const [userToDelete, setUserToDelete] = useState<UserProfile | null>(null);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
 
+  // Multi-select & Bulk Actions
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+
   // Selected User Detail Drawer
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
 
@@ -82,8 +88,98 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
+    setSelectedIds([]);
     loadUsers();
   }, [search, statusFilter, roleFilter]);
+
+  const isSelectableUser = (u: UserProfile) =>
+    u.email.toLowerCase() !== "admin@e4s-usa.com" && u.id !== currentAdmin?.id;
+
+  const selectableUsers = users.filter(isSelectableUser);
+  const allVisibleSelected =
+    selectableUsers.length > 0 &&
+    selectableUsers.every((u) => selectedIds.includes(u.id));
+
+  const toggleSelectOne = (userId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(userId)
+        ? prev.filter((id) => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(selectableUsers.map((u) => u.id));
+    }
+  };
+
+  const handleBulkStatusUpdate = async (status: "approved" | "rejected") => {
+    if (selectedIds.length === 0) return;
+    setIsBulkProcessing(true);
+    setBulkNotice(null);
+    let successCount = 0;
+    try {
+      for (const id of selectedIds) {
+        try {
+          await userService.updateVerificationStatus(
+            id,
+            status,
+            status === "approved"
+              ? "Identity verified against official accreditation register."
+              : "Verification rejected by the Conference Directorate.",
+            "",
+            currentAdmin?.id || "admin",
+            currentAdmin?.fullName || "E4S Conference Directorate"
+          );
+          successCount++;
+        } catch {}
+      }
+      setSelectedIds([]);
+      await loadUsers();
+      setBulkNotice(
+        `${successCount} user account${successCount === 1 ? "" : "s"} ${
+          status === "approved" ? "approved" : "rejected"
+        } successfully.`
+      );
+      setTimeout(() => setBulkNotice(null), 5000);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setIsBulkProcessing(true);
+    setBulkNotice(null);
+    let deletedCount = 0;
+    try {
+      for (const id of selectedIds) {
+        try {
+          await userService.deleteUserAccount(
+            id,
+            currentAdmin?.id || "admin",
+            currentAdmin?.fullName || "E4S Conference Directorate"
+          );
+          if (selectedUser?.id === id) {
+            setSelectedUser(null);
+          }
+          deletedCount++;
+        } catch {}
+      }
+      setBulkDeleteOpen(false);
+      setSelectedIds([]);
+      await loadUsers();
+      setBulkNotice(
+        `${deletedCount} user account${deletedCount === 1 ? "" : "s"} permanently deleted.`
+      );
+      setTimeout(() => setBulkNotice(null), 5000);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
 
   const handleOpenUserDrawer = async (u: UserProfile) => {
     setSelectedUser(u);
@@ -263,6 +359,73 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {bulkNotice && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-semibold flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{bulkNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBulkNotice(null)}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Selection Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="p-3.5 rounded-xl border border-brand-lime/40 bg-brand-lime/10 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-lg bg-brand-lime text-ink-void font-black">
+              {selectedIds.length} Selected
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              disabled={isBulkProcessing}
+              className="text-muted-foreground hover:text-foreground font-semibold underline underline-offset-2"
+            >
+              Clear Selection
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isBulkProcessing}
+              onClick={() => handleBulkStatusUpdate("approved")}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold transition-all disabled:opacity-50"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Approve Selected</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isBulkProcessing}
+              onClick={() => handleBulkStatusUpdate("rejected")}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500 hover:text-white text-amber-500 font-bold transition-all disabled:opacity-50"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              <span>Reject Selected</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isBulkProcessing}
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-bold transition-all disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Selected ({selectedIds.length})</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Mobile Card List (md:hidden) — Zero horizontal scroll on phones */}
       <div className="md:hidden space-y-3">
         {isLoading ? (
@@ -273,9 +436,25 @@ export default function AdminUsersPage() {
           </div>
         ) : (
           users.map((u) => (
-            <div key={u.id} className="p-4 rounded-xl border border-border bg-card space-y-3 shadow-sm">
+            <div
+              key={u.id}
+              className={`p-4 rounded-xl border bg-card space-y-3 shadow-sm transition-colors ${
+                selectedIds.includes(u.id)
+                  ? "border-brand-lime bg-brand-lime/[0.04]"
+                  : "border-border"
+              }`}
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
+                  {isSelectableUser(u) && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(u.id)}
+                      onChange={() => toggleSelectOne(u.id)}
+                      aria-label={`Select ${u.fullName}`}
+                      className="w-4 h-4 rounded border-border accent-brand-lime cursor-pointer shrink-0"
+                    />
+                  )}
                   <div className="w-9 h-9 rounded-full bg-brand-lime/10 text-brand-lime font-bold flex items-center justify-center text-xs shrink-0">
                     {u.fullName[0]}
                   </div>
@@ -339,6 +518,17 @@ export default function AdminUsersPage() {
           <table className="w-full text-start text-xs">
             <thead>
               <tr className="border-b border-border bg-background/60 text-muted-foreground font-semibold">
+                <th className="py-3.5 px-4 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    disabled={selectableUsers.length === 0}
+                    aria-label="Select all users"
+                    title="Select All"
+                    className="w-4 h-4 rounded border-border accent-brand-lime cursor-pointer"
+                  />
+                </th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "الباحث" : "Delegate / Author"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "المؤسسة والدولة" : "Affiliation & Country"}</th>
                 <th className="py-3.5 px-4 text-start">{isRtl ? "وثيقة الهوية" : "ID Document"}</th>
@@ -350,19 +540,41 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-white/5">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
                     {t("ui.loading")}
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
                     {isRtl ? "لم يتم العثور على مستخدمين يطابقون شروط البحث." : "No users matched the criteria."}
                   </td>
                 </tr>
               ) : (
                 users.map((u) => (
-                  <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr
+                    key={u.id}
+                    className={`transition-colors ${
+                      selectedIds.includes(u.id)
+                        ? "bg-brand-lime/[0.06]"
+                        : "hover:bg-white/[0.02]"
+                    }`}
+                  >
+                    {/* Selection Checkbox */}
+                    <td className="py-3.5 px-4 text-center">
+                      {isSelectableUser(u) ? (
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(u.id)}
+                          onChange={() => toggleSelectOne(u.id)}
+                          aria-label={`Select ${u.fullName}`}
+                          className="w-4 h-4 rounded border-border accent-brand-lime cursor-pointer"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground/40">—</span>
+                      )}
+                    </td>
+
                     {/* Name & Email */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
@@ -898,6 +1110,19 @@ export default function AdminUsersPage() {
             : ""
         }
         confirmLabel="Delete Account"
+        cancelLabel="Cancel"
+      />
+
+      {/* Bulk Account Deletion Dialog */}
+      <AlertDialog
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        isLoading={isBulkProcessing}
+        variant="destructive"
+        title={`Delete ${selectedIds.length} Selected Account${selectedIds.length === 1 ? "" : "s"} Permanently`}
+        description={`Are you sure you want to permanently delete ${selectedIds.length} selected user account${selectedIds.length === 1 ? "" : "s"}? This removes their profiles from Firestore and revokes their Firebase Authentication access immediately.`}
+        confirmLabel={`Delete ${selectedIds.length} Account${selectedIds.length === 1 ? "" : "s"}`}
         cancelLabel="Cancel"
       />
     </div>
