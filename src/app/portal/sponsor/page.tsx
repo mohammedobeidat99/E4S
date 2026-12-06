@@ -42,7 +42,9 @@ export default function SponsorPortalPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showPackagePicker, setShowPackagePicker] = useState(false);
   const [subscribingTier, setSubscribingTier] = useState<SponsorTier | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
   // New badge delegate form
   const [newBadge, setNewBadge] = useState({ fullName: "", email: "", title: "" });
@@ -83,6 +85,7 @@ export default function SponsorPortalPage() {
     if (!user) return;
     setSubscribingTier(tier);
     setSavedNotice(null);
+    setErrorNotice(null);
     try {
       const tierCfg = SPONSOR_TIER_CONFIG[tier];
       const nowIso = new Date().toISOString();
@@ -134,6 +137,8 @@ export default function SponsorPortalPage() {
       setSavedNotice(
         `Subscribed to ${tierCfg.titleEn} (${tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}). The Conference Secretariat will issue your official invoice shortly.`
       );
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to save sponsorship package. Please try again.");
     } finally {
       setSubscribingTier(null);
     }
@@ -142,37 +147,55 @@ export default function SponsorPortalPage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sponsor || !user) return;
-    await saveSponsor({ ...sponsor, updatedAt: new Date().toISOString() }, user.id);
-    setSavedNotice("Sponsor organization profile saved successfully.");
-    setTimeout(() => setSavedNotice(null), 4000);
+    setIsSavingProfile(true);
+    setErrorNotice(null);
+    try {
+      await saveSponsor({ ...sponsor, updatedAt: new Date().toISOString() }, user.id);
+      setSavedNotice("Sponsor organization profile saved successfully.");
+      setTimeout(() => setSavedNotice(null), 4000);
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to save profile. Please try again.");
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handleAddBadge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sponsor || !user || !newBadge.fullName.trim() || !newBadge.email.trim()) return;
-    const updated: SponsorProfile = {
-      ...sponsor,
-      allocatedBadges: [...(sponsor.allocatedBadges || []), newBadge],
-      updatedAt: new Date().toISOString(),
-    };
-    setSponsor(updated);
-    await saveSponsor(updated, user.id);
-    setNewBadge({ fullName: "", email: "", title: "" });
-    setShowAddBadgeModal(false);
-    setSavedNotice("Delegation pass added successfully.");
+    setErrorNotice(null);
+    try {
+      const updated: SponsorProfile = {
+        ...sponsor,
+        allocatedBadges: [...(sponsor.allocatedBadges || []), newBadge],
+        updatedAt: new Date().toISOString(),
+      };
+      await saveSponsor(updated, user.id);
+      setSponsor(updated);
+      setNewBadge({ fullName: "", email: "", title: "" });
+      setShowAddBadgeModal(false);
+      setSavedNotice("Delegation pass added successfully.");
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to add delegation pass. Please try again.");
+    }
   };
 
   const handleRemoveBadge = async (index: number) => {
     if (!sponsor || !user) return;
-    const updatedBadges = [...(sponsor.allocatedBadges || [])];
-    updatedBadges.splice(index, 1);
-    const updated: SponsorProfile = {
-      ...sponsor,
-      allocatedBadges: updatedBadges,
-      updatedAt: new Date().toISOString(),
-    };
-    setSponsor(updated);
-    await saveSponsor(updated, user.id);
+    setErrorNotice(null);
+    try {
+      const updatedBadges = [...(sponsor.allocatedBadges || [])];
+      updatedBadges.splice(index, 1);
+      const updated: SponsorProfile = {
+        ...sponsor,
+        allocatedBadges: updatedBadges,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveSponsor(updated, user.id);
+      setSponsor(updated);
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to remove delegation pass. Please try again.");
+    }
   };
 
   if (isLoading) {
@@ -184,12 +207,15 @@ export default function SponsorPortalPage() {
     );
   }
 
-  const preferredTier = (user?.sponsorDetails?.tierInterest || "").toLowerCase();
-
   // Package Selection View (shown for new sponsors or when clicking "Change Package")
   if (!sponsor || showPackagePicker) {
     return (
       <div className="space-y-6">
+        {errorNotice && (
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+            {errorNotice}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/25 text-brand-lime text-[11px] font-bold uppercase mb-2">
@@ -218,14 +244,13 @@ export default function SponsorPortalPage() {
           {TIER_ORDER.map((tierKey) => {
             const cfg = SPONSOR_TIER_CONFIG[tierKey];
             const isCurrent = sponsor?.tier === tierKey;
-            const isPreferred = !sponsor && preferredTier === tierKey;
             const isBusy = subscribingTier === tierKey;
 
             return (
               <div
                 key={tierKey}
                 className={`rounded-2xl border p-6 flex flex-col justify-between bg-card shadow-sm transition-all ${
-                  isCurrent || isPreferred
+                  isCurrent
                     ? "border-brand-lime ring-1 ring-brand-lime/30"
                     : "border-border hover:border-brand-lime/40"
                 }`}
@@ -238,11 +263,6 @@ export default function SponsorPortalPage() {
                     {isCurrent && (
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
                         Current Plan
-                      </span>
-                    )}
-                    {isPreferred && (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-500">
-                        Your Selection
                       </span>
                     )}
                   </div>
@@ -322,6 +342,12 @@ export default function SponsorPortalPage() {
           <span>Change / Upgrade Package</span>
         </button>
       </div>
+
+      {errorNotice && (
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+          {errorNotice}
+        </div>
+      )}
 
       {savedNotice && (
         <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
@@ -446,9 +472,10 @@ export default function SponsorPortalPage() {
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all"
+              disabled={isSavingProfile}
+              className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all disabled:opacity-50"
             >
-              Save Organization Profile
+              {isSavingProfile ? "Saving..." : "Save Organization Profile"}
             </button>
           </div>
         </form>

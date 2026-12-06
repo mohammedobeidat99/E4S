@@ -78,12 +78,10 @@ const INITIAL_FORM: RegistrationFormData = {
   },
   sponsorDetails: {
     organizationName: "",
-    tierInterest: "gold",
     representativeTitle: "",
   },
   exhibitorDetails: {
     companyName: "",
-    boothSize: "standard_3x3",
   },
   idDocumentType: "national_id",
   idDocumentNumber: "",
@@ -1171,13 +1169,13 @@ function RegisterWizardContent() {
                 <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
                     <Briefcase className="size-4" />
-                    <span>{isRtl ? "بيانات رعاية المؤتمر" : "Sponsorship Interest Details"}</span>
+                    <span>Sponsor Organization Details</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                        {isRtl ? "اسم الجهة الراعية *" : "Sponsor Entity Name *"}
+                        Sponsor Entity Name *
                       </label>
                       <input
                         type="text"
@@ -1190,20 +1188,48 @@ function RegisterWizardContent() {
 
                     <div>
                       <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                        {isRtl ? "فئة الرعاية المستهدفة" : "Target Sponsorship Tier"}
+                        Representative Title (Optional)
                       </label>
-                      <select
-                        value={formData.sponsorDetails?.tierInterest || "gold"}
-                        onChange={(e) => updateNestedField("sponsorDetails", "tierInterest", e.target.value)}
+                      <input
+                        type="text"
+                        value={formData.sponsorDetails?.representativeTitle || ""}
+                        onChange={(e) => updateNestedField("sponsorDetails", "representativeTitle", e.target.value)}
+                        placeholder="e.g. Director of Partnerships"
                         className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-card text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                      >
-                        <option value="platinum">{isRtl ? "البلاتينية (Platinum Tier)" : "Platinum Tier"}</option>
-                        <option value="gold">{isRtl ? "الذهبية (Gold Tier)" : "Gold Tier"}</option>
-                        <option value="silver">{isRtl ? "الفضية (Silver Tier)" : "Silver Tier"}</option>
-                        <option value="bronze">{isRtl ? "البرونزية (Bronze Tier)" : "Bronze Tier"}</option>
-                      </select>
+                      />
                     </div>
                   </div>
+
+                  <p className="text-[11px] text-muted-foreground">
+                    You will choose and manage your sponsorship package directly inside your Sponsor Portal after signing in.
+                  </p>
+                </div>
+              )}
+
+              {/* Conditional Section: Exhibitor Details */}
+              {isRoleActive("exhibitor") && (
+                <div className="p-4 rounded-xl border border-brand-lime/30 bg-brand-lime/5 space-y-4">
+                  <div className="flex items-center gap-2 text-xs font-bold text-brand-lime">
+                    <Store className="size-4" />
+                    <span>Exhibitor Company Details</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                      Exhibitor Company / Organization Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.exhibitorDetails?.companyName || ""}
+                      onChange={(e) => updateNestedField("exhibitorDetails", "companyName", e.target.value)}
+                      placeholder="e.g. GreenTech Solutions Inc."
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-card text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                    />
+                  </div>
+
+                  <p className="text-[11px] text-muted-foreground">
+                    You will select your exhibition booth package and optional add-ons directly inside your Exhibitor Portal after signing in.
+                  </p>
                 </div>
               )}
 

@@ -54,12 +54,14 @@ export default function ExhibitorPortalPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showPackagePicker, setShowPackagePicker] = useState(false);
 
-  // Picker state
+  // Picker state (starts unselected for new exhibitors so they choose explicitly inside the portal)
   const [selectedPackageId, setSelectedPackageId] =
-    useState<ExhibitorPackageId>("premier");
+    useState<ExhibitorPackageId | null>(null);
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [isSubmittingPackage, setIsSubmittingPackage] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
   // New exhibitor staff pass modal
   const [newBadge, setNewBadge] = useState({ fullName: "", email: "", title: "" });
@@ -108,16 +110,17 @@ export default function ExhibitorPortalPage() {
   };
 
   const handleConfirmPackage = async () => {
-    if (!user) return;
+    if (!user || !selectedPackageId) return;
     setIsSubmittingPackage(true);
     setSavedNotice(null);
+    setErrorNotice(null);
     try {
       const pkg = getExhibitorPackageConfig(selectedPackageId);
       const totalUsd = calculateExhibitorTotal(selectedPackageId, selectedAddOnIds);
       const nowIso = new Date().toISOString();
       const companyName =
         exhibitor?.companyName ||
-        user.sponsorDetails?.organizationName ||
+        user.exhibitorDetails?.companyName ||
         user.institution ||
         user.fullName;
 
@@ -142,7 +145,6 @@ export default function ExhibitorPortalPage() {
             fullName: user.fullName,
             email: user.email,
             title:
-              user.sponsorDetails?.representativeTitle ||
               user.position ||
               "Lead Exhibitor",
           },
@@ -177,6 +179,8 @@ export default function ExhibitorPortalPage() {
       setSavedNotice(
         `Booked ${pkg.title} (Total: $${totalUsd.toLocaleString()}). The E4S 2027 Exhibition Desk will confirm your booth location and send your invoice shortly.`
       );
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to save exhibitor package. Please try again.");
     } finally {
       setIsSubmittingPackage(false);
     }
@@ -185,38 +189,56 @@ export default function ExhibitorPortalPage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!exhibitor || !user) return;
-    await saveExhibitor(exhibitor, user.id);
-    setSavedNotice("Exhibitor company profile & showcase details saved.");
-    setTimeout(() => setSavedNotice(null), 4000);
+    setIsSavingProfile(true);
+    setErrorNotice(null);
+    try {
+      await saveExhibitor(exhibitor, user.id);
+      setSavedNotice("Exhibitor company profile & showcase details saved.");
+      setTimeout(() => setSavedNotice(null), 4000);
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to save exhibitor profile. Please try again.");
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handleAddBadge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!exhibitor || !user || !newBadge.fullName.trim() || !newBadge.email.trim())
       return;
-    const updated: ExhibitorProfile = {
-      ...exhibitor,
-      allocatedBadges: [...(exhibitor.allocatedBadges || []), newBadge],
-      updatedAt: new Date().toISOString(),
-    };
-    setExhibitor(updated);
-    await saveExhibitor(updated, user.id);
-    setNewBadge({ fullName: "", email: "", title: "" });
-    setShowAddBadgeModal(false);
-    setSavedNotice("Exhibitor staff pass added successfully.");
+    setErrorNotice(null);
+    try {
+      const updated: ExhibitorProfile = {
+        ...exhibitor,
+        allocatedBadges: [...(exhibitor.allocatedBadges || []), newBadge],
+        updatedAt: new Date().toISOString(),
+      };
+      await saveExhibitor(updated, user.id);
+      setExhibitor(updated);
+      setNewBadge({ fullName: "", email: "", title: "" });
+      setShowAddBadgeModal(false);
+      setSavedNotice("Exhibitor staff pass added successfully.");
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to add exhibitor staff pass. Please try again.");
+    }
   };
 
   const handleRemoveBadge = async (index: number) => {
     if (!exhibitor || !user) return;
-    const updatedBadges = [...(exhibitor.allocatedBadges || [])];
-    updatedBadges.splice(index, 1);
-    const updated: ExhibitorProfile = {
-      ...exhibitor,
-      allocatedBadges: updatedBadges,
-      updatedAt: new Date().toISOString(),
-    };
-    setExhibitor(updated);
-    await saveExhibitor(updated, user.id);
+    setErrorNotice(null);
+    try {
+      const updatedBadges = [...(exhibitor.allocatedBadges || [])];
+      updatedBadges.splice(index, 1);
+      const updated: ExhibitorProfile = {
+        ...exhibitor,
+        allocatedBadges: updatedBadges,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveExhibitor(updated, user.id);
+      setExhibitor(updated);
+    } catch (err: any) {
+      setErrorNotice(err?.message || "Failed to remove exhibitor staff pass. Please try again.");
+    }
   };
 
   if (isLoading) {
@@ -230,11 +252,20 @@ export default function ExhibitorPortalPage() {
 
   // Package & Add-on Selection View
   if (!exhibitor || showPackagePicker) {
-    const pickerTotal = calculateExhibitorTotal(selectedPackageId, selectedAddOnIds);
-    const chosenPkg = getExhibitorPackageConfig(selectedPackageId);
+    const pickerTotal = selectedPackageId
+      ? calculateExhibitorTotal(selectedPackageId, selectedAddOnIds)
+      : 0;
+    const chosenPkg = selectedPackageId
+      ? getExhibitorPackageConfig(selectedPackageId)
+      : null;
 
     return (
       <div className="space-y-6">
+        {errorNotice && (
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+            {errorNotice}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-lime/10 border border-brand-lime/25 text-brand-lime text-[11px] font-bold uppercase mb-2">
@@ -390,20 +421,33 @@ export default function ExhibitorPortalPage() {
         {/* Sticky Summary & Confirm Bar */}
         <div className="rounded-2xl border border-brand-lime/30 bg-card p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="text-xs text-muted-foreground font-semibold">
-              Selected Package: <span className="text-foreground font-bold">{chosenPkg.title}</span>
-              {selectedAddOnIds.length > 0 && (
-                <span> + {selectedAddOnIds.length} add-on{selectedAddOnIds.length > 1 ? "s" : ""}</span>
-              )}
-            </div>
-            <div className="text-2xl font-black font-mono text-brand-lime mt-0.5">
-              Total: ${pickerTotal.toLocaleString()} USD
-            </div>
+            {chosenPkg ? (
+              <>
+                <div className="text-xs text-muted-foreground font-semibold">
+                  Selected Package: <span className="text-foreground font-bold">{chosenPkg.title}</span>
+                  {selectedAddOnIds.length > 0 && (
+                    <span> + {selectedAddOnIds.length} add-on{selectedAddOnIds.length > 1 ? "s" : ""}</span>
+                  )}
+                </div>
+                <div className="text-2xl font-black font-mono text-brand-lime mt-0.5">
+                  Total: ${pickerTotal.toLocaleString()} USD
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-xs font-bold text-foreground">
+                  No Exhibitor Package Selected Yet
+                </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  Click one of the 6 exhibitor packages above to calculate your total and activate your booth.
+                </div>
+              </>
+            )}
           </div>
 
           <button
             type="button"
-            disabled={isSubmittingPackage}
+            disabled={!selectedPackageId || isSubmittingPackage}
             onClick={handleConfirmPackage}
             className="px-6 py-3 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
           >
@@ -457,6 +501,12 @@ export default function ExhibitorPortalPage() {
           <span>Change Package / Add-Ons</span>
         </button>
       </div>
+
+      {errorNotice && (
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold">
+          {errorNotice}
+        </div>
+      )}
 
       {savedNotice && (
         <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
@@ -600,9 +650,10 @@ export default function ExhibitorPortalPage() {
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all"
+                disabled={isSavingProfile}
+                className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all disabled:opacity-50"
               >
-                Save Exhibitor Profile
+                {isSavingProfile ? "Saving..." : "Save Exhibitor Profile"}
               </button>
             </div>
           </form>
