@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useI18n } from "@/context/I18nContext";
+import { useAuth } from "@/context/AuthContext";
 import {
   Award,
   Check,
@@ -14,6 +16,9 @@ import {
   ShieldCheck,
   ExternalLink,
   ChevronRight,
+  Mail,
+  MessageSquare,
+  UserPlus,
 } from "lucide-react";
 import {
   SPONSOR_TIER_CONFIG,
@@ -27,10 +32,12 @@ import {
 
 export default function SponsorsPage() {
   const { isRtl } = useI18n();
+  const { user } = useAuth();
   const [sponsors, setSponsors] = useState<SponsorProfile[]>([]);
   const [selectedTier, setSelectedTier] = useState<SponsorTier>("diamond");
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     companyName: "",
     contactPerson: "",
@@ -40,6 +47,9 @@ export default function SponsorsPage() {
     targetTier: "diamond" as SponsorTier,
     message: "",
   });
+
+  const sponsorActionHref = user ? "/portal/sponsor" : "/register?role=sponsor";
+  const sponsorActionLabel = user ? "Open Sponsor Portal" : "Register as Sponsor";
 
   useEffect(() => {
     getSponsors().then(setSponsors);
@@ -54,8 +64,13 @@ export default function SponsorsPage() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await submitSponsorInquiry(formData);
-    setInquirySubmitted(true);
+    setIsSubmitting(true);
+    try {
+      await submitSponsorInquiry(formData);
+      setInquirySubmitted(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const tiers: SponsorTier[] = [
@@ -88,19 +103,27 @@ export default function SponsorsPage() {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              onClick={() => handleOpenInquiry("diamond")}
+            <Link
+              href={sponsorActionHref}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shadow-sm hover:shadow flex items-center gap-2"
             >
-              <Send className="w-4 h-4" />
-              <span>{isRtl ? "طلب ملف الرعاية والتواصل" : "Request Sponsorship Prospectus"}</span>
+              <UserPlus className="w-4 h-4" />
+              <span>{sponsorActionLabel}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleOpenInquiry("diamond")}
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border hover:border-brand-lime text-foreground transition-all flex items-center gap-2 shadow-sm"
+            >
+              <Mail className="w-4 h-4 text-brand-lime" />
+              <span>Ask a Question (No Account Needed)</span>
             </button>
             <a
-              href="#confirmed-sponsors"
+              href="mailto:admin@e4s-usa.com?subject=E4S%202027%20Sponsorship%20Inquiry"
               className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border text-foreground transition-all flex items-center gap-2 shadow-sm"
             >
-              <Building2 className="w-4 h-4 text-brand-lime" />
-              <span>{isRtl ? "الشركاء والرعاة المعتمدون" : "Confirmed Partners"}</span>
+              <Send className="w-4 h-4 text-brand-lime" />
+              <span>Email admin@e4s-usa.com</span>
             </a>
           </div>
         </div>
@@ -230,17 +253,25 @@ export default function SponsorsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-border">
-                    <button
-                      onClick={() => handleOpenInquiry(tKey)}
+                  <div className="mt-6 pt-4 border-t border-border space-y-2">
+                    <Link
+                      href={sponsorActionHref}
                       className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                         isHighlight
                           ? "bg-brand-lime text-ink-void hover:bg-brand-limeHover"
-                          : "bg-muted hover:bg-muted/80 text-foreground border border-border"
+                          : "bg-muted hover:bg-muted/80 text-foreground border border-border hover:border-brand-lime"
                       }`}
                     >
-                      <span>{isRtl ? "احجز هذه الباقة" : "Inquire Package"}</span>
+                      <span>{user ? "Select in Sponsor Portal" : "Register & Subscribe"}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenInquiry(tKey)}
+                      className="w-full py-2 rounded-xl text-[11px] font-semibold text-muted-foreground hover:text-brand-lime hover:bg-brand-lime/5 transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Have a question? Email us</span>
                     </button>
                   </div>
                 </div>
@@ -249,25 +280,38 @@ export default function SponsorsPage() {
           </div>
         </div>
 
-        {/* Exhibition Floor Info Banner */}
+        {/* Contact & Custom Sponsorship Banner */}
         <div className="rounded-2xl border border-border bg-card p-8 text-center sm:text-start flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2 justify-center sm:justify-start">
-              <Building2 className="w-5 h-5 text-brand-lime" />
-              <span>{isRtl ? "معرض الابتكار والتقنيات النظيفة" : "Clean Energy & Technology Expo Pavilion"}</span>
+              <MessageSquare className="w-5 h-5 text-brand-lime" />
+              <span>Have Questions or Need a Custom Sponsorship Package?</span>
             </h3>
             <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              {isRtl
-                ? "يقام المعرض في القاعة الكبرى بجامعة ولاية كارولاينا الشمالية الزراعية والتقنية يومي 15-16 يونيو 2027، مع تركيب الأجنحة يوم 14 يونيو. جميع الأجنحة مزودة بالكهرباء وخدمة إنترنت فائقة السرعة."
-                : "Hosted at the Grand Ballroom & Pavilion at North Carolina A&T State University on June 15-16, 2027. Dedicated booth setup on June 14. High-capacity power grid and dedicated gigabit Wi-Fi included."}
+              Not ready to create an account yet? Send your question directly to our Industry Relations Desk at{" "}
+              <a href="mailto:admin@e4s-usa.com" className="text-brand-lime font-semibold hover:underline">
+                admin@e4s-usa.com
+              </a>{" "}
+              or submit a quick inquiry below—no registration required.
             </p>
           </div>
-          <button
-            onClick={() => handleOpenInquiry("gold")}
-            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-card hover:bg-muted border border-border hover:border-brand-lime text-foreground transition-all shrink-0 shadow-sm"
-          >
-            {isRtl ? "حجز جناح معرض" : "Reserve Exhibition Booth"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenInquiry("gold")}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-card hover:bg-muted border border-border hover:border-brand-lime text-foreground transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <Mail className="w-3.5 h-3.5 text-brand-lime" />
+              <span>Ask a Question</span>
+            </button>
+            <Link
+              href={sponsorActionHref}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{sponsorActionLabel}</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -304,14 +348,22 @@ export default function SponsorsPage() {
               <form onSubmit={handleFormSubmit} className="space-y-4">
                 <div>
                   <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <Award className="w-4 h-4 text-brand-lime" />
-                    <span>{isRtl ? "طلب حجز باقة رعاية" : "Sponsorship & Booth Inquiry"}</span>
+                    <Mail className="w-4 h-4 text-brand-lime" />
+                    <span>Ask About Sponsorship (No Account Required)</span>
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isRtl
-                      ? `باقة الرعاية المختارة: ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleAr}`
-                      : `Selected Package: ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleEn} (${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceDisplay || `$${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceUsd.toLocaleString()}`})`}
+                    Topic: <strong className="text-foreground">{SPONSOR_TIER_CONFIG[formData.targetTier]?.titleEn}</strong> ({SPONSOR_TIER_CONFIG[formData.targetTier]?.priceDisplay || `$${SPONSOR_TIER_CONFIG[formData.targetTier]?.priceUsd.toLocaleString()}`})
                   </p>
+                  <div className="mt-3 p-2.5 rounded-xl bg-brand-lime/10 border border-brand-lime/25 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-foreground/90">Prefer direct email?</span>
+                    <a
+                      href={`mailto:admin@e4s-usa.com?subject=${encodeURIComponent(`E4S 2027 Sponsorship Question — ${SPONSOR_TIER_CONFIG[formData.targetTier]?.titleEn}`)}`}
+                      className="font-bold text-brand-lime hover:underline flex items-center gap-1"
+                    >
+                      <Mail className="w-3 h-3" />
+                      <span>admin@e4s-usa.com</span>
+                    </a>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -386,21 +438,30 @@ export default function SponsorsPage() {
                   />
                 </div>
 
-                <div className="flex gap-2 justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowInquiryModal(false)}
-                    className="px-4 py-2 rounded-xl text-xs bg-muted hover:bg-muted/80 text-foreground"
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+                  <Link
+                    href={sponsorActionHref}
+                    className="text-[11px] font-bold text-brand-lime hover:underline"
                   >
-                    {isRtl ? "إلغاء" : "Cancel"}
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover flex items-center gap-1.5"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isRtl ? "إرسال الطلب" : "Submit Request"}</span>
-                  </button>
+                    Ready to subscribe? {sponsorActionLabel} →
+                  </Link>
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowInquiryModal(false)}
+                      className="px-4 py-2 rounded-xl text-xs bg-muted hover:bg-muted/80 text-foreground"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isSubmitting ? "Sending..." : "Send Question"}</span>
+                    </button>
+                  </div>
                 </div>
               </form>
             )}

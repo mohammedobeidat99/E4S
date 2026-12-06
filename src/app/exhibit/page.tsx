@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import {
   Building2,
   Check,
@@ -17,6 +19,9 @@ import {
   Rocket,
   Monitor,
   X,
+  Mail,
+  UserPlus,
+  MessageSquare,
 } from "lucide-react";
 import { submitSponsorInquiry } from "@/services/sponsorService";
 
@@ -193,6 +198,7 @@ const OPTIONAL_ADD_ONS: ExhibitorAddOn[] = [
 ];
 
 export default function ExhibitPage() {
+  const { user } = useAuth();
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -206,6 +212,9 @@ export default function ExhibitPage() {
     country: "United States",
     message: "",
   });
+
+  const exhibitorActionHref = user ? "/portal/exhibitor" : "/register?role=exhibitor";
+  const exhibitorActionLabel = user ? "Open Exhibitor Portal" : "Register as Exhibitor";
 
   const selectedPackage =
     EXHIBITOR_PACKAGES.find((p) => p.id === selectedPackageId) || EXHIBITOR_PACKAGES[0];
@@ -292,19 +301,27 @@ export default function ExhibitPage() {
           </div>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            <button
-              onClick={() => handleOpenInquiry("premier")}
+            <Link
+              href={exhibitorActionHref}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shadow-sm hover:shadow flex items-center gap-2"
             >
-              <Send className="w-4 h-4" />
-              <span>Reserve an Exhibitor Package</span>
+              <UserPlus className="w-4 h-4" />
+              <span>{exhibitorActionLabel}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleOpenInquiry("premier")}
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border hover:border-brand-lime text-foreground transition-all flex items-center gap-2 shadow-sm"
+            >
+              <Mail className="w-4 h-4 text-brand-lime" />
+              <span>Ask a Question (No Account Needed)</span>
             </button>
             <a
-              href="#exhibitor-packages"
+              href="mailto:admin@e4s-usa.com?subject=E4S%202027%20Exhibition%20Inquiry"
               className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-card hover:bg-muted border border-border text-foreground transition-all flex items-center gap-2 shadow-sm"
             >
-              <Layers className="w-4 h-4 text-brand-lime" />
-              <span>View Packages</span>
+              <Send className="w-4 h-4 text-brand-lime" />
+              <span>Email admin@e4s-usa.com</span>
             </a>
             <a
               href="#optional-add-ons"
@@ -378,17 +395,25 @@ export default function ExhibitPage() {
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-border">
-                    <button
-                      onClick={() => handleOpenInquiry(pkg.id)}
+                  <div className="mt-6 pt-4 border-t border-border space-y-2">
+                    <Link
+                      href={exhibitorActionHref}
                       className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                         pkg.highlight
                           ? "bg-brand-lime text-ink-void hover:bg-brand-limeHover"
-                          : "bg-muted hover:bg-muted/80 text-foreground border border-border"
+                          : "bg-muted hover:bg-muted/80 text-foreground border border-border hover:border-brand-lime"
                       }`}
                     >
-                      <span>Inquire Package</span>
+                      <span>{user ? "Book in Exhibitor Portal" : "Register & Book Booth"}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenInquiry(pkg.id)}
+                      className="w-full py-2 rounded-xl text-[11px] font-semibold text-muted-foreground hover:text-brand-lime hover:bg-brand-lime/5 transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Have a question? Email us</span>
                     </button>
                   </div>
                 </div>
@@ -491,22 +516,34 @@ export default function ExhibitPage() {
         <div className="rounded-2xl border border-border bg-card p-8 text-center sm:text-start flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2 justify-center sm:justify-start">
-              <Building2 className="w-5 h-5 text-brand-lime" />
-              <span>Ready to Exhibit at E4S 2027?</span>
+              <MessageSquare className="w-5 h-5 text-brand-lime" />
+              <span>Ready to Exhibit or Have Questions About a Booth?</span>
             </h3>
             <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Connect with researchers, industry leaders, policymakers, investors, and students at
-              North Carolina A&amp;T State University on June 15–16, 2027. Submit your exhibitor
-              inquiry and our exhibition team will reserve your space.
+              Create your Exhibitor account to book your booth and add-ons directly in the portal, or email our Exhibition Desk at{" "}
+              <a href="mailto:admin@e4s-usa.com" className="text-brand-lime font-semibold hover:underline">
+                admin@e4s-usa.com
+              </a>{" "}
+              with any questions—no account needed to inquire.
             </p>
           </div>
-          <button
-            onClick={() => handleOpenInquiry("premier")}
-            className="px-6 py-3 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shrink-0 shadow-sm flex items-center gap-2"
-          >
-            <Send className="w-4 h-4" />
-            <span>Book Exhibition Space</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenInquiry("premier")}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-card hover:bg-muted border border-border hover:border-brand-lime text-foreground transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <Mail className="w-3.5 h-3.5 text-brand-lime" />
+              <span>Ask a Question</span>
+            </button>
+            <Link
+              href={exhibitorActionHref}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover transition-all shadow-sm flex items-center gap-1.5"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{exhibitorActionLabel}</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -544,12 +581,22 @@ export default function ExhibitPage() {
               <form onSubmit={handleFormSubmit} className="space-y-4">
                 <div>
                   <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <Store className="w-4 h-4 text-brand-lime" />
-                    <span>Exhibitor Package Inquiry</span>
+                    <Mail className="w-4 h-4 text-brand-lime" />
+                    <span>Ask About Exhibiting (No Account Required)</span>
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Selected Package: <strong className="text-foreground">{selectedPackage.title}</strong> ({selectedPackage.priceDisplay})
+                    Topic: <strong className="text-foreground">{selectedPackage.title}</strong> ({selectedPackage.priceDisplay})
                   </p>
+                  <div className="mt-3 p-2.5 rounded-xl bg-brand-lime/10 border border-brand-lime/25 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-foreground/90">Prefer direct email?</span>
+                    <a
+                      href={`mailto:admin@e4s-usa.com?subject=${encodeURIComponent(`E4S 2027 Exhibition Question — ${selectedPackage.title}`)}`}
+                      className="font-bold text-brand-lime hover:underline flex items-center gap-1"
+                    >
+                      <Mail className="w-3 h-3" />
+                      <span>admin@e4s-usa.com</span>
+                    </a>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -601,84 +648,43 @@ export default function ExhibitPage() {
                 </div>
 
                 <div className="text-xs">
-                  <label className="block text-muted-foreground mb-1">Exhibitor Package</label>
-                  <select
-                    value={selectedPackageId}
-                    onChange={(e) => setSelectedPackageId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none"
-                  >
-                    {EXHIBITOR_PACKAGES.map((pkg) => (
-                      <option key={pkg.id} value={pkg.id}>
-                        {pkg.title} ({pkg.priceDisplay})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="text-xs">
-                  <label className="block text-muted-foreground mb-1.5">
-                    Optional Add-Ons (Select any)
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2.5 rounded-lg bg-background border border-border">
-                    {OPTIONAL_ADD_ONS.map((addon) => {
-                      const checked = selectedAddOnIds.includes(addon.id);
-                      return (
-                        <label
-                          key={addon.id}
-                          className="flex items-start gap-2 cursor-pointer text-[11px] p-1 rounded hover:bg-muted/50"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleAddOn(addon.id)}
-                            className="mt-0.5 rounded accent-brand-lime"
-                          />
-                          <span className="leading-snug">
-                            <span className="font-semibold text-foreground">{addon.title}</span>{" "}
-                            <span className="text-brand-lime font-mono">({addon.priceDisplay})</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg bg-brand-lime/10 border border-brand-lime/25 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-foreground">Estimated Total</span>
-                  <span className="text-base font-black font-display text-brand-lime">
-                    ${estimatedTotal.toLocaleString()} USD
-                  </span>
-                </div>
-
-                <div className="text-xs">
                   <label className="block text-muted-foreground mb-1">
-                    Additional Notes or Booth Preferences
+                    Your Question or Booth Inquiry *
                   </label>
                   <textarea
-                    rows={3}
+                    required
+                    rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Share any booth requirements, demo topics, or questions..."
+                    placeholder="Ask us anything about booth availability, floor plan, add-ons, or custom exhibition options..."
                     className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:border-brand-lime focus:outline-none resize-none"
                   />
                 </div>
 
-                <div className="flex gap-2 justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowInquiryModal(false)}
-                    className="px-4 py-2 rounded-xl text-xs bg-muted hover:bg-muted/80 text-foreground"
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+                  <Link
+                    href={exhibitorActionHref}
+                    className="text-[11px] font-bold text-brand-lime hover:underline"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSubmitting ? "Submitting..." : "Submit Inquiry"}</span>
-                  </button>
+                    Ready to book? {exhibitorActionLabel} →
+                  </Link>
+                  <div className="flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowInquiryModal(false)}
+                      className="px-4 py-2 rounded-xl text-xs bg-muted hover:bg-muted/80 text-foreground"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isSubmitting ? "Sending..." : "Send Question"}</span>
+                    </button>
+                  </div>
                 </div>
               </form>
             )}
