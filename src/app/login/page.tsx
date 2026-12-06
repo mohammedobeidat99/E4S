@@ -112,8 +112,8 @@ export default function LoginPage() {
                 ? "حسابك مسجل دخول حالياً"
                 : "Active Account Session"
               : isRtl
-              ? "تسجيل دخول الباحثين والمشاركين"
-              : "Researcher & Author Sign-In"}
+              ? "تسجيل الدخول إلى بوابة المؤتمر"
+              : "Conference Portal Sign-In"}
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
             {user
@@ -121,8 +121,8 @@ export default function LoginPage() {
                 ? "تفاصيل وحالة حسابك الحالي في مؤتمر E4S الدولي 2027"
                 : "Your current account credentials and accreditation status for E4S 2027"
               : isRtl
-              ? "الدخول المخصص لبوابة الباحثين لإدارة الأوراق العلمية ومتابعة نتائج التحكيم"
-              : "Dedicated access for authors to submit manuscripts and monitor peer review outcomes"}
+              ? "تسجيل الدخول لجميع المشاركين — المؤلفون، المحكّمون، الحضور، الرعاة، العارضون، والمتسابقون"
+              : "Sign in to access your E4S 2027 portal — Authors, Reviewers, Attendees, Sponsors, Exhibitors & Competitors"}
           </p>
         </div>
 
@@ -274,7 +274,7 @@ export default function LoginPage() {
               {/* Email Field */}
               <div>
                 <label className="block text-xs font-semibold text-foreground/90 mb-1.5">
-                  {isRtl ? "البريد الإلكتروني للباحث" : "Author Email Address"}
+                  {isRtl ? "البريد الإلكتروني" : "Email Address"}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-muted-foreground absolute start-3.5 top-3.5 pointer-events-none" />
@@ -283,7 +283,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="author@institution.edu"
+                    placeholder="name@organization.com"
                     className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-border bg-background hover:border-border/80 text-foreground text-xs sm:text-sm focus:border-brand-lime focus:ring-2 focus:ring-brand-lime/20 focus:outline-none transition-all"
                   />
                 </div>
@@ -345,26 +345,16 @@ export default function LoginPage() {
 
             {/* New Account Registration Callout */}
             <div className="mt-6 pt-5 border-t border-border text-center text-xs text-muted-foreground">
-              <span>{isRtl ? "ليس لديك حساب باحث حتى الآن؟" : "Don't have a researcher account?"}</span>{" "}
+              <span>{isRtl ? "ليس لديك حساب حتى الآن؟" : "Don't have an account yet?"}</span>{" "}
               <Link
                 href="/register"
                 className="font-bold text-brand-lime hover:underline transition-colors inline-block ms-1"
               >
-                {isRtl ? "إنشاء حساب وتوثيق الهوية ←" : "Register and verify your ID →"}
+                {isRtl ? "إنشاء حساب الآن ←" : "Register Now →"}
               </Link>
             </div>
           </div>
         )}
-
-        {/* Dedicated Admin Link */}
-        <div className="text-center pt-2">
-          <Link
-            href="/admin"
-            className="text-[11px] text-muted-foreground/75 hover:text-amber-500 transition-colors inline-block"
-          >
-            <span>{isRtl ? "لوحة الإدارة الرئيسية للمنظمين ←" : "Conference Organizers Admin Portal →"}</span>
-          </Link>
-        </div>
       </div>
     </div>
   );
