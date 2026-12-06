@@ -892,8 +892,10 @@ export class FirebaseAuthService implements IAuthService {
     const email = fbUser.email;
     const displayName = fbUser.displayName || email;
 
-    // Delete Firestore user profile
+    // Delete Firestore user profile and any linked sponsor/exhibitor records
     await deleteDoc(doc(db, "users", uid)).catch(() => {});
+    await deleteDoc(doc(db, "sponsors", `spn-${uid.slice(0, 12)}`)).catch(() => {});
+    await deleteDoc(doc(db, "exhibitors", `exh-${uid.slice(0, 12)}`)).catch(() => {});
 
     // Clean up user's notifications
     try {

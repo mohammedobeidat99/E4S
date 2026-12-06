@@ -415,7 +415,7 @@ export class FirebaseUserService implements IUserService {
     adminId?: string,
     adminName?: string
   ): Promise<void> {
-    const { db } = requireFirebaseServices();
+    const { auth, db } = requireFirebaseServices();
     const existing = await this.getUserById(userId);
 
     if (
@@ -425,20 +425,83 @@ export class FirebaseUserService implements IUserService {
       throw new Error("The primary administrator account cannot be deleted.");
     }
 
-    // 1. Write deleted_accounts tombstone so Firebase Auth login is immediately blocked
-    await setDoc(doc(db, "deleted_accounts", userId), {
-      userId,
-      email: existing?.email || "",
-      fullName: existing?.fullName || "",
-      deletedBy: adminId || "admin",
-      deletedByName: adminName || "Directorate Administrator",
-      deletedAt: serverTimestamp(),
-    });
+    // 1. Delete user from Firebase Authentication via server-side Admin API
+    let authDeleted = false;
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (idToken) {
+        const res = await fetch("/api/delete-user", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ userId }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.authDeleted) {
+          authDeleted = true;
+        } else {
+          console.warn("Firebase Auth deletion notice:", json?.error || res.statusText);
+        }
+      }
+    } catch (err) {
+      console.warn("Failed to call /api/delete-user:", err);
+    }
 
-    // 2. Delete user profile document
+    // 2. If Auth deletion did not run (e.g. Service Account not yet configured),
+    // write deleted_accounts tombstone so Firebase Auth login is immediately blocked.
+    if (!authDeleted) {
+      await setDoc(doc(db, "deleted_accounts", userId), {
+        userId,
+        email: existing?.email || "",
+        fullName: existing?.fullName || "",
+        deletedBy: adminId || "admin",
+        deletedByName: adminName || "Directorate Administrator",
+        deletedAt: serverTimestamp(),
+      });
+    } else {
+      await deleteDoc(doc(db, "deleted_accounts", userId)).catch(() => {});
+    }
+
+    // 3. Delete user profile document from Firestore
     await deleteDoc(doc(db, USERS_COLLECTION, userId));
 
-    // 3. Clean up user's notifications
+    // 4. Clean up any Sponsor or Exhibitor documents linked to this user
+    await deleteDoc(doc(db, "sponsors", `spn-${userId.slice(0, 12)}`)).catch(() => {});
+    await deleteDoc(doc(db, "exhibitors", `exh-${userId.slice(0, 12)}`)).catch(() => {});
+    if (existing?.email) {
+      try {
+        const normalizedEmail = existing.email.toLowerCase();
+        const [spSnap, exSnap] = await Promise.all([
+          getDocs(collection(db, "sponsors")),
+          getDocs(collection(db, "exhibitors")),
+        ]);
+        const batch = writeBatch(db);
+        let hasCleanup = false;
+        spSnap.docs.forEach((d) => {
+          if (String(d.data()?.contactEmail || "").toLowerCase() === normalizedEmail) {
+            batch.delete(d.ref);
+            hasCleanup = true;
+          }
+        });
+        exSnap.docs.forEach((d) => {
+          const data = d.data();
+          if (
+            data?.userId === userId ||
+            String(data?.contactEmail || "").toLowerCase() === normalizedEmail
+          ) {
+            batch.delete(d.ref);
+            hasCleanup = true;
+          }
+        });
+        if (hasCleanup) {
+          await batch.commit();
+        }
+      } catch {}
+    }
+
+    // 5. Clean up user's notifications
     try {
       const notifSnap = await getDocs(
         query(collection(db, "notifications"), where("userId", "==", userId))
@@ -450,7 +513,7 @@ export class FirebaseUserService implements IUserService {
       }
     } catch {}
 
-    // 4. Audit trail
+    // 6. Audit trail
     await auditService
       .logAction({
         action: "user_deleted_by_admin",
@@ -460,7 +523,7 @@ export class FirebaseUserService implements IUserService {
         targetId: userId,
         targetName: existing?.fullName || existing?.email || userId,
         targetType: "user",
-        details: { email: existing?.email || "" },
+        details: { email: existing?.email || "", authDeleted },
       })
       .catch(() => {});
   }
