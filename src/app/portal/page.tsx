@@ -196,13 +196,23 @@ export default function PortalOverviewPage() {
             </Link>
           )}
 
-          {(activeRole === "sponsor" || activeRole === "exhibitor") && (
+          {activeRole === "sponsor" && (
             <Link
               href="/portal/sponsor"
               className="px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all shrink-0 text-center flex items-center justify-center gap-1.5"
             >
+              <Award className="w-4 h-4" />
+              <span>{isRtl ? "إدارة باقات الرعاية" : "Manage Sponsorship"}</span>
+            </Link>
+          )}
+
+          {activeRole === "exhibitor" && (
+            <Link
+              href="/portal/exhibitor"
+              className="px-5 py-2.5 rounded-lg text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all shrink-0 text-center flex items-center justify-center gap-1.5"
+            >
               <Building2 className="w-4 h-4" />
-              <span>{isRtl ? "إدارة الجناح والرعاية" : "Manage Booth & Assets"}</span>
+              <span>{isRtl ? "إدارة الجناح والعارضين" : "Manage Exhibitor Booth"}</span>
             </Link>
           )}
 
@@ -510,12 +520,12 @@ export default function PortalOverviewPage() {
         </div>
       )}
 
-      {/* 3. SPONSOR & EXHIBITOR VIEW */}
-      {(activeRole === "sponsor" || activeRole === "exhibitor") && (
+      {/* 3A. SPONSOR VIEW */}
+      {activeRole === "sponsor" && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <h2 className="text-base font-bold font-display text-foreground mb-4">
-              {isRtl ? "مراحل الرعاية والمعرض التجاري" : "Sponsorship & Exhibition Milestones"}
+              Sponsorship Milestones
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-xl border border-border bg-muted/30">
@@ -523,8 +533,8 @@ export default function PortalOverviewPage() {
                   <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 1</span>
                   <CheckCircle2 className="w-4 h-4 text-brand-emerald" />
                 </div>
-                <h4 className="text-xs font-bold text-foreground">{isRtl ? "عقد الرعاية والجناح" : "Sponsorship Tier"}</h4>
-                <p className="text-[11px] text-muted-foreground mt-1">{isRtl ? "تم اعتماد الفئة" : "Tier Confirmed"}</p>
+                <h4 className="text-xs font-bold text-foreground">Sponsorship Tier</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Select &amp; Activate Package</p>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-muted/30">
@@ -532,8 +542,8 @@ export default function PortalOverviewPage() {
                   <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 2</span>
                   <Building2 className="w-4 h-4 text-brand-lime" />
                 </div>
-                <h4 className="text-xs font-bold text-foreground">{isRtl ? "تجهيز الجناح والمواد" : "Booth Assets & Logo"}</h4>
-                <p className="text-[11px] text-muted-foreground mt-1">{isRtl ? "رفع المواد التسويقية" : "Digital Collateral"}</p>
+                <h4 className="text-xs font-bold text-foreground">Brand Assets &amp; Logo</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Program &amp; Website Recognition</p>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-muted/30">
@@ -541,8 +551,8 @@ export default function PortalOverviewPage() {
                   <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 3</span>
                   <Award className="w-4 h-4 text-brand-emerald" />
                 </div>
-                <h4 className="text-xs font-bold text-foreground">{isRtl ? "تصاريح فريق العمل" : "Staff Badges & Passes"}</h4>
-                <p className="text-[11px] text-muted-foreground mt-1">{isRtl ? "بطاقات الدخول المخصصة" : "Booth Staff Access"}</p>
+                <h4 className="text-xs font-bold text-foreground">Delegation &amp; VIP Passes</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Executive &amp; Gala Seating</p>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-muted/30">
@@ -550,8 +560,100 @@ export default function PortalOverviewPage() {
                   <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 4</span>
                   <Sparkles className="w-4 h-4 text-brand-lime" />
                 </div>
-                <h4 className="text-xs font-bold text-foreground">{isRtl ? "الظهور الإعلامي والميداني" : "On-Site Exhibition"}</h4>
-                <p className="text-[11px] text-muted-foreground mt-1">{isRtl ? "لقاء الزوار والوفود" : "Live Delegate B2B"}</p>
+                <h4 className="text-xs font-bold text-foreground">Conference Presence</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Keynote &amp; Networking Visibility</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-brand-lime/10 text-brand-lime flex items-center justify-center mb-3">
+                  <Award className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-foreground">
+                  Sponsorship Packages &amp; Hub
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Select or upgrade your sponsorship tier (Diamond, Platinum, Gold, Silver, Academic, or Institutional), manage organization branding, and track invoices.
+                </p>
+              </div>
+              <Link
+                href="/portal/sponsor"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center justify-center"
+              >
+                <span>Open Sponsor Hub</span>
+                <ArrowIcon className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-brand-emerald/10 text-brand-emerald flex items-center justify-center mb-3">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-foreground">
+                  Sponsor Delegation Passes
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Issue and download official entry passes and VIP credentials for your sponsoring organization&apos;s delegates.
+                </p>
+              </div>
+              <Link
+                href="/portal/badge"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-border bg-muted hover:bg-muted/80 text-foreground transition-all text-center justify-center"
+              >
+                <span>Manage Passes</span>
+                <ArrowIcon className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3B. EXHIBITOR VIEW */}
+      {activeRole === "exhibitor" && (
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <h2 className="text-base font-bold font-display text-foreground mb-4">
+              Exhibition &amp; Booth Milestones
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl border border-border bg-muted/30">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 1</span>
+                  <CheckCircle2 className="w-4 h-4 text-brand-emerald" />
+                </div>
+                <h4 className="text-xs font-bold text-foreground">Booth Package</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Select Booth &amp; Add-Ons</p>
+              </div>
+
+              <div className="p-4 rounded-xl border border-border bg-muted/30">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 2</span>
+                  <Building2 className="w-4 h-4 text-brand-lime" />
+                </div>
+                <h4 className="text-xs font-bold text-foreground">Showcase Profile</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Logo, Bio &amp; Demo Details</p>
+              </div>
+
+              <div className="p-4 rounded-xl border border-border bg-muted/30">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 3</span>
+                  <Award className="w-4 h-4 text-brand-emerald" />
+                </div>
+                <h4 className="text-xs font-bold text-foreground">Booth Staff Passes</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Assign Exhibitor Team</p>
+              </div>
+
+              <div className="p-4 rounded-xl border border-border bg-muted/30">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase">Step 4</span>
+                  <Sparkles className="w-4 h-4 text-brand-lime" />
+                </div>
+                <h4 className="text-xs font-bold text-foreground">On-Site Exhibition</h4>
+                <p className="text-[11px] text-muted-foreground mt-1">Product Demos &amp; Leads</p>
               </div>
             </div>
           </div>
@@ -563,19 +665,17 @@ export default function PortalOverviewPage() {
                   <Building2 className="w-5 h-5" />
                 </div>
                 <h3 className="text-base font-bold text-foreground">
-                  {isRtl ? "بوابة إدارة الجناح ومواد الرعاية" : "Sponsor & Booth Management Hub"}
+                  Exhibitor Booth &amp; Packages Hub
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  {isRtl
-                    ? "قم برفع شعار الشركة فائق الدقة، ونبذة المؤسسة، والملفات التعريفية التي ستظهر على المنصة الرقمية وأجهزة المعرض."
-                    : "Upload high-resolution logos, company bio, and digital collateral for display on the digital portal and venue."}
+                  Book your exhibition booth (Premier, Standard, University, Career Fair, Startup, or Virtual), select add-ons, and manage your booth profile.
                 </p>
               </div>
               <Link
-                href="/portal/sponsor"
+                href="/portal/exhibitor"
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-gradient text-ink-void hover:opacity-95 transition-all text-center justify-center"
               >
-                <span>{isRtl ? "الدخول إلى مركز الرعاة" : "Open Sponsor Hub"}</span>
+                <span>Open Exhibitor Booth Hub</span>
                 <ArrowIcon className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -586,19 +686,17 @@ export default function PortalOverviewPage() {
                   <Award className="w-5 h-5" />
                 </div>
                 <h3 className="text-base font-bold text-foreground">
-                  {isRtl ? "تصاريح ممثلي المؤسسة والعارضين" : "Representative & Booth Passes"}
+                  Exhibitor Passes &amp; Badges
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  {isRtl
-                    ? "تأكيد واستخراج بطاقات الدخول الرسمية لمندوبي الشركة والعارضين المتواجدين في قاعة المؤتمر."
-                    : "Issue and download official entry passes and credentials for on-site company representatives."}
+                  Download official exhibition hall credentials and QR entry passes for your booth representatives.
                 </p>
               </div>
               <Link
                 href="/portal/badge"
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-border bg-muted hover:bg-muted/80 text-foreground transition-all text-center justify-center"
               >
-                <span>{isRtl ? "إدارة البطاقات والتصاريح" : "Manage Passes"}</span>
+                <span>Manage Exhibitor Passes</span>
                 <ArrowIcon className="w-3.5 h-3.5" />
               </Link>
             </div>

@@ -32,6 +32,7 @@ import {
   ExternalLink,
   Briefcase,
   CheckCircle2,
+  Store,
 } from "lucide-react";
 
 interface RoleNavConfig {
@@ -82,17 +83,30 @@ function getRoleNavConfig(role: string): RoleNavConfig {
       };
 
     case "sponsor":
+      return {
+        portalTitleEn: "SPONSOR PORTAL",
+        portalTitleAr: "بوابة الرعاة الرسميين",
+        roleBadgeEn: "Corporate Sponsor",
+        roleBadgeAr: "شريك راعي معتمد",
+        links: [
+          { href: "/portal", labelEn: "Sponsor Overview", labelAr: "نظرة عامة للراعي", icon: LayoutDashboard },
+          { href: "/portal/sponsor", labelEn: "Sponsorship Packages & Hub", labelAr: "باقات الرعاية والملف", icon: Award },
+          { href: "/portal/badge", labelEn: "Team Passes & Badges", labelAr: "تصاريح وبطاقات الفريق", icon: Building2 },
+          { href: "/portal/profile", labelEn: "Organization Profile", labelAr: "ملف المؤسسة والبيانات", icon: User },
+        ],
+      };
+
     case "exhibitor":
       return {
-        portalTitleEn: "SPONSOR & BOOTH PORTAL",
-        portalTitleAr: "بوابة الرعاة والعارضين",
-        roleBadgeEn: role === "sponsor" ? "Corporate Sponsor" : "Commercial Exhibitor",
-        roleBadgeAr: role === "sponsor" ? "شريك راعي معتمد" : "عارض تجاري وتقني",
+        portalTitleEn: "EXHIBITOR PORTAL",
+        portalTitleAr: "بوابة العارضين والأجنحة",
+        roleBadgeEn: "Conference Exhibitor",
+        roleBadgeAr: "عارض تجاري وتقني",
         links: [
-          { href: "/portal", labelEn: "Sponsor Overview", labelAr: "نظرة عامة للرعاة", icon: LayoutDashboard },
-          { href: "/portal/sponsor", labelEn: "Sponsor & Booth Hub", labelAr: "إدارة الجناح ومواد العرض", icon: Building2 },
-          { href: "/portal/badge", labelEn: "Team Passes & Badges", labelAr: "تصاريح وبطاقات الفريق", icon: Award },
-          { href: "/portal/profile", labelEn: "Organization Profile", labelAr: "ملف المؤسسة والبيانات", icon: User },
+          { href: "/portal", labelEn: "Exhibitor Overview", labelAr: "نظرة عامة للعارض", icon: LayoutDashboard },
+          { href: "/portal/exhibitor", labelEn: "Exhibitor Booth & Packages", labelAr: "باقات العارضين والجناح", icon: Store },
+          { href: "/portal/badge", labelEn: "Exhibitor Passes & Badges", labelAr: "تصاريح وبطاقات العارضين", icon: Award },
+          { href: "/portal/profile", labelEn: "Company Profile", labelAr: "ملف الشركة والبيانات", icon: User },
         ],
       };
 

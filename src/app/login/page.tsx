@@ -69,12 +69,17 @@ export default function LoginPage() {
       const userRoles = ((signedInProfile as { roles?: string[] } | null)?.roles || []).map((r) =>
         r.toLowerCase()
       );
-      const isSponsorOrExhibitor =
-        userRole === "sponsor" ||
+      const isExhibitor =
         userRole === "exhibitor" ||
-        userRoles.includes("sponsor") ||
-        userRoles.includes("exhibitor");
-      const defaultPortal = isSponsorOrExhibitor ? "/portal/sponsor" : "/portal";
+        (userRole !== "sponsor" && userRoles.includes("exhibitor"));
+      const isSponsor =
+        userRole === "sponsor" ||
+        (!isExhibitor && userRoles.includes("sponsor"));
+      const defaultPortal = isExhibitor
+        ? "/portal/exhibitor"
+        : isSponsor
+        ? "/portal/sponsor"
+        : "/portal";
       const safeTarget =
         redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//") && !redirectParam.startsWith("/admin")
           ? redirectParam
@@ -231,10 +236,24 @@ export default function LoginPage() {
             {/* Actions */}
             <div className="space-y-2.5 pt-2">
               <Link
-                href="/portal"
+                href={
+                  user.role === "exhibitor"
+                    ? "/portal/exhibitor"
+                    : user.role === "sponsor"
+                    ? "/portal/sponsor"
+                    : "/portal"
+                }
                 className="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-brand-lime text-ink-void hover:bg-brand-limeHover shadow-sm transition-all flex items-center justify-center gap-2"
               >
-                <span>{isRtl ? "الانتقال إلى لوحة المشارك والباحث" : "Go to Participant & Author Portal"}</span>
+                <span>
+                  {user.role === "exhibitor"
+                    ? "Go to Exhibitor Portal"
+                    : user.role === "sponsor"
+                    ? "Go to Sponsor Portal"
+                    : isRtl
+                    ? "الانتقال إلى لوحة المشارك والباحث"
+                    : "Go to Participant & Author Portal"}
+                </span>
                 <ArrowIcon className="w-4 h-4" />
               </Link>
 

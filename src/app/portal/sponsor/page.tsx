@@ -179,7 +179,7 @@ export default function SponsorPortalPage() {
     return (
       <div className="p-12 text-center text-muted-foreground text-xs">
         <div className="w-6 h-6 border-2 border-brand-lime border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        Loading Sponsor &amp; Exhibitor Portal...
+        Loading Sponsor Portal...
       </div>
     );
   }
@@ -306,7 +306,7 @@ export default function SponsorPortalPage() {
             </span>
           </div>
           <h1 className="text-2xl font-black font-display text-foreground">
-            {sponsor.companyName} — Sponsor &amp; Exhibitor Hub
+            {sponsor.companyName} — Sponsor Hub
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
             Manage your sponsorship subscription, exhibition booth details, company branding, and delegation passes for E4S 2027.
