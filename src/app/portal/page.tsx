@@ -92,8 +92,8 @@ export default function PortalOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Email Verification Step Banner (If not yet verified) */}
-      {user && !user.isEmailVerified && (
+      {/* Email Verification Step Banner (Hidden once email is verified OR account is approved by Directorate) */}
+      {user && !user.isEmailVerified && user.verificationStatus !== "approved" && (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3.5">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">

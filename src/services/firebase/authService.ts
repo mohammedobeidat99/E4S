@@ -7,6 +7,7 @@ import {
   onAuthStateChanged,
   onIdTokenChanged,
   reauthenticateWithCredential,
+  reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -504,10 +505,21 @@ export class FirebaseAuthService implements IAuthService {
     }
     syncSessionCookie(tokenResult.token);
 
+    if (!fbUser.emailVerified) {
+      await reload(fbUser).catch(() => {});
+    }
+
     const userSnap = await getDoc(doc(db, "users", fbUser.uid));
     const docData = userSnap.exists()
       ? (userSnap.data() as Record<string, unknown>)
       : undefined;
+
+    if (fbUser.emailVerified && docData && docData.isEmailVerified !== true) {
+      await updateDoc(doc(db, "users", fbUser.uid), {
+        isEmailVerified: true,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
 
     return mapFirebaseUserToProfile(fbUser, docData, tokenResult.claims);
   }

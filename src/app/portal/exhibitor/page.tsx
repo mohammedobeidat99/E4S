@@ -282,13 +282,23 @@ export default function ExhibitorPortalPage() {
             </p>
           </div>
           {exhibitor && (
-            <button
-              type="button"
-              onClick={() => setShowPackagePicker(false)}
-              className="px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground"
-            >
-              Back to My Booth
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={!selectedPackageId || isSubmittingPackage}
+                onClick={handleConfirmPackage}
+                className="px-4 py-2 rounded-lg bg-brand-lime hover:opacity-95 text-ink-void text-xs font-bold shadow-sm disabled:opacity-50"
+              >
+                {isSubmittingPackage ? "Saving..." : "Save Package & Add-Ons"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPackagePicker(false)}
+                className="px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground"
+              >
+                Back to My Booth
+              </button>
+            </div>
           )}
         </div>
 
@@ -418,8 +428,8 @@ export default function ExhibitorPortalPage() {
           </div>
         </div>
 
-        {/* Sticky Summary & Confirm Bar */}
-        <div className="rounded-2xl border border-brand-lime/30 bg-card p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Sticky Summary & Confirm Bar (always visible at bottom of viewport) */}
+        <div className="sticky bottom-4 z-30 rounded-2xl border-2 border-brand-lime/50 bg-card/95 backdrop-blur-md p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             {chosenPkg ? (
               <>
