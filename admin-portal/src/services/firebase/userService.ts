@@ -428,22 +428,24 @@ export class FirebaseUserService implements IUserService {
     // 1. Delete user from Firebase Authentication via server-side Admin API
     let authDeleted = false;
     try {
-      const idToken = await auth.currentUser?.getIdToken();
+      const idToken = await auth.currentUser?.getIdToken().catch(() => null);
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
       if (idToken) {
-        const res = await fetch("/api/delete-user", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({ userId, email: existing?.email || "" }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (res.ok && json.authDeleted) {
-          authDeleted = true;
-        } else {
-          console.warn("Firebase Auth deletion notice:", json?.error || res.statusText);
-        }
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+      const res = await fetch("/api/delete-user", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ userId, email: existing?.email || "" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.authDeleted) {
+        authDeleted = true;
+      } else {
+        console.warn("Firebase Auth deletion notice:", json?.error || res.statusText);
       }
     } catch (err) {
       console.warn("Failed to call /api/delete-user:", err);
