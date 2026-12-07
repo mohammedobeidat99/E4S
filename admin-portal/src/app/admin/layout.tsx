@@ -142,6 +142,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { href: "/admin/content", labelEn: "Content & CMS Blocks", labelAr: "إدارة المحتوى وفقرات الصفحة", icon: Layers },
         { href: "/admin/speakers", labelEn: "Speakers & Keynotes", labelAr: "المتحدثون والخبراء", icon: Mic },
         { href: "/admin/committee", labelEn: "Committee & Chairs", labelAr: "رؤساء المؤتمر واللجنة التوجيهية", icon: Award },
+        { href: "/admin/partners", labelEn: "Partners & Universities", labelAr: "الشركاء والجامعات", icon: Globe },
       ],
     },
     {

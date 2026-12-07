@@ -2,11 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useI18n } from "@/context/I18nContext";
-import { SPONSORS_LIST } from "@/config/site";
-import { getSponsors } from "@/services/sponsorService";
-import { SponsorProfile } from "@/contracts/sponsors";
+import { partnerService, PartnerProfile } from "@/services/partnerService";
 import { HomeBlock } from "@/contracts/cms";
 import { Award, ArrowRight, ArrowLeft } from "lucide-react";
 
@@ -18,36 +15,23 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
   const { isRtl } = useI18n();
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
-  const [sponsors, setSponsors] = useState<any[]>(SPONSORS_LIST);
+  const [partners, setPartners] = useState<PartnerProfile[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getSponsors().then((list) => {
-      if (list && list.length > 0) {
-        const mapped = list.map((sp: SponsorProfile) => ({
-          name: isRtl ? sp.companyNameAr || sp.companyName : sp.companyName,
-          tier: sp.tier,
-          tierAr: sp.tier === "diamond" ? "شريك ماسي" : sp.tier === "platinum" ? "شريك بلاتيني" : "شريك أكاديمي",
-          logoText: sp.companyName.split(" ").map((w) => w[0]).slice(0, 3).join(""),
-          logoUrl: sp.logoUrl,
-        }));
-        setSponsors(mapped);
-      }
-    }).catch(() => {});
-  }, [isRtl]);
+    const unsub = partnerService.subscribe((list) => {
+      setPartners(list);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, []);
 
-  const badgeText = isRtl
-    ? block?.badgeAr || "الهيئات الراعية والشركاء"
-    : block?.badgeEn || "PARTNERS & SUPPORTERS";
-
-  const headlineText = isRtl
-    ? block?.headlineAr || "الشركاء والجهات الراعية للدورة الأولى"
-    : block?.headlineEn || "Partners & Supporting Organizations";
-
-  const subtitleText = isRtl
-    ? block?.subtitleAr ||
-      "مؤسسات وهيئات وطنية ودولية تدعم ريادة الابتكار والبحث العلمي المتقدم."
-    : block?.subtitleEn ||
-      "Premier academic councils, sovereign funds, and industry leaders supporting scientific innovation.";
+  const badgeText = block?.badgeEn || "OUR PARTNERS";
+  const headlineText =
+    block?.headlineEn || "Supported by Global Leaders & Universities";
+  const subtitleText =
+    block?.subtitleEn ||
+    "Proudly hosted by North Carolina A&T State University in collaboration with distinguished partners.";
 
   return (
     <section className="py-20 bg-background border-t border-border transition-colors duration-200">
@@ -66,44 +50,88 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
           </p>
         </div>
 
-        {/* Sponsors Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {sponsors.map((sp, idx) => (
-            <div
-              key={idx}
-              className="rounded-xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm"
-            >
-              {sp.logoUrl ? (
-                <div className="relative size-14 rounded-xl overflow-hidden bg-muted border border-border">
-                  <Image
-                    src={sp.logoUrl}
-                    alt={sp.name}
-                    fill
-                    sizes="56px"
-                    className="object-cover object-center"
-                  />
+        {/* Partners Grid */}
+        {loading ? (
+          <div className="py-8 text-center text-xs text-muted-foreground">
+            Loading partners...
+          </div>
+        ) : partners.length === 0 ? (
+          <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center">
+            <Award className="w-7 h-7 text-brand-lime/70 mx-auto mb-2" />
+            <p className="text-sm font-semibold text-foreground">
+              Official E4S 2027 Partners &amp; Universities will be announced soon
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Interested in partnering with E4S 2027? Explore our sponsorship and partnership opportunities below.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {partners.map((p) => {
+              const initials = p.name
+                .split(" ")
+                .filter(Boolean)
+                .map((w) => w[0])
+                .slice(0, 3)
+                .join("")
+                .toUpperCase();
+
+              const cardInner = (
+                <>
+                  {p.logoUrl ? (
+                    <div className="w-16 h-16 rounded-xl bg-white p-2 border border-border flex items-center justify-center overflow-hidden">
+                      <img
+                        src={p.logoUrl}
+                        alt={p.name}
+                        className="max-w-full max-h-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="size-16 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-lg border border-border">
+                      {initials}
+                    </div>
+                  )}
+                  <h4 className="mt-3 text-xs font-bold text-foreground">
+                    {p.name}
+                  </h4>
+                  <span className="mt-1 text-[10px] uppercase font-semibold text-brand-emerald">
+                    {p.category}
+                  </span>
+                </>
+              );
+
+              if (p.websiteUrl) {
+                return (
+                  <a
+                    key={p.id}
+                    href={p.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm"
+                  >
+                    {cardInner}
+                  </a>
+                );
+              }
+
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm"
+                >
+                  {cardInner}
                 </div>
-              ) : (
-                <div className="size-14 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-lg border border-border">
-                  {sp.logoText}
-                </div>
-              )}
-              <h4 className="mt-3 text-xs font-bold text-foreground">
-                {sp.name}
-              </h4>
-              <span className="mt-1 text-[10px] uppercase font-semibold text-brand-emerald">
-                {isRtl ? sp.tierAr : sp.tier}
-              </span>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="mt-10 text-center">
           <Link
             href="/sponsors"
             className="text-xs font-medium text-muted-foreground hover:text-brand-lime transition-colors inline-flex items-center gap-1.5"
           >
-            <span>{isRtl ? "استكشف باقات الرعاية والفرص المتاحة" : "Explore sponsorship prospectus & partnership packages"}</span>
+            <span>Explore sponsorship prospectus &amp; partnership packages</span>
             <ArrowIcon className="size-3.5" />
           </Link>
         </div>
