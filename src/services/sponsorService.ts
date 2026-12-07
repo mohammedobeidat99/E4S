@@ -18,69 +18,7 @@ const STORAGE_KEY_SPONSORS = "e4s_sponsors_list_v1";
 const STORAGE_KEY_INQUIRIES = "e4s_sponsor_inquiries_v1";
 const STORAGE_KEY_BOOTHS = "e4s_exhibitor_booths_v1";
 
-const INITIAL_SPONSORS: SponsorProfile[] = [
-  {
-    id: "sp-01",
-    companyName: "Siemens Energy Global",
-    companyNameAr: "سيمنز للطاقة العالمية",
-    tier: "diamond",
-    logoUrl: "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?w=300&auto=format&fit=crop&q=80",
-    websiteUrl: "https://www.siemens-energy.com",
-    descriptionEn: "Global pioneer in pure-play renewable energy systems, grid stabilization, and green hydrogen solutions.",
-    descriptionAr: "الرائد العالمي في حلول طاقة الهيدروجين الأخضر والشبكات الذكية لتوليد الطاقة النظيفة.",
-    contactEmail: "alliances@siemens-energy.com",
-    contactPhone: "+1 (336) 555-0192",
-    boothNumber: "A-101",
-    boothDimensionsM2: 24,
-    allocatedBadges: [
-      { fullName: "Dr. Marcus Vance", email: "m.vance@siemens.com", title: "VP Hydrogen Tech" },
-      { fullName: "Elena Rostova", email: "e.rostova@siemens.com", title: "Chief Sustainability Architect" },
-    ],
-    status: "confirmed",
-    createdAt: "2026-11-01T10:00:00Z",
-    updatedAt: "2026-11-10T12:00:00Z",
-  },
-  {
-    id: "sp-02",
-    companyName: "Duke Energy Clean Transition",
-    companyNameAr: "مؤسسة ديوك للطاقة النظيفة",
-    tier: "platinum",
-    logoUrl: "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=300&auto=format&fit=crop&q=80",
-    websiteUrl: "https://www.duke-energy.com",
-    descriptionEn: "Powering North Carolina and the Southeast with carbon-neutral transmission and community solar grids.",
-    descriptionAr: "شريك التحول الطاقي المستدام في ولاية كارولاينا الشمالية والشبكات الشمسية المجتمعية.",
-    contactEmail: "partnerships@duke-energy.com",
-    contactPhone: "+1 (336) 555-0144",
-    boothNumber: "B-201",
-    boothDimensionsM2: 16,
-    allocatedBadges: [
-      { fullName: "Sarah Jenkins, PE", email: "s.jenkins@duke-energy.com", title: "Director of Grid Innovation" }
-    ],
-    status: "confirmed",
-    createdAt: "2026-11-04T14:30:00Z",
-    updatedAt: "2026-11-12T09:15:00Z",
-  },
-  {
-    id: "sp-03",
-    companyName: "North Carolina Clean Energy Technology Center",
-    companyNameAr: "مركز كارولاينا الشمالية لتقنيات الطاقة النظيفة",
-    tier: "academic_partner",
-    logoUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=80",
-    websiteUrl: "https://nccleantech.ncsu.edu",
-    descriptionEn: "Advancing clean energy economy, technology development, and industrial policy across North Carolina.",
-    descriptionAr: "تعزيز سياسات الاقتصاد الدائري وتطوير ابتكارات الطاقة النظيفة في المؤسسات الأكاديمية.",
-    contactEmail: "clean-energy@ncat.edu",
-    contactPhone: "+1 (336) 285-4000",
-    boothNumber: "C-305",
-    boothDimensionsM2: 0,
-    allocatedBadges: [
-      { fullName: "Prof. Kenneth Alston", email: "k.alston@ncat.edu", title: "Executive Director" }
-    ],
-    status: "confirmed",
-    createdAt: "2026-11-08T11:00:00Z",
-    updatedAt: "2026-11-08T11:00:00Z",
-  },
-];
+const INITIAL_SPONSORS: SponsorProfile[] = [];
 
 const INITIAL_BOOTHS: ExhibitorBooth[] = [
   {

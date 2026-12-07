@@ -162,27 +162,38 @@ export default function SponsorsPage() {
             <div>
               <h2 className="text-xl font-bold font-display text-foreground flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-brand-lime" />
-                <span>{isRtl ? "الشركاء الرسميون لمؤتمر E4S 2027" : "E4S 2027 Strategic Partners & Sponsors"}</span>
+                <span>E4S 2027 Strategic Sponsors</span>
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                {isRtl
-                  ? "المؤسسات والشركات العالمية الرائدة الداعمة لمؤتمر الطاقة والهندسة والبيئة والاستدامة"
-                  : "Leading energy systems corporations and accredited research centers accelerating the sustainable transition."}
+                Leading energy systems corporations and accredited research centers accelerating the sustainable transition.
               </p>
             </div>
             <span className="text-xs text-brand-lime font-mono font-bold">
-              {sponsors.length} {isRtl ? "شركاء مؤكدون" : "Confirmed Partners"}
+              {sponsors.filter((sp) => sp.status === "confirmed").length} Confirmed Sponsors
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {sponsors.map((sp) => {
-              const tierConfig = SPONSOR_TIER_CONFIG[sp.tier];
-              return (
-                <div
-                  key={sp.id}
-                  className="rounded-xl border border-border bg-background p-5 hover:border-brand-lime/40 transition-all flex flex-col justify-between group shadow-sm"
-                >
+          {sponsors.filter((sp) => sp.status === "confirmed").length === 0 ? (
+            <div className="py-10 text-center rounded-xl border border-dashed border-border bg-background/50">
+              <Award className="w-8 h-8 text-brand-lime/70 mx-auto mb-2.5" />
+              <p className="text-sm font-semibold text-foreground">
+                Official E4S 2027 Sponsors will be announced soon
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Become one of our founding sponsors by selecting a sponsorship tier below.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {sponsors
+                .filter((sp) => sp.status === "confirmed")
+                .map((sp) => {
+                  const tierConfig = SPONSOR_TIER_CONFIG[sp.tier];
+                  return (
+                    <div
+                      key={sp.id}
+                      className="rounded-xl border border-border bg-background p-5 hover:border-brand-lime/40 transition-all flex flex-col justify-between group shadow-sm"
+                    >
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
@@ -218,10 +229,11 @@ export default function SponsorsPage() {
                       {sp.boothDimensionsM2 > 0 ? `${sp.boothDimensionsM2} m² Exhibition` : "Academic"}
                     </span>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         {/* Tier Cards Grid */}
