@@ -579,7 +579,7 @@ export class FirebasePaperService implements IPaperService {
         body: finalBody,
         badgeText: `Editorial Decision: ${decisionLabel}`,
         ctaLabel: "View Submission in Portal",
-        ctaUrl: `https://conference.xmergllc.com/portal/submissions/${paper.id}`,
+        ctaUrl: `https://e4s-2027-conference.netlify.app/portal/submissions/${paper.id}`,
       });
       emailSent = res.sent;
     }
@@ -696,7 +696,7 @@ export class FirebasePaperService implements IPaperService {
             `Thank you for your contribution to scientific excellence,\nE4S 2027 Scientific Committee`,
           badgeText: "Peer Review Assignment",
           ctaLabel: "Open Reviewer Portal",
-          ctaUrl: "https://conference.xmergllc.com/portal",
+          ctaUrl: "https://e4s-2027-conference.netlify.app/portal",
         })
       )
     );
@@ -740,7 +740,7 @@ export class FirebasePaperService implements IPaperService {
           `Warm regards,\nE4S 2027 Conference Editorial Secretariat`,
         badgeText: "Peer Review Feedback Available",
         ctaLabel: "Read Reviewer Feedback",
-        ctaUrl: `https://conference.xmergllc.com/portal/submissions/${existing.id}`,
+        ctaUrl: `https://e4s-2027-conference.netlify.app/portal/submissions/${existing.id}`,
       });
     }
 

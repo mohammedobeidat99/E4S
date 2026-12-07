@@ -42,6 +42,61 @@ import {
   Ticket,
 } from "lucide-react";
 
+const COUNTRIES_LIST: string[] = [
+  "United States",
+  "Jordan",
+  "United Arab Emirates",
+  "Saudi Arabia",
+  "Qatar",
+  "Kuwait",
+  "Bahrain",
+  "Oman",
+  "Egypt",
+  "Lebanon",
+  "Palestine",
+  "Iraq",
+  "Morocco",
+  "Tunisia",
+  "Algeria",
+  "United Kingdom",
+  "Canada",
+  "Germany",
+  "France",
+  "Italy",
+  "Spain",
+  "Netherlands",
+  "Switzerland",
+  "Sweden",
+  "Norway",
+  "Turkey",
+  "India",
+  "Pakistan",
+  "China",
+  "Japan",
+  "South Korea",
+  "Singapore",
+  "Malaysia",
+  "Indonesia",
+  "Australia",
+  "New Zealand",
+  "Brazil",
+  "Mexico",
+  "South Africa",
+  "Nigeria",
+  "Kenya",
+  "Other",
+];
+
+const ACADEMIC_DEGREES: string[] = [
+  "Ph.D. / Doctorate",
+  "Master's (M.Sc. / M.A. / MBA)",
+  "Bachelor's (B.Sc. / B.A. / B.Eng.)",
+  "M.D. / Professional Doctorate",
+  "Associate / Diploma",
+  "Undergraduate Student",
+  "Other",
+];
+
 const INITIAL_FORM: RegistrationFormData = {
   email: "",
   password: "",
@@ -51,16 +106,16 @@ const INITIAL_FORM: RegistrationFormData = {
   fullName: "",
   fullNameArabic: "",
   gender: "male",
-  dateOfBirth: "1995-05-15",
-  nationality: "Jordanian",
+  dateOfBirth: "",
+  nationality: "United States",
   countryOfResidence: "United States",
-  city: "Greensboro",
-  phoneNumber: "+1 336 ",
+  city: "",
+  phoneNumber: "",
   title: "Dr.",
   institution: "",
   department: "",
-  position: "Senior Researcher",
-  academicDegree: "Ph.D.",
+  position: "",
+  academicDegree: "",
   orcid: "",
   linkedin: "",
   participationType: "Presenter",
@@ -106,21 +161,14 @@ interface RoleOption {
 const ROLE_OPTIONS: RoleOption[] = [
   {
     role: "author",
-    titleEn: "Research Author",
-    titleAr: "مؤلف وباحث علمي",
-    descEn: "Submit abstracts and full papers to technical tracks for double-blind review.",
-    descAr: "تقديم ملخصات وأوراق بحثية محكمة للمسارات الأربعة للمؤتمر.",
+    titleEn: "Author / Attendee",
+    titleAr: "مؤلف / مشارك وحاضر للمؤتمر",
+    descEn:
+      "Submit abstracts and full papers to technical tracks for double-blind review or register as an attendee (no paper submission is required).",
+    descAr:
+      "تقديم ملخصات وأوراق بحثية محكمة للمسارات العلمية أو التسجيل كحاضر للمؤتمر (بدون اشتراط تقديم ورقة بحثية).",
     icon: BookOpen,
-    tag: "Call for Papers",
-  },
-  {
-    role: "attendee",
-    titleEn: "Conference Delegate",
-    titleAr: "مشارك وحاضر للمؤتمر",
-    descEn: "Attend technical sessions, keynote addresses, and partner networking events.",
-    descAr: "حضور الجلسات العلمية والخطابات الرئيسية وحلقات التواصل والتشبيك.",
-    icon: Ticket,
-    tag: "Delegates",
+    tag: "Papers & Delegates",
   },
   {
     role: "student_competitor",
@@ -890,7 +938,7 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "تاريخ الميلاد *" : "Date of Birth *"}
+                    Date of Birth (Optional)
                   </label>
                   <input
                     type="date"
@@ -902,7 +950,7 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "رقم الهاتف مع رمز الدولة *" : "Phone Number (with country code) *"}
+                    Phone Number (with country code) *
                   </label>
                   <div className="relative">
                     <Phone className="size-4 text-muted-foreground absolute start-3 top-3" />
@@ -919,33 +967,41 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الجنسية *" : "Nationality *"}
+                    Nationality *
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.nationality}
                     onChange={(e) => updateField("nationality", e.target.value)}
-                    placeholder="e.g. American, Jordanian, Egyptian"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
+                  >
+                    {COUNTRIES_LIST.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "دولة الإقامة *" : "Country of Residence *"}
+                    Country of Residence *
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.countryOfResidence}
                     onChange={(e) => updateField("countryOfResidence", e.target.value)}
-                    placeholder="e.g. United States"
                     className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
+                  >
+                    {COUNTRIES_LIST.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "المدينة *" : "City *"}
+                    City (Optional)
                   </label>
                   <input
                     type="text"
@@ -985,7 +1041,7 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الكلية / القسم *" : "Department / Faculty *"}
+                    Department / Faculty (Optional)
                   </label>
                   <input
                     type="text"
@@ -998,7 +1054,7 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "المسمى الوظيفي / الأكاديمي" : "Job Title / Position"}
+                    Job Title / Position (Optional)
                   </label>
                   <input
                     type="text"
@@ -1011,15 +1067,20 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الدرجة العلمية" : "Academic Degree"}
+                    Academic Degree (Optional)
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.academicDegree}
                     onChange={(e) => updateField("academicDegree", e.target.value)}
-                    placeholder="e.g. Ph.D. / M.Sc. / B.Sc."
                     className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
+                  >
+                    <option value="">Select Academic Degree (Optional)</option>
+                    {ACADEMIC_DEGREES.map((deg) => (
+                      <option key={deg} value={deg}>
+                        {deg}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -1245,7 +1306,7 @@ function RegisterWizardContent() {
 
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                      LinkedIn / Scholar URL
+                      LinkedIn / Scholar URL (Optional)
                     </label>
                     <input
                       type="url"

@@ -338,7 +338,7 @@ export class FirebaseUserService implements IUserService {
         body: emailBody,
         badgeText: `Account Status: ${statusLabel}`,
         ctaLabel: "Open Participant Portal",
-        ctaUrl: "https://conference.xmergllc.com/portal/profile",
+        ctaUrl: "https://e4s-2027-conference.netlify.app/portal/profile",
       });
     }
 
@@ -403,7 +403,7 @@ export class FirebaseUserService implements IUserService {
           `Best regards,\nE4S 2027 Conference Secretariat`,
         badgeText: "Role Assignment Update",
         ctaLabel: "Access Your Portal",
-        ctaUrl: "https://conference.xmergllc.com/portal",
+        ctaUrl: "https://e4s-2027-conference.netlify.app/portal",
       });
     }
 

@@ -71,7 +71,7 @@ export default function AdminCommunicationsPage() {
           body: broadcastMessage.trim(),
           badgeText: "Official Conference Announcement",
           ctaLabel: "Visit Conference Portal",
-          ctaUrl: "https://conference.xmergllc.com/portal",
+          ctaUrl: "https://e4s-2027-conference.netlify.app/portal",
         });
       }
 

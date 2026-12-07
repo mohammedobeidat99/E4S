@@ -412,7 +412,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
               {/* Public Site Quick Link */}
               <a
-                href="https://conference.xmergllc.com"
+                href="https://e4s-2027-conference.netlify.app"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 rounded-lg border border-border text-xs font-semibold text-foreground hover:text-amber-500 transition-colors hidden md:inline-flex items-center shadow-sm"

@@ -429,7 +429,7 @@ class MockPaperService implements IPaperService {
     // Dynamic decision email dispatch
     const defaultSubject = `[E4S 2027] Editorial Decision: ${paper.paperCode} - ${paper.title}`;
     const defaultBody = emailBody || 
-      `Dear ${paper.primaryAuthorName},\n\nThe editorial board for Track "${paper.trackId.toUpperCase()}" has reviewed your submission "${paper.title}".\n\nDecision: ${decision.toUpperCase()}\n\nEditorial Notes:\n${note}\n\nPlease log in to your author portal at https://conference.xmergllc.com/portal/submissions/${paper.id} to view the next steps.\n\nBest regards,\nE4S 2027 Editorial Committee`;
+      `Dear ${paper.primaryAuthorName},\n\nThe editorial board for Track "${paper.trackId.toUpperCase()}" has reviewed your submission "${paper.title}".\n\nDecision: ${decision.toUpperCase()}\n\nEditorial Notes:\n${note}\n\nPlease log in to your author portal at https://e4s-2027-conference.netlify.app/portal/submissions/${paper.id} to view the next steps.\n\nBest regards,\nE4S 2027 Editorial Committee`;
 
     await notificationService.createNotification({
       userId: paper.primaryAuthorId,

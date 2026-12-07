@@ -31,7 +31,9 @@ function buildBrandedHtmlEmail(params: {
   const safeSubject = escapeHtml(params.subject);
   const safeBadge = escapeHtml(params.badgeText || "Official Conference Notification");
   const formattedBody = escapeHtml(params.body).replace(/\r?\n/g, "<br/>");
-  const ctaUrl = params.ctaUrl || "https://conference.xmergllc.com/portal";
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://e4s-2027-conference.netlify.app").replace(/\/$/, "");
+  const siteHost = siteUrl.replace(/^https?:\/\//, "");
+  const ctaUrl = params.ctaUrl || `${siteUrl}/portal`;
   const ctaLabel = escapeHtml(params.ctaLabel || "Open Conference Portal");
 
   return `<!DOCTYPE html>
@@ -90,7 +92,7 @@ function buildBrandedHtmlEmail(params: {
             <td style="padding:20px 32px;background-color:#0d1320;border-top:1px solid #1f2937;font-size:11px;line-height:1.6;color:#94a3b8;">
               <strong style="color:#e2e8f0;">E4S International Conference 2027 Secretariat</strong><br/>
               Hosted by North Carolina A&amp;T State University &bull; Greensboro, NC, USA<br/>
-              June 15–16, 2027 &bull; <a href="https://conference.xmergllc.com" style="color:#84cc16;text-decoration:none;">conference.xmergllc.com</a>
+              June 15–16, 2027 &bull; <a href="${siteUrl}" style="color:#84cc16;text-decoration:none;">${siteHost}</a>
             </td>
           </tr>
         </table>
