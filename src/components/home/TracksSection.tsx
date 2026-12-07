@@ -158,22 +158,16 @@ export function TracksSection({ block }: TracksSectionProps) {
                   </div>
                 </div>
 
-                {/* Card Footer: Track Chair */}
-                {track.chairName && (
-                  <div className="mt-6 pt-3.5 border-t border-border/70 flex items-center justify-between text-xs text-muted-foreground">
-                    <div>
-                      <span className="font-semibold text-foreground/90">{track.chairName}</span>
-                      <span className="block text-[10px]">{track.chairAffiliation}</span>
-                    </div>
-                    <Link
-                      href={`/call-for-papers#${track.id}`}
-                      className="text-xs font-semibold text-brand-lime hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>{isRtl ? "تقديم ورقة" : "Submit"}</span>
-                      <ArrowIcon className="size-3" />
-                    </Link>
-                  </div>
-                )}
+                {/* Card Footer: Submit Action */}
+                <div className="mt-6 pt-3.5 border-t border-border/70 flex items-center justify-end text-xs text-muted-foreground">
+                  <Link
+                    href={`/call-for-papers#${track.id}`}
+                    className="text-xs font-semibold text-brand-lime hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>{isRtl ? "تقديم ورقة" : "Submit"}</span>
+                    <ArrowIcon className="size-3" />
+                  </Link>
+                </div>
               </div>
             );
           })}

@@ -117,9 +117,6 @@ export default function CallForPapersPage() {
                     <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
                       {track.code}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {isRtl ? `رئيس المسار: ${track.chairName}` : `Chair: ${track.chairName}`}
-                    </span>
                   </div>
 
                   <h3 className="text-lg font-bold text-foreground">
