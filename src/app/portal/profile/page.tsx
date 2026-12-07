@@ -4,6 +4,13 @@ import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { authService, firebaseAuthService } from "@/services/authService";
+import { getSponsors, saveSponsor } from "@/services/sponsorService";
+import { SponsorProfile } from "@/contracts/sponsors";
+import {
+  getExhibitorByUser,
+  saveExhibitor,
+  ExhibitorProfile,
+} from "@/services/exhibitorService";
 import { DocumentType } from "@/types/user";
 import {
   User,
@@ -15,6 +22,7 @@ import {
   FileText,
   Lock,
   Building,
+  Globe,
   Mail,
   Phone,
   Calendar,
@@ -24,7 +32,20 @@ import {
 
 export default function ProfilePage() {
   const { isRtl, t } = useI18n();
-  const { user, refreshUser } = useAuth();
+  const { user, role, refreshUser } = useAuth();
+  const activeRole = (role || user?.role || "author") as string;
+
+  // Sponsor / Exhibitor Company Branding Profile state
+  const [sponsorRecord, setSponsorRecord] = useState<SponsorProfile | null>(null);
+  const [exhibitorRecord, setExhibitorRecord] = useState<ExhibitorProfile | null>(null);
+  const [orgName, setOrgName] = useState("");
+  const [orgPhone, setOrgPhone] = useState("");
+  const [orgWebsite, setOrgWebsite] = useState("");
+  const [orgLogoUrl, setOrgLogoUrl] = useState("");
+  const [orgBio, setOrgBio] = useState("");
+  const [isSavingOrgProfile, setIsSavingOrgProfile] = useState(false);
+  const [orgNotice, setOrgNotice] = useState<string | null>(null);
+  const [orgError, setOrgError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [fullNameArabic, setFullNameArabic] = useState("");
@@ -71,6 +92,120 @@ export default function ProfilePage() {
       }
     }
   }, [user]);
+
+  // Load Sponsor or Exhibitor company branding record
+  useEffect(() => {
+    if (!user?.email) return;
+    if (activeRole === "sponsor") {
+      getSponsors()
+        .then((all) => {
+          const found =
+            all.find(
+              (s) => s.contactEmail?.toLowerCase() === user.email.toLowerCase()
+            ) || null;
+          setSponsorRecord(found);
+          setOrgName(
+            found?.companyName ||
+              user.sponsorDetails?.organizationName ||
+              user.institution ||
+              ""
+          );
+          setOrgPhone(found?.contactPhone || user.phoneNumber || "");
+          setOrgWebsite(found?.websiteUrl || "");
+          setOrgLogoUrl(found?.logoUrl || "");
+          setOrgBio(found?.descriptionEn || "");
+        })
+        .catch(() => {});
+    } else if (activeRole === "exhibitor") {
+      getExhibitorByUser(user.id, user.email)
+        .then((found) => {
+          setExhibitorRecord(found);
+          setOrgName(
+            found?.companyName ||
+              user.exhibitorDetails?.companyName ||
+              user.institution ||
+              ""
+          );
+          setOrgPhone(found?.contactPhone || user.phoneNumber || "");
+          setOrgWebsite(found?.websiteUrl || "");
+          setOrgLogoUrl(found?.logoUrl || "");
+          setOrgBio(found?.descriptionEn || "");
+        })
+        .catch(() => {});
+    }
+  }, [user?.id, user?.email, activeRole]);
+
+  const handleSaveOrgProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setIsSavingOrgProfile(true);
+    setOrgNotice(null);
+    setOrgError(null);
+    try {
+      const nowIso = new Date().toISOString();
+      if (activeRole === "sponsor") {
+        const updated: SponsorProfile = {
+          id: sponsorRecord?.id || `spn-${user.id.slice(0, 12)}`,
+          companyName: orgName.trim() || user.institution || user.fullName,
+          tier: sponsorRecord?.tier || "gold",
+          logoUrl: orgLogoUrl.trim(),
+          websiteUrl: orgWebsite.trim(),
+          descriptionEn: orgBio.trim(),
+          contactEmail: user.email,
+          contactPhone: orgPhone.trim(),
+          boothNumber: sponsorRecord?.boothNumber || "Pending Allocation",
+          boothDimensionsM2: sponsorRecord?.boothDimensionsM2 ?? 0,
+          allocatedBadges: sponsorRecord?.allocatedBadges || [
+            {
+              fullName: user.fullName,
+              email: user.email,
+              title: user.position || "Primary Representative",
+            },
+          ],
+          status: sponsorRecord?.status || "pending_payment",
+          createdAt: sponsorRecord?.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        await saveSponsor(updated, user.id);
+        setSponsorRecord(updated);
+        setOrgNotice("Sponsor organization profile saved successfully.");
+      } else if (activeRole === "exhibitor") {
+        const updated: ExhibitorProfile = {
+          id: exhibitorRecord?.id || `exh-${user.id.slice(0, 12)}`,
+          userId: user.id,
+          companyName: orgName.trim() || user.institution || user.fullName,
+          packageId: exhibitorRecord?.packageId || "standard",
+          addOnIds: exhibitorRecord?.addOnIds || [],
+          totalUsd: exhibitorRecord?.totalUsd ?? 0,
+          logoUrl: orgLogoUrl.trim(),
+          websiteUrl: orgWebsite.trim(),
+          descriptionEn: orgBio.trim(),
+          contactEmail: user.email,
+          contactPhone: orgPhone.trim(),
+          boothNumber: exhibitorRecord?.boothNumber || "Pending Allocation",
+          boothDimensions: exhibitorRecord?.boothDimensions || "Pending Package",
+          allocatedBadges: exhibitorRecord?.allocatedBadges || [
+            {
+              fullName: user.fullName,
+              email: user.email,
+              title: user.position || "Lead Exhibitor",
+            },
+          ],
+          status: exhibitorRecord?.status || "pending_payment",
+          createdAt: exhibitorRecord?.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        await saveExhibitor(updated, user.id);
+        setExhibitorRecord(updated);
+        setOrgNotice("Exhibitor company profile & showcase details saved successfully.");
+      }
+      setTimeout(() => setOrgNotice(null), 4000);
+    } catch (err: any) {
+      setOrgError(err?.message || "Failed to save organization profile. Please try again.");
+    } finally {
+      setIsSavingOrgProfile(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,12 +267,137 @@ export default function ProfilePage() {
     <div className="space-y-6">
       <div className="pb-4 border-b border-border">
         <h1 className="text-2xl font-bold font-display text-foreground">
-          {isRtl ? "الملف الشخصي والتحقق من الهوية" : "Profile & Identity Credentials"}
+          {activeRole === "sponsor"
+            ? "Organization Profile & Credentials"
+            : activeRole === "exhibitor"
+            ? "Company Profile & Credentials"
+            : isRtl
+            ? "الملف الشخصي والتحقق من الهوية"
+            : "Profile & Identity Credentials"}
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {isRtl ? "إدارة بيانات الباحث والوثائق الثبوتية الرسمية" : "Manage your verified profile, affiliations, and government ID scans"}
+          {activeRole === "sponsor"
+            ? "Manage your organization branding, conference directory profile, and account credentials"
+            : activeRole === "exhibitor"
+            ? "Manage your exhibitor showcase profile, company branding, and account credentials"
+            : isRtl
+            ? "إدارة بيانات الباحث والوثائق الثبوتية الرسمية"
+            : "Manage your verified profile, affiliations, and government ID scans"}
         </p>
       </div>
+
+      {/* Company Branding & Directory Profile (for Sponsor & Exhibitor) */}
+      {(activeRole === "sponsor" || activeRole === "exhibitor") && (
+        <form
+          onSubmit={handleSaveOrgProfile}
+          className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4 shadow-sm text-xs"
+        >
+          <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
+            <Globe className="w-4 h-4 text-brand-lime" />
+            <span>
+              {activeRole === "sponsor"
+                ? "Company Branding & Directory Profile"
+                : "Exhibitor Showcase & Directory Profile"}
+            </span>
+          </h2>
+
+          {orgNotice && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{orgNotice}</span>
+            </div>
+          )}
+          {orgError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 font-semibold">
+              {orgError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                {activeRole === "sponsor" ? "Organization Name" : "Company / Institution Name"}
+              </label>
+              <input
+                type="text"
+                required
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                placeholder="Organization Name"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Contact Phone</label>
+              <input
+                type="text"
+                value={orgPhone}
+                onChange={(e) => setOrgPhone(e.target.value)}
+                placeholder="+1 (555) 000-0000"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Website URL</label>
+              <input
+                type="url"
+                value={orgWebsite}
+                onChange={(e) => setOrgWebsite(e.target.value)}
+                placeholder="https://company.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-foreground mb-1">
+                {activeRole === "sponsor" ? "Official Logo URL" : "Company Logo URL"}
+              </label>
+              <input
+                type="url"
+                value={orgLogoUrl}
+                onChange={(e) => setOrgLogoUrl(e.target.value)}
+                placeholder="https://company.com/logo.svg"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              {activeRole === "sponsor"
+                ? "Company Bio / Program Description"
+                : "Product / Booth Showcase Description"}
+            </label>
+            <textarea
+              rows={3}
+              value={orgBio}
+              onChange={(e) => setOrgBio(e.target.value)}
+              placeholder={
+                activeRole === "sponsor"
+                  ? "Short description featured in the E4S 2027 conference catalog and website..."
+                  : "Describe the technologies, products, or opportunities you will showcase at E4S 2027..."
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+            />
+          </div>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingOrgProfile}
+              className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all disabled:opacity-50"
+            >
+              {isSavingOrgProfile
+                ? "Saving..."
+                : activeRole === "sponsor"
+                ? "Save Organization Profile"
+                : "Save Exhibitor Profile"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {successBanner && (
         <div className="p-4 rounded-xl bg-brand-emerald/10 border border-brand-emerald/30 text-brand-emerald text-xs font-semibold flex items-center gap-2">
