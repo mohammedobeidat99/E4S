@@ -40,6 +40,7 @@ import {
   BookOpen,
   Search,
   Ticket,
+  ExternalLink,
 } from "lucide-react";
 
 const COUNTRIES_LIST: string[] = [
@@ -1478,51 +1479,130 @@ function RegisterWizardContent() {
 
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{isRtl ? "وثيقة الإثبات المرفوعة:" : "Verification Document:"}</span>
-                  <span className="font-mono text-brand-lime">{formData.idDocumentFileName || "Uploaded"}</span>
+                  <span className={`font-mono ${formData.idDocumentFileName ? "text-brand-lime" : "text-muted-foreground"}`}>
+                    {formData.idDocumentFileName || "Not Uploaded (Optional)"}
+                  </span>
                 </div>
               </div>
 
+              {/* Consent & Agreement Summary Box */}
+              <div className="p-4 sm:p-5 rounded-xl border border-brand-emerald/30 bg-brand-emerald/5 space-y-2.5 text-xs leading-relaxed">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <ShieldCheck className="size-4 text-brand-lime shrink-0" />
+                    <span>Consent &amp; Agreement</span>
+                  </h3>
+                  <Link
+                    href="/policies"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-lime hover:underline underline-offset-4"
+                  >
+                    <span>Read Full Policies</span>
+                    <ExternalLink className="size-3" />
+                  </Link>
+                </div>
+                <p className="text-foreground/85">
+                  By registering for E4S International Conference 2027, you agree to the conference{" "}
+                  <Link
+                    href="/policies#terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                  >
+                    Terms &amp; Conditions
+                  </Link>
+                  ,{" "}
+                  <Link
+                    href="/policies#credentials"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                  >
+                    Privacy Policy
+                  </Link>
+                  , and{" "}
+                  <Link
+                    href="/policies#terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                  >
+                    Academic Participation Policies
+                  </Link>
+                  . You consent to the processing of your personal information for conference administration, communications, publication activities, and related event operations. You also acknowledge compliance with E4S academic integrity, ethical conduct, and intellectual property requirements.
+                </p>
+              </div>
+
               {/* Consent Checkboxes */}
-              <div className="space-y-3 text-xs">
-                <label className="flex items-start gap-2.5 cursor-pointer">
+              <div className="space-y-3.5 text-xs">
+                <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl border border-border/70 bg-muted/20 hover:border-brand-lime/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={formData.termsAccepted}
                     onChange={(e) => updateField("termsAccepted", e.target.checked)}
-                    className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime"
+                    className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime shrink-0"
                   />
-                  <span className="text-foreground/90">
-                    {isRtl
-                      ? "أوافق على الشروط والأحكام العامة لمؤتمر E4S International Conference 2027 وسياسات المشاركة الأكاديمية."
-                      : "I agree to the general Terms & Conditions of E4S International Conference 2027 and academic participation policies."}
+                  <span className="text-foreground/90 leading-relaxed">
+                    I have read and agree to the E4S International Conference 2027{" "}
+                    <Link
+                      href="/policies#terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                    >
+                      Terms &amp; Conditions, Privacy Policy, and Academic Participation Policies
+                    </Link>
+                    .
                   </span>
                 </label>
 
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.privacyAccepted}
-                    onChange={(e) => updateField("privacyAccepted", e.target.checked)}
-                    className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime"
-                  />
-                  <span className="text-foreground/90">
-                    {isRtl
-                      ? "أوافق على سياسة الخصوصية وتخزين وثائق إثبات الهوية لأغراض التدقيق والاعتماد الأكاديمي فقط."
-                      : "I consent to the Privacy Policy and storage of my credentials strictly for accreditation and audit purposes."}
-                  </span>
-                </label>
+                <div className="p-3 rounded-xl border border-border/70 bg-muted/20 hover:border-brand-lime/40 transition-colors space-y-2.5">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.privacyAccepted}
+                      onChange={(e) => updateField("privacyAccepted", e.target.checked)}
+                      className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime shrink-0"
+                    />
+                    <span className="text-foreground/90 leading-relaxed">
+                      I consent to the{" "}
+                      <Link
+                        href="/policies#credentials"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                      >
+                        E4S Privacy Policy
+                      </Link>{" "}
+                      and to the secure storage and processing of my submitted credentials and supporting information for accreditation, verification, audit, and conference administration purposes.
+                    </span>
+                  </label>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed ps-6">
+                    By providing academic, professional, or organizational credentials, you authorize E4S International Conference 2027 to securely collect, verify, store, and process such information solely for accreditation, participant verification, academic review, audit compliance, conference administration, and related event operations. Credential information will be used only by authorized E4S personnel and approved service providers and will not be sold or disclosed to unrelated third parties except where required by law or with your consent.
+                  </p>
+                </div>
 
-                <label className="flex items-start gap-2.5 cursor-pointer">
+                <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl border border-border/70 bg-muted/20 hover:border-brand-lime/40 transition-colors">
                   <input
                     type="checkbox"
                     checked={formData.dataProcessingConsent}
                     onChange={(e) => updateField("dataProcessingConsent", e.target.checked)}
-                    className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime"
+                    className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime shrink-0"
                   />
-                  <span className="text-foreground/90">
-                    {isRtl
-                      ? "أقر بصحة ودقة كافة البيانات المدخلة والوثائق المرفوعة تحت طائلة إلغاء المشاركة في المؤتمر."
-                      : "I certify that all submitted information and documents are true, accurate, and authentic."}
+                  <span className="text-foreground/90 leading-relaxed">
+                    I certify that all information, qualifications, credentials, affiliations, and supporting documents submitted to E4S International Conference 2027 are true, accurate, complete, and authentic to the best of my knowledge.{" "}
+                    <Link
+                      href="/policies#certification"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-brand-lime font-semibold underline underline-offset-2 hover:text-brand-emerald"
+                    >
+                      (View Certification Terms)
+                    </Link>
                   </span>
                 </label>
               </div>

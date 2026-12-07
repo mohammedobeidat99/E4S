@@ -161,14 +161,19 @@ export function Footer() {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/privacy" className="hover:text-brand-lime transition-colors flex items-center gap-1.5">
+                <Link href="/policies" className="hover:text-brand-lime transition-colors flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-emerald" />
-                  <span>{isRtl ? "سياسة الخصوصية وتوثيق الهوية" : "Privacy & ID Protection"}</span>
+                  <span>Conference Policies &amp; Governance</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-brand-lime transition-colors">
+                  Privacy &amp; Credential Protection
                 </Link>
               </li>
               <li>
                 <Link href="/terms" className="hover:text-brand-lime transition-colors">
-                  {isRtl ? "شروط المشاركة والنشر" : "Terms of Submission"}
+                  Terms &amp; Participation Policies
                 </Link>
               </li>
               <li>
