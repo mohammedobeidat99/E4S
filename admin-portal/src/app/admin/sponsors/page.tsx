@@ -15,6 +15,11 @@ import {
   ExternalLink,
   ShieldAlert,
   Search,
+  Eye,
+  EyeOff,
+  Edit2,
+  Trash2,
+  X,
 } from "lucide-react";
 import {
   SponsorProfile,
@@ -23,6 +28,8 @@ import {
   SPONSOR_TIER_CONFIG,
   SponsorTier,
   ExhibitorBooth,
+  SponsorsSectionConfig,
+  DEFAULT_SPONSORS_SECTION_CONFIG,
 } from "@/contracts/sponsors";
 import {
   getSponsors,
@@ -30,7 +37,10 @@ import {
   getExhibitorBooths,
   updateInquiryStatus,
   saveSponsor,
+  deleteSponsor,
   reserveBooth,
+  getSponsorsSectionConfig,
+  saveSponsorsSectionConfig,
 } from "@/services/sponsorService";
 import {
   getInvoices,
@@ -47,6 +57,28 @@ export default function AdminSponsorsPage() {
   const [invoices, setInvoices] = useState<InvoiceContract[]>([]);
   const [activeTab, setActiveTab] = useState<"sponsors" | "invoices" | "inquiries" | "booths">("sponsors");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sectionConfig, setSectionConfig] = useState<SponsorsSectionConfig>(
+    DEFAULT_SPONSORS_SECTION_CONFIG
+  );
+  const [isTogglingSection, setIsTogglingSection] = useState(false);
+
+  // Add / Edit Sponsor Modal State
+  const [showSponsorModal, setShowSponsorModal] = useState(false);
+  const [editingSponsorId, setEditingSponsorId] = useState<string | null>(null);
+  const [isSavingSponsor, setIsSavingSponsor] = useState(false);
+  const [sponsorForm, setSponsorForm] = useState({
+    companyName: "",
+    tier: "diamond" as SponsorTier,
+    status: "confirmed" as SponsorProfile["status"],
+    isVisible: true,
+    boothNumber: "",
+    boothDimensionsM2: 24,
+    websiteUrl: "",
+    logoUrl: "",
+    descriptionEn: "",
+    contactEmail: "",
+    contactPhone: "",
+  });
 
   // Invoice creation modal
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
@@ -60,16 +92,121 @@ export default function AdminSponsorsPage() {
   });
 
   const loadData = async () => {
-    const [sp, inq, bth, inv] = await Promise.all([
+    const [sp, inq, bth, inv, cfg] = await Promise.all([
       getSponsors(),
       getSponsorInquiries(),
       getExhibitorBooths(),
       getInvoices(),
+      getSponsorsSectionConfig(),
     ]);
     setSponsors(sp);
     setInquiries(inq);
     setBooths(bth);
     setInvoices(inv);
+    setSectionConfig(cfg);
+  };
+
+  const handleToggleSectionVisibility = async () => {
+    setIsTogglingSection(true);
+    try {
+      const updated = await saveSponsorsSectionConfig({
+        showSection: !sectionConfig.showSection,
+      });
+      setSectionConfig(updated);
+    } finally {
+      setIsTogglingSection(false);
+    }
+  };
+
+  const handleOpenAddSponsor = () => {
+    setEditingSponsorId(null);
+    setSponsorForm({
+      companyName: "",
+      tier: "diamond",
+      status: "confirmed",
+      isVisible: true,
+      boothNumber: "",
+      boothDimensionsM2: 24,
+      websiteUrl: "",
+      logoUrl: "",
+      descriptionEn: "",
+      contactEmail: "",
+      contactPhone: "",
+    });
+    setShowSponsorModal(true);
+  };
+
+  const handleOpenEditSponsor = (sp: SponsorProfile) => {
+    setEditingSponsorId(sp.id);
+    setSponsorForm({
+      companyName: sp.companyName || "",
+      tier: sp.tier || "gold",
+      status: sp.status || "confirmed",
+      isVisible: sp.isVisible !== false,
+      boothNumber: sp.boothNumber || "",
+      boothDimensionsM2: sp.boothDimensionsM2 ?? 0,
+      websiteUrl: sp.websiteUrl || "",
+      logoUrl: sp.logoUrl || "",
+      descriptionEn: sp.descriptionEn || "",
+      contactEmail: sp.contactEmail || "",
+      contactPhone: sp.contactPhone || "",
+    });
+    setShowSponsorModal(true);
+  };
+
+  const handleSaveSponsorForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingSponsor(true);
+    try {
+      const existing = editingSponsorId
+        ? sponsors.find((s) => s.id === editingSponsorId)
+        : null;
+      const nowIso = new Date().toISOString();
+      await saveSponsor(
+        {
+          id: editingSponsorId || `sp-${Date.now().toString(36)}`,
+          companyName: sponsorForm.companyName.trim(),
+          tier: sponsorForm.tier,
+          status: sponsorForm.status,
+          isVisible: sponsorForm.isVisible,
+          boothNumber: sponsorForm.boothNumber.trim(),
+          boothDimensionsM2: Number(sponsorForm.boothDimensionsM2) || 0,
+          websiteUrl: sponsorForm.websiteUrl.trim(),
+          logoUrl: sponsorForm.logoUrl.trim(),
+          descriptionEn: sponsorForm.descriptionEn.trim(),
+          contactEmail: sponsorForm.contactEmail.trim(),
+          contactPhone: sponsorForm.contactPhone.trim(),
+          allocatedBadges: existing?.allocatedBadges || [],
+          createdAt: existing?.createdAt || nowIso,
+          updatedAt: nowIso,
+        },
+        user?.id || "admin"
+      );
+      setShowSponsorModal(false);
+      await loadData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to save sponsor");
+    } finally {
+      setIsSavingSponsor(false);
+    }
+  };
+
+  const handleToggleSponsorVisible = async (sp: SponsorProfile) => {
+    await saveSponsor(
+      {
+        ...sp,
+        isVisible: sp.isVisible === false ? true : false,
+        updatedAt: new Date().toISOString(),
+      },
+      user?.id || "admin"
+    );
+    await loadData();
+  };
+
+  const handleDeleteSponsor = async (sp: SponsorProfile) => {
+    if (!confirm(`Permanently delete sponsor "${sp.companyName}"?`)) return;
+    await deleteSponsor(sp.id, user?.id || "admin");
+    await loadData();
   };
 
   useEffect(() => {
@@ -146,6 +283,14 @@ export default function AdminSponsorsPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenAddSponsor}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-ink-void hover:bg-emerald-400 transition-all flex items-center gap-1.5 shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Sponsor</span>
+          </button>
           <button
             onClick={() => setShowInvoiceModal(true)}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-ink-void hover:bg-amber-400 transition-all flex items-center gap-1.5 shadow-sm"
@@ -227,6 +372,71 @@ export default function AdminSponsorsPage() {
       {/* Tab Contents */}
       {activeTab === "sponsors" && (
         <div className="space-y-4">
+          {/* One-Click Public Section Visibility Control */}
+          <div
+            className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              sectionConfig.showSection
+                ? "border-emerald-500/30 bg-emerald-500/5"
+                : "border-amber-500/40 bg-amber-500/10"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  sectionConfig.showSection
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : "bg-amber-500/20 text-amber-500"
+                }`}
+              >
+                {sectionConfig.showSection ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-foreground flex items-center gap-2">
+                  <span>&ldquo;E4S 2027 Strategic Sponsors&rdquo; Public Section</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      sectionConfig.showSection
+                        ? "bg-emerald-500/20 text-emerald-500"
+                        : "bg-amber-500 text-ink-void"
+                    }`}
+                  >
+                    {sectionConfig.showSection ? "VISIBLE ON /sponsors" : "HIDDEN ON /sponsors"}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Toggle this switch to show or completely hide the Strategic Sponsors showcase block on the public /sponsors page.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isTogglingSection}
+              onClick={handleToggleSectionVisibility}
+              className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                sectionConfig.showSection
+                  ? "bg-amber-500 hover:bg-amber-400 text-ink-void"
+                  : "bg-emerald-500 hover:bg-emerald-400 text-ink-void"
+              }`}
+            >
+              {sectionConfig.showSection ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Hide Section on /sponsors</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Show Section on /sponsors</span>
+                </>
+              )}
+            </button>
+          </div>
+
           <div className="relative max-w-sm">
             <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5" />
             <input
@@ -246,42 +456,95 @@ export default function AdminSponsorsPage() {
                   <th className="py-3 px-4 text-start">Tier</th>
                   <th className="py-3 px-4 text-start">Booth</th>
                   <th className="py-3 px-4 text-start">Contact</th>
-                  <th className="py-3 px-4 text-start">Badges</th>
-                  <th className="py-3 px-4 text-start">Status</th>
+                  <th className="py-3 px-4 text-start">Status &amp; Visibility</th>
+                  <th className="py-3 px-4 text-end">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filteredSponsors.map((sp) => {
-                  const cfg = SPONSOR_TIER_CONFIG[sp.tier];
-                  return (
-                    <tr key={sp.id} className="hover:bg-muted/40 transition-colors">
-                      <td className="py-3 px-4 font-bold text-foreground">
-                        <div>{sp.companyName}</div>
-                        {sp.companyNameAr && <div className="text-[10px] text-muted-foreground">{sp.companyNameAr}</div>}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                          {cfg?.titleEn}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-emerald-500">
-                        {sp.boothNumber || "—"}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div>{sp.contactEmail}</div>
-                        <div className="text-[10px] text-muted-foreground">{sp.contactPhone}</div>
-                      </td>
-                      <td className="py-3 px-4 font-mono">
-                        {sp.allocatedBadges?.length || 0} / {cfg?.delegatePasses || 4}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-500">
-                          {sp.status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredSponsors.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-muted-foreground">
+                      No sponsors added yet. Click &ldquo;Add Sponsor&rdquo; to add one.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredSponsors.map((sp) => {
+                    const cfg = SPONSOR_TIER_CONFIG[sp.tier];
+                    const visible = sp.isVisible !== false;
+                    return (
+                      <tr key={sp.id} className="hover:bg-muted/40 transition-colors">
+                        <td className="py-3 px-4 font-bold text-foreground">
+                          <div>{sp.companyName}</div>
+                          {sp.websiteUrl && (
+                            <div className="text-[10px] text-muted-foreground truncate max-w-[200px]">
+                              {sp.websiteUrl}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                            {cfg?.titleEn || sp.tier}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[11px] text-emerald-500">
+                          {sp.boothNumber || "—"}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div>{sp.contactEmail || "—"}</div>
+                          <div className="text-[10px] text-muted-foreground">{sp.contactPhone}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-500">
+                              {sp.status}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                visible
+                                  ? "bg-blue-500/10 text-blue-400"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {visible ? "Visible" : "Hidden"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-end">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSponsorVisible(sp)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:border-amber-500 text-muted-foreground hover:text-amber-500 transition-colors"
+                              title={visible ? "Hide from /sponsors" : "Show on /sponsors"}
+                            >
+                              {visible ? (
+                                <EyeOff className="w-3.5 h-3.5" />
+                              ) : (
+                                <Eye className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditSponsor(sp)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                              title="Edit Sponsor"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSponsor(sp)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:border-rose-500/40 text-muted-foreground hover:text-rose-500 transition-colors"
+                              title="Delete Sponsor"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -531,6 +794,230 @@ export default function AdminSponsorsPage() {
                   className="px-5 py-2 rounded-lg font-bold bg-amber-500 text-ink-void hover:bg-amber-400 text-xs shadow-sm"
                 >
                   Issue Invoice
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Sponsor Modal */}
+      {showSponsorModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-5 text-xs">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
+              <div>
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                  Strategic Sponsor Profile
+                </span>
+                <h3 className="text-lg font-bold font-display text-foreground mt-1">
+                  {editingSponsorId ? "Edit Sponsor" : "Add New Sponsor"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSponsorModal(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSponsorForm} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Organization / Company Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sponsorForm.companyName}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, companyName: e.target.value })
+                    }
+                    placeholder="e.g. Clean Energy Corp"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Sponsorship Tier *
+                  </label>
+                  <select
+                    value={sponsorForm.tier}
+                    onChange={(e) => {
+                      const nextTier = e.target.value as SponsorTier;
+                      setSponsorForm({
+                        ...sponsorForm,
+                        tier: nextTier,
+                        boothDimensionsM2: SPONSOR_TIER_CONFIG[nextTier]?.boothSizeM2 ?? 0,
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="diamond">Diamond Strategic Partner ($25,000)</option>
+                    <option value="platinum">Platinum Sponsor ($15,000)</option>
+                    <option value="gold">Gold Sponsor ($7,500)</option>
+                    <option value="silver">Silver Sponsor ($3,500)</option>
+                    <option value="academic_partner">Academic Partner</option>
+                    <option value="institutional">Institutional Sponsor ($1,500)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Status</label>
+                  <select
+                    value={sponsorForm.status}
+                    onChange={(e) =>
+                      setSponsorForm({
+                        ...sponsorForm,
+                        status: e.target.value as SponsorProfile["status"],
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="confirmed">Confirmed (Eligible for /sponsors)</option>
+                    <option value="pending_payment">Pending Payment</option>
+                    <option value="active">Active</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Booth Number (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={sponsorForm.boothNumber}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, boothNumber: e.target.value })
+                    }
+                    placeholder="e.g. A-101"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Booth Size (m²)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={sponsorForm.boothDimensionsM2}
+                    onChange={(e) =>
+                      setSponsorForm({
+                        ...sponsorForm,
+                        boothDimensionsM2: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Website URL</label>
+                  <input
+                    type="url"
+                    value={sponsorForm.websiteUrl}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, websiteUrl: e.target.value })
+                    }
+                    placeholder="https://company.com"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Logo URL (Optional)</label>
+                  <input
+                    type="url"
+                    value={sponsorForm.logoUrl}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, logoUrl: e.target.value })
+                    }
+                    placeholder="https://company.com/logo.png"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Contact Email</label>
+                  <input
+                    type="email"
+                    value={sponsorForm.contactEmail}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, contactEmail: e.target.value })
+                    }
+                    placeholder="contact@company.com"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Contact Phone</label>
+                  <input
+                    type="text"
+                    value={sponsorForm.contactPhone}
+                    onChange={(e) =>
+                      setSponsorForm({ ...sponsorForm, contactPhone: e.target.value })
+                    }
+                    placeholder="+1 (336) 000-0000"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold text-foreground block mb-1">
+                  Description (Displayed on /sponsors card)
+                </label>
+                <textarea
+                  rows={3}
+                  value={sponsorForm.descriptionEn}
+                  onChange={(e) =>
+                    setSponsorForm({ ...sponsorForm, descriptionEn: e.target.value })
+                  }
+                  placeholder="Brief overview of the sponsor organization..."
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/30 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sponsorForm.isVisible}
+                  onChange={(e) =>
+                    setSponsorForm({ ...sponsorForm, isVisible: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-amber-500"
+                />
+                <span className="font-semibold text-foreground">
+                  Show this sponsor publicly on the /sponsors page (requires Confirmed status)
+                </span>
+              </label>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowSponsorModal(false)}
+                  className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingSponsor}
+                  className="px-5 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-ink-void shadow-sm disabled:opacity-50"
+                >
+                  {isSavingSponsor
+                    ? "Saving..."
+                    : editingSponsorId
+                    ? "Save Changes"
+                    : "Add Sponsor"}
                 </button>
               </div>
             </form>

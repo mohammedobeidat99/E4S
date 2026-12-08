@@ -6,43 +6,34 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  onSnapshot,
 } from "firebase/firestore";
 import {
   SponsorProfile,
   SponsorInquiry,
   ExhibitorBooth,
+  SponsorsSectionConfig,
+  DEFAULT_SPONSORS_SECTION_CONFIG,
 } from "@/contracts/sponsors";
 import { auditService } from "@/services/auditService";
 import { getFirebaseFirestore, isFirebaseConfigured } from "./app";
 
 const SPONSORS_COLLECTION = "sponsors";
+const SPONSORS_CONFIG_COLLECTION = "sponsors_config";
+const SPONSORS_CONFIG_DOC_ID = "main";
 const INQUIRIES_COLLECTION = "sponsor_inquiries";
 const BOOTHS_COLLECTION = "exhibitor_booths";
 
-export class FirebaseSponsorService {
-  private sponsorsSeeded = false;
-  private boothsSeeded = false;
-
-  private async ensureSponsorsSeeded(initialSponsors: SponsorProfile[]): Promise<void> {
-    if (this.sponsorsSeeded) return;
-    const db = getFirebaseFirestore();
-    if (!db) return;
-
-    try {
-      const snap = await getDocs(collection(db, SPONSORS_COLLECTION));
-      if (snap.empty) {
-        for (const sp of initialSponsors) {
-          await setDoc(doc(db, SPONSORS_COLLECTION, sp.id), {
-            ...sp,
-            updatedAt: new Date().toISOString(),
-          });
-        }
-      }
-      this.sponsorsSeeded = true;
-    } catch (err) {
-      console.warn("ensureSponsorsSeeded error:", err);
-    }
+function cleanForFirestore(obj: Record<string, any>): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) result[k] = v;
   }
+  return result;
+}
+
+export class FirebaseSponsorService {
+  private boothsSeeded = false;
 
   private async ensureBoothsSeeded(initialBooths: ExhibitorBooth[]): Promise<void> {
     if (this.boothsSeeded) return;
@@ -66,16 +57,41 @@ export class FirebaseSponsorService {
     const db = getFirebaseFirestore();
     if (!db || !isFirebaseConfigured()) return initialSponsors;
 
-    await this.ensureSponsorsSeeded(initialSponsors);
-
     try {
       const snap = await getDocs(collection(db, SPONSORS_COLLECTION));
-      if (snap.empty) return initialSponsors;
-      return snap.docs.map((d) => d.data() as SponsorProfile);
+      return snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<SponsorProfile, "id">),
+      }));
     } catch (err) {
       console.error("FirebaseSponsorService.getSponsors error:", err);
-      return initialSponsors;
+      return [];
     }
+  }
+
+  subscribeSponsors(callback: (sponsors: SponsorProfile[]) => void): () => void {
+    const db = getFirebaseFirestore();
+    if (!db || !isFirebaseConfigured()) {
+      callback([]);
+      return () => {};
+    }
+
+    const unsub = onSnapshot(
+      collection(db, SPONSORS_COLLECTION),
+      (snap) => {
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<SponsorProfile, "id">),
+        }));
+        callback(list);
+      },
+      (err) => {
+        console.error("FirebaseSponsorService.subscribeSponsors error:", err);
+        callback([]);
+      }
+    );
+
+    return () => unsub();
   }
 
   async saveSponsor(sponsor: SponsorProfile, operatorUid = "admin"): Promise<void> {
@@ -86,21 +102,113 @@ export class FirebaseSponsorService {
     const data: SponsorProfile = {
       ...sponsor,
       id,
+      isVisible: sponsor.isVisible !== false,
       updatedAt: new Date().toISOString(),
     };
 
-    await setDoc(doc(db, SPONSORS_COLLECTION, id), data, { merge: true });
-
-    await auditService.logAction({
-      action: "sponsor_saved",
-      actorId: operatorUid,
-      actorName: "E4S Conference Directorate",
-      actorRole: "admin",
-      targetId: id,
-      targetName: sponsor.companyName,
-      targetType: "setting",
-      details: { tier: sponsor.tier },
+    await setDoc(doc(db, SPONSORS_COLLECTION, id), cleanForFirestore(data), {
+      merge: true,
     });
+
+    await auditService
+      .logAction({
+        action: "sponsor_saved",
+        actorId: operatorUid,
+        actorName: "E4S Conference Directorate",
+        actorRole: "admin",
+        targetId: id,
+        targetName: sponsor.companyName,
+        targetType: "setting",
+        details: { tier: sponsor.tier, isVisible: data.isVisible },
+      })
+      .catch(() => {});
+  }
+
+  async deleteSponsor(id: string, operatorUid = "admin"): Promise<void> {
+    const db = getFirebaseFirestore();
+    if (!db) throw new Error("Firestore not initialized");
+
+    await deleteDoc(doc(db, SPONSORS_COLLECTION, id));
+
+    await auditService
+      .logAction({
+        action: "sponsor_deleted",
+        actorId: operatorUid,
+        actorName: "E4S Conference Directorate",
+        actorRole: "admin",
+        targetId: id,
+        targetName: id,
+        targetType: "setting",
+      })
+      .catch(() => {});
+  }
+
+  async getSectionConfig(): Promise<SponsorsSectionConfig> {
+    const db = getFirebaseFirestore();
+    if (!db || !isFirebaseConfigured()) return DEFAULT_SPONSORS_SECTION_CONFIG;
+
+    try {
+      const snap = await getDoc(
+        doc(db, SPONSORS_CONFIG_COLLECTION, SPONSORS_CONFIG_DOC_ID)
+      );
+      if (snap.exists()) {
+        return {
+          ...DEFAULT_SPONSORS_SECTION_CONFIG,
+          ...(snap.data() as Partial<SponsorsSectionConfig>),
+        };
+      }
+      return DEFAULT_SPONSORS_SECTION_CONFIG;
+    } catch {
+      return DEFAULT_SPONSORS_SECTION_CONFIG;
+    }
+  }
+
+  subscribeSectionConfig(
+    callback: (config: SponsorsSectionConfig) => void
+  ): () => void {
+    const db = getFirebaseFirestore();
+    if (!db || !isFirebaseConfigured()) {
+      callback(DEFAULT_SPONSORS_SECTION_CONFIG);
+      return () => {};
+    }
+
+    const unsub = onSnapshot(
+      doc(db, SPONSORS_CONFIG_COLLECTION, SPONSORS_CONFIG_DOC_ID),
+      (snap) => {
+        if (snap.exists()) {
+          callback({
+            ...DEFAULT_SPONSORS_SECTION_CONFIG,
+            ...(snap.data() as Partial<SponsorsSectionConfig>),
+          });
+        } else {
+          callback(DEFAULT_SPONSORS_SECTION_CONFIG);
+        }
+      },
+      () => callback(DEFAULT_SPONSORS_SECTION_CONFIG)
+    );
+
+    return () => unsub();
+  }
+
+  async saveSectionConfig(
+    updates: Partial<SponsorsSectionConfig>
+  ): Promise<SponsorsSectionConfig> {
+    const db = getFirebaseFirestore();
+    if (!db) throw new Error("Firestore not initialized");
+
+    const current = await this.getSectionConfig();
+    const merged: SponsorsSectionConfig = {
+      ...current,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await setDoc(
+      doc(db, SPONSORS_CONFIG_COLLECTION, SPONSORS_CONFIG_DOC_ID),
+      cleanForFirestore(merged),
+      { merge: true }
+    );
+    return merged;
   }
 
   async getExhibitorBooths(initialBooths: ExhibitorBooth[]): Promise<ExhibitorBooth[]> {

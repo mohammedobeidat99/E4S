@@ -207,9 +207,24 @@ export interface SponsorProfile {
     title: string;
   }>;
   status: "active" | "pending_payment" | "confirmed";
+  isVisible?: boolean;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface SponsorsSectionConfig {
+  showSection: boolean;
+  sectionTitle: string;
+  sectionSubtitle: string;
+  updatedAt?: string;
+}
+
+export const DEFAULT_SPONSORS_SECTION_CONFIG: SponsorsSectionConfig = {
+  showSection: true,
+  sectionTitle: "E4S 2027 Strategic Sponsors",
+  sectionSubtitle:
+    "Leading energy systems corporations and accredited research centers accelerating the sustainable transition.",
+};
 
 export type InvoiceStatus = "draft" | "issued" | "paid" | "overdue" | "cancelled";
 export type PaymentMethod = "stripe_card" | "bank_wire" | "cheque" | "complimentary";

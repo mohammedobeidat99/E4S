@@ -9,6 +9,8 @@ import {
   ExhibitorBooth,
   SponsorTier,
   SPONSOR_TIER_CONFIG,
+  SponsorsSectionConfig,
+  DEFAULT_SPONSORS_SECTION_CONFIG,
 } from "@/contracts/sponsors";
 import { recordAuditLog } from "./auditService";
 import { firebaseSponsorService } from "./firebase/sponsorService";
@@ -141,6 +143,51 @@ export async function saveSponsor(sponsor: SponsorProfile, operatorUid = "admin"
     targetId: sponsor.id,
     details: { companyName: sponsor.companyName, tier: sponsor.tier },
   });
+}
+
+export async function deleteSponsor(id: string, operatorUid = "admin"): Promise<void> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.deleteSponsor(id, operatorUid);
+  }
+  const current = await getSponsors();
+  const filtered = current.filter((s) => s.id !== id);
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEY_SPONSORS, JSON.stringify(filtered));
+  }
+}
+
+export function subscribeSponsors(callback: (sponsors: SponsorProfile[]) => void): () => void {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.subscribeSponsors(callback);
+  }
+  getSponsors().then(callback);
+  return () => {};
+}
+
+export async function getSponsorsSectionConfig(): Promise<SponsorsSectionConfig> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.getSectionConfig();
+  }
+  return DEFAULT_SPONSORS_SECTION_CONFIG;
+}
+
+export function subscribeSponsorsSectionConfig(
+  callback: (config: SponsorsSectionConfig) => void
+): () => void {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.subscribeSectionConfig(callback);
+  }
+  callback(DEFAULT_SPONSORS_SECTION_CONFIG);
+  return () => {};
+}
+
+export async function saveSponsorsSectionConfig(
+  updates: Partial<SponsorsSectionConfig>
+): Promise<SponsorsSectionConfig> {
+  if (isFirebaseConfigured()) {
+    return firebaseSponsorService.saveSectionConfig(updates);
+  }
+  return { ...DEFAULT_SPONSORS_SECTION_CONFIG, ...updates };
 }
 
 export async function getExhibitorBooths(): Promise<ExhibitorBooth[]> {

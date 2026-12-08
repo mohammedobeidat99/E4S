@@ -24,9 +24,12 @@ import {
   SPONSOR_TIER_CONFIG,
   SponsorTier,
   SponsorProfile,
+  SponsorsSectionConfig,
+  DEFAULT_SPONSORS_SECTION_CONFIG,
 } from "@/contracts/sponsors";
 import {
-  getSponsors,
+  subscribeSponsors,
+  subscribeSponsorsSectionConfig,
   submitSponsorInquiry,
 } from "@/services/sponsorService";
 
@@ -34,6 +37,9 @@ export default function SponsorsPage() {
   const { isRtl } = useI18n();
   const { user } = useAuth();
   const [sponsors, setSponsors] = useState<SponsorProfile[]>([]);
+  const [sectionConfig, setSectionConfig] = useState<SponsorsSectionConfig>(
+    DEFAULT_SPONSORS_SECTION_CONFIG
+  );
   const [selectedTier, setSelectedTier] = useState<SponsorTier>("diamond");
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
@@ -53,8 +59,17 @@ export default function SponsorsPage() {
   const sponsorActionLabel = user ? "Open Sponsor Portal" : "Register as Sponsor";
 
   useEffect(() => {
-    getSponsors().then(setSponsors);
+    const unsubSponsors = subscribeSponsors(setSponsors);
+    const unsubCfg = subscribeSponsorsSectionConfig(setSectionConfig);
+    return () => {
+      unsubSponsors();
+      unsubCfg();
+    };
   }, []);
+
+  const visibleConfirmedSponsors = sponsors.filter(
+    (sp) => sp.status === "confirmed" && sp.isVisible !== false
+  );
 
   const handleOpenInquiry = (tier: SponsorTier) => {
     setSelectedTier(tier);
@@ -156,24 +171,26 @@ export default function SponsorsPage() {
           </div>
         </div>
 
-        {/* Confirmed Sponsors Showcase */}
+        {/* Confirmed Sponsors Showcase — Controlled by Admin (Show/Hide Section + Individual Sponsors) */}
+        {sectionConfig.showSection && (
         <div id="confirmed-sponsors" className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-border">
             <div>
               <h2 className="text-xl font-bold font-display text-foreground flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-brand-lime" />
-                <span>E4S 2027 Strategic Sponsors</span>
+                <span>{sectionConfig.sectionTitle || "E4S 2027 Strategic Sponsors"}</span>
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Leading energy systems corporations and accredited research centers accelerating the sustainable transition.
+                {sectionConfig.sectionSubtitle ||
+                  "Leading energy systems corporations and accredited research centers accelerating the sustainable transition."}
               </p>
             </div>
             <span className="text-xs text-brand-lime font-mono font-bold">
-              {sponsors.filter((sp) => sp.status === "confirmed").length} Confirmed Sponsors
+              {visibleConfirmedSponsors.length} Confirmed Sponsors
             </span>
           </div>
 
-          {sponsors.filter((sp) => sp.status === "confirmed").length === 0 ? (
+          {visibleConfirmedSponsors.length === 0 ? (
             <div className="py-10 text-center rounded-xl border border-dashed border-border bg-background/50">
               <Award className="w-8 h-8 text-brand-lime/70 mx-auto mb-2.5" />
               <p className="text-sm font-semibold text-foreground">
@@ -185,9 +202,7 @@ export default function SponsorsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {sponsors
-                .filter((sp) => sp.status === "confirmed")
-                .map((sp) => {
+              {visibleConfirmedSponsors.map((sp) => {
                   const tierConfig = SPONSOR_TIER_CONFIG[sp.tier];
                   return (
                     <div
@@ -197,7 +212,7 @@ export default function SponsorsPage() {
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
-                        {isRtl ? tierConfig?.titleAr : tierConfig?.titleEn}
+                        {tierConfig?.titleEn}
                       </span>
                       {sp.boothNumber && (
                         <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
@@ -205,28 +220,41 @@ export default function SponsorsPage() {
                         </span>
                       )}
                     </div>
+                    {sp.logoUrl && (
+                      <div className="w-full h-24 rounded-lg bg-white p-3 border border-border flex items-center justify-center mb-4 overflow-hidden">
+                        <img
+                          src={sp.logoUrl}
+                          alt={sp.companyName}
+                          className="max-w-full max-h-full object-contain"
+                        />
+                      </div>
+                    )}
                     <h3 className="text-base font-bold text-foreground group-hover:text-brand-lime transition-colors">
-                      {isRtl && sp.companyNameAr ? sp.companyNameAr : sp.companyName}
+                      {sp.companyName}
                     </h3>
-                    <p className="text-xs text-muted-foreground mt-2 line-clamp-3 leading-relaxed">
-                      {isRtl && sp.descriptionAr ? sp.descriptionAr : sp.descriptionEn}
-                    </p>
+                    {sp.descriptionEn && (
+                      <p className="text-xs text-muted-foreground mt-2 line-clamp-3 leading-relaxed">
+                        {sp.descriptionEn}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-border/80 flex items-center justify-between">
-                    {sp.websiteUrl && (
+                    {sp.websiteUrl ? (
                       <a
                         href={sp.websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs text-brand-lime hover:underline flex items-center gap-1 font-semibold"
                       >
-                        <span>{isRtl ? "زيارة الموقع" : "Visit Website"}</span>
+                        <span>Visit Website</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
+                    ) : (
+                      <span />
                     )}
                     <span className="text-[11px] text-muted-foreground font-mono">
-                      {sp.boothDimensionsM2 > 0 ? `${sp.boothDimensionsM2} m² Exhibition` : "Academic"}
+                      {sp.boothDimensionsM2 > 0 ? `${sp.boothDimensionsM2} m² Exhibition` : "Partner"}
                     </span>
                   </div>
                     </div>
@@ -235,6 +263,7 @@ export default function SponsorsPage() {
             </div>
           )}
         </div>
+        )}
 
         {/* Tier Cards Grid */}
         <div className="space-y-6">
