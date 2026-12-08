@@ -193,7 +193,7 @@ export default function SponsorPortalPage() {
 
       {/* Overview KPI Cards */}
       {sponsor && tierCfg && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
               <Building2 className="w-4 h-4 text-brand-lime" />
@@ -227,37 +227,22 @@ export default function SponsorPortalPage() {
               Manage Team Passes &amp; Badges →
             </div>
           </Link>
-
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
-              <FileText className="w-4 h-4 text-amber-500" />
-              <span>Subscription Status</span>
-            </div>
-            <div className="text-xl font-black mt-2 uppercase text-brand-lime">
-              {sponsor.status.replace(/_/g, " ")}
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Fee: {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Main Content Grid: Left = Packages Inline, Right = Delegation Passes & Invoices */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: All 6 Sponsorship Packages Inline */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-brand-lime" />
-              <span>Sponsorship Packages</span>
-            </h2>
-            <span className="text-[11px] text-muted-foreground">
-              Click any tier to activate or switch
-            </span>
-          </div>
+      {/* Full-Width Sponsorship Packages Grid (3 Cards Side-by-Side) */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-brand-lime" />
+            <span>Sponsorship Packages</span>
+          </h2>
+          <span className="text-[11px] text-muted-foreground">
+            Click any tier to activate or switch
+          </span>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {TIER_ORDER.map((tierKey) => {
               const cfg = SPONSOR_TIER_CONFIG[tierKey];
               const isCurrent = sponsor?.tier === tierKey;
@@ -323,47 +308,73 @@ export default function SponsorPortalPage() {
                 </div>
               );
             })}
-          </div>
         </div>
+      </div>
 
-        {/* Right: Billing & Invoices */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Billing & Invoices */}
-          <div className="rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm text-xs">
-            <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border">
-              Billing &amp; Invoices
-            </h2>
-            {invoices.length === 0 ? (
-              <p className="text-muted-foreground leading-relaxed">
-                {tierCfg ? (
-                  <>
-                    Your official sponsorship invoice for <strong>{tierCfg.titleEn}</strong> (
-                    {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}) is being prepared by the E4S 2027 Secretariat and will appear here once issued.
-                  </>
-                ) : (
-                  "Select a sponsorship package to generate your official invoice from the E4S 2027 Secretariat."
-                )}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {invoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="p-3 rounded-xl border border-border bg-muted/40 flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-foreground block">
-                        {inv.invoiceNumber}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        ${inv.totalUsd?.toLocaleString()} • {inv.status.toUpperCase()}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+      {/* Bottom Full-Width Billing, Invoices & Subscription Status */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        {sponsor && tierCfg && (
+          <div className="md:col-span-4 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
+                <FileText className="w-4 h-4 text-amber-500" />
+                <span>Subscription Status</span>
               </div>
-            )}
+              <div className="text-xl font-black mt-2 uppercase text-brand-lime">
+                {sponsor.status.replace(/_/g, " ")}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Active Tier: <strong className="text-foreground">{tierCfg.titleEn}</strong>
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
+              Total Fee:{" "}
+              <span className="font-mono font-bold text-foreground">
+                {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}
+              </span>
+            </div>
           </div>
+        )}
+
+        <div
+          className={`${
+            sponsor && tierCfg ? "md:col-span-8" : "md:col-span-12"
+          } rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm text-xs`}
+        >
+          <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
+            <FileText className="w-4 h-4 text-amber-500" />
+            <span>Billing &amp; Invoices</span>
+          </h2>
+          {invoices.length === 0 ? (
+            <p className="text-muted-foreground leading-relaxed">
+              {tierCfg ? (
+                <>
+                  Your official sponsorship invoice for <strong>{tierCfg.titleEn}</strong> (
+                  {tierCfg.priceDisplay || `$${tierCfg.priceUsd.toLocaleString()}`}) is being prepared by the E4S 2027 Secretariat and will appear here once issued.
+                </>
+              ) : (
+                "Select a sponsorship package above to generate your official invoice from the E4S 2027 Secretariat."
+              )}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {invoices.map((inv) => (
+                <div
+                  key={inv.id}
+                  className="p-3.5 rounded-xl border border-border bg-muted/40 flex items-center justify-between"
+                >
+                  <div>
+                    <span className="font-mono font-bold text-foreground block">
+                      {inv.invoiceNumber}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      ${inv.totalUsd?.toLocaleString()} • {inv.status.toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

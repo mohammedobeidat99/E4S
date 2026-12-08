@@ -245,7 +245,7 @@ export default function ExhibitorPortalPage() {
 
       {/* Overview KPI Cards */}
       {exhibitor && activePkgCfg && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
               <Store className="w-4 h-4 text-brand-lime" />
@@ -274,38 +274,23 @@ export default function ExhibitorPortalPage() {
               Manage Exhibitor Passes &amp; Badges →
             </div>
           </a>
-
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
-              <FileText className="w-4 h-4 text-amber-500" />
-              <span>Booking Status</span>
-            </div>
-            <div className="text-xl font-black mt-2 uppercase text-brand-lime">
-              {exhibitor.status.replace(/_/g, " ")}
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Total Fee: ${exhibitor.totalUsd.toLocaleString()} USD
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Main Content Grid: Left = Packages & Add-Ons Inline, Right = Passes & Invoices */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: All 6 Exhibitor Packages + 7 Add-Ons Inline */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <Store className="w-4 h-4 text-brand-lime" />
-                <span>Exhibitor Booth Packages</span>
-              </h2>
-              <span className="text-[11px] text-muted-foreground">
-                Select a package and optional add-ons, then save
-              </span>
-            </div>
+      {/* Full-Width Exhibitor Booth Packages & Add-Ons */}
+      <div className="space-y-6">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Store className="w-4 h-4 text-brand-lime" />
+              <span>Exhibitor Booth Packages</span>
+            </h2>
+            <span className="text-[11px] text-muted-foreground">
+              Select a package and optional add-ons, then save
+            </span>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {EXHIBITOR_PACKAGES.map((pkg) => {
                 const Icon = PACKAGE_ICONS[pkg.id];
                 const isSelected = selectedPackageId === pkg.id;
@@ -472,53 +457,78 @@ export default function ExhibitorPortalPage() {
               </span>
             </button>
           </div>
-        </div>
+      </div>
 
-        {/* Right: Invoices */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Billing & Invoices */}
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-3 text-xs">
-            <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
-              <FileText className="w-4 h-4 text-amber-500" />
-              <span>Exhibitor Invoices &amp; Billing</span>
-            </h2>
-
-            {invoices.length === 0 ? (
-              <p className="text-muted-foreground leading-relaxed">
-                {exhibitor
-                  ? `No official invoices issued yet. Once the E4S 2027 Exhibition Desk processes your booking ($${exhibitor.totalUsd.toLocaleString()} USD), your invoice will appear here.`
-                  : "Confirm your exhibitor booth package to receive your official invoice from the E4S 2027 Exhibition Desk."}
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {invoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="p-3.5 rounded-xl border border-border bg-muted/30 flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="font-mono font-bold text-foreground">
-                        {inv.invoiceNumber}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        ${inv.totalUsd?.toLocaleString()} USD • Due{" "}
-                        {new Date(inv.dueDate).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        inv.status === "paid"
-                          ? "bg-emerald-500/15 text-emerald-500"
-                          : "bg-amber-500/15 text-amber-500"
-                      }`}
-                    >
-                      {inv.status}
-                    </span>
-                  </div>
-                ))}
+      {/* Bottom Full-Width Booking Status & Exhibitor Invoices */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        {exhibitor && activePkgCfg && (
+          <div className="md:col-span-4 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
+                <FileText className="w-4 h-4 text-amber-500" />
+                <span>Booking Status</span>
               </div>
-            )}
+              <div className="text-xl font-black mt-2 uppercase text-brand-lime">
+                {exhibitor.status.replace(/_/g, " ")}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Active Package: <strong className="text-foreground">{activePkgCfg.title}</strong>
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
+              Total Fee:{" "}
+              <span className="font-mono font-bold text-foreground">
+                ${exhibitor.totalUsd.toLocaleString()} USD
+              </span>
+            </div>
           </div>
+        )}
+
+        <div
+          className={`${
+            exhibitor && activePkgCfg ? "md:col-span-8" : "md:col-span-12"
+          } rounded-2xl border border-border bg-card p-6 shadow-sm space-y-3 text-xs`}
+        >
+          <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
+            <FileText className="w-4 h-4 text-amber-500" />
+            <span>Exhibitor Invoices &amp; Billing</span>
+          </h2>
+
+          {invoices.length === 0 ? (
+            <p className="text-muted-foreground leading-relaxed">
+              {exhibitor
+                ? `No official invoices issued yet. Once the E4S 2027 Exhibition Desk processes your booking ($${exhibitor.totalUsd.toLocaleString()} USD), your invoice will appear here.`
+                : "Confirm your exhibitor booth package above to receive your official invoice from the E4S 2027 Exhibition Desk."}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {invoices.map((inv) => (
+                <div
+                  key={inv.id}
+                  className="p-3.5 rounded-xl border border-border bg-muted/30 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-mono font-bold text-foreground">
+                      {inv.invoiceNumber}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      ${inv.totalUsd?.toLocaleString()} USD • Due{" "}
+                      {new Date(inv.dueDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      inv.status === "paid"
+                        ? "bg-emerald-500/15 text-emerald-500"
+                        : "bg-amber-500/15 text-amber-500"
+                    }`}
+                  >
+                    {inv.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
