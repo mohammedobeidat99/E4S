@@ -63,6 +63,8 @@ export interface ConferenceSettings {
   venueCityAr: string;
   contactEmail: string;
   secretariatEmail: string;
+  contactPhone?: string;
+  officeHours?: string;
   isRegistrationOpen: boolean;
   isSubmissionOpen: boolean;
   maxPaperSizeMb: number;

@@ -346,6 +346,32 @@ export default function AdminSettingsPage() {
                 className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground font-mono text-xs focus:border-amber-500 focus:outline-none"
               />
             </div>
+
+            <div>
+              <label className="block text-foreground mb-1 font-semibold">
+                Hotline &amp; Office Phone (Leave empty to hide on Contact page)
+              </label>
+              <input
+                type="text"
+                value={settings.contactPhone || ""}
+                onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+                placeholder="e.g. +1 (336) 000-0000"
+                className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground font-mono text-xs focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-foreground mb-1 font-semibold">
+                Office Hours
+              </label>
+              <input
+                type="text"
+                value={settings.officeHours || ""}
+                onChange={(e) => setSettings({ ...settings, officeHours: e.target.value })}
+                placeholder="e.g. Monday – Friday, 09:00 – 17:00 (EST)"
+                className="w-full px-3.5 py-2 rounded-xl border border-border bg-background text-foreground text-xs focus:border-amber-500 focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
