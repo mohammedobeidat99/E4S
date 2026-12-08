@@ -162,6 +162,9 @@ export default function AboutPage() {
     ? settings?.nameAr || "مؤتمر E4S الدولي 2027"
     : settings?.nameEn || "E4S International Conference 2027";
 
+  const foundersAndSponsors = members.filter(
+    (m) => m.section === "founder_executive_sponsor"
+  );
   const conferenceChairs = members.filter((m) => m.section === "conference_chairs");
   const steeringCommittee = members.filter((m) => m.section === "steering_committee");
 
@@ -204,6 +207,47 @@ export default function AboutPage() {
             </p>
           </div>
         </div>
+
+        {/* Section 0: Founder and Executive Sponsor */}
+        <section className="space-y-6">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="text-2xl font-bold font-display text-foreground flex items-center gap-2.5">
+              <Award className="size-5 text-brand-lime" />
+              <span>Founder and Executive Sponsor</span>
+            </h2>
+            {foundersAndSponsors.length > 0 && (
+              <span className="text-xs font-mono font-bold text-brand-lime">
+                {foundersAndSponsors.length} Member{foundersAndSponsors.length > 1 ? "s" : ""}
+              </span>
+            )}
+          </div>
+
+          {loadingMembers ? (
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              Loading Founder and Executive Sponsor...
+            </div>
+          ) : foundersAndSponsors.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center">
+              <Award className="w-7 h-7 text-brand-lime/70 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-foreground">
+                Founder and Executive Sponsor will be announced soon
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Leadership profiles for E4S 2027 will appear here once published by the Secretariat.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {foundersAndSponsors.map((member) => (
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  onSelect={setActiveMember}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Section 1: Conference Chairs */}
         <section className="space-y-6">
@@ -338,7 +382,9 @@ export default function AboutPage() {
                   {activeMember.name}
                 </h3>
                 <p className="text-xs text-brand-emerald font-semibold mt-0.5">
-                  {activeMember.section === "conference_chairs"
+                  {activeMember.section === "founder_executive_sponsor"
+                    ? "Founder and Executive Sponsor"
+                    : activeMember.section === "conference_chairs"
                     ? "Conference Chair"
                     : "Steering Committee"}
                 </p>

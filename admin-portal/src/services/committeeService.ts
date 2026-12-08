@@ -10,7 +10,10 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 
-export type CommitteeSection = "conference_chairs" | "steering_committee";
+export type CommitteeSection =
+  | "founder_executive_sponsor"
+  | "conference_chairs"
+  | "steering_committee";
 
 export interface CommitteeMember {
   id: string;
