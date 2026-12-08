@@ -37,7 +37,7 @@ function MemberCard({
   return (
     <div className="group rounded-xl border border-border bg-card overflow-hidden flex flex-col justify-between hover:border-brand-lime/40 transition-all duration-300 hover:-translate-y-1 shadow-sm">
       <div>
-        {/* Large Keynote-Style Portrait Header */}
+        {/* Clean Unobstructed Keynote-Style Portrait Header */}
         <div className="relative h-64 w-full bg-muted overflow-hidden">
           {member.photoUrl ? (
             <img
@@ -50,26 +50,20 @@ function MemberCard({
               {initials}
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
-
-          {member.roleTitle && (
-            <div className="absolute top-3 start-3 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-gradient text-ink-void shadow-sm">
-              {member.roleTitle}
-            </div>
-          )}
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-card/70 to-transparent pointer-events-none" />
         </div>
 
         {/* Member Details */}
         <div className="p-5">
+          {member.roleTitle && (
+            <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-brand-emerald/10 text-brand-emerald border border-brand-emerald/25 mb-2 leading-snug">
+              {member.roleTitle}
+            </span>
+          )}
+
           <h3 className="text-base font-bold text-foreground leading-snug">
             {member.name}
           </h3>
-
-          {member.roleTitle && (
-            <p className="text-xs text-brand-emerald font-semibold mt-0.5">
-              {member.roleTitle}
-            </p>
-          )}
 
           <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
             <p className="flex items-start gap-1.5">
