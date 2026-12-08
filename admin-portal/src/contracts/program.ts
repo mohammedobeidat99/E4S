@@ -30,10 +30,56 @@ export interface ConferenceHall {
   features: string[]; // e.g. ["Live Streaming", "Dual Projectors", "Poster Boards"]
 }
 
+export interface ProgramDayConfig {
+  day: number;
+  date: string; // YYYY-MM-DD
+  displayDate: string; // e.g. "June 15, 2027"
+  label: string; // e.g. "Day 1: Tuesday, June 15, 2027"
+  subtitle: string; // e.g. "Opening Plenary, Energy & Engineering Tracks, Startup Pitches"
+}
+
+export interface ProgramPageConfig {
+  comingSoonMode: boolean;
+  comingSoonTitle: string;
+  comingSoonSubtitle: string;
+  pageBadge: string;
+  pageTitle: string;
+  pageSubtitle: string;
+  days: ProgramDayConfig[];
+  updatedAt?: string;
+}
+
+export const DEFAULT_PROGRAM_CONFIG: ProgramPageConfig = {
+  comingSoonMode: false,
+  comingSoonTitle: "Conference Program Coming Soon",
+  comingSoonSubtitle:
+    "The official E4S International Conference 2027 technical program, keynote schedule, and session timetable are currently being finalized by our Scientific Committee. Please check back soon for the complete schedule.",
+  pageBadge: "OFFICIAL CONFERENCE SCHEDULE",
+  pageTitle: "Conference Program & Sessions",
+  pageSubtitle:
+    "Two full days of visionary keynotes, peer-reviewed technical tracks, and innovation challenges at North Carolina A&T State University, Greensboro, NC, USA.",
+  days: [
+    {
+      day: 1,
+      date: "2027-06-15",
+      displayDate: "June 15, 2027",
+      label: "Day 1: Tuesday, June 15, 2027",
+      subtitle: "Opening Plenary, Energy & Engineering Tracks, Startup Pitches",
+    },
+    {
+      day: 2,
+      date: "2027-06-16",
+      displayDate: "June 16, 2027",
+      label: "Day 2: Wednesday, June 16, 2027",
+      subtitle: "Environment & Sustainability Tracks, Student Posters, Awards",
+    },
+  ],
+};
+
 export interface ProgramSessionContract {
   id: string;
-  day: 1 | 2;
-  date: "2027-06-15" | "2027-06-16";
+  day: number;
+  date: string;
   startTime: string; // "09:00"
   endTime: string;   // "10:30"
   titleEn: string;

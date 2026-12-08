@@ -1,5 +1,7 @@
 import { 
   ProgramSessionContract, 
+  ProgramPageConfig,
+  DEFAULT_PROGRAM_CONFIG,
   ConferenceHall, 
   E4S_CONFERENCE_HALLS, 
   generateIcsCalendar 
@@ -9,6 +11,7 @@ import { firebaseProgramService } from "./firebase/programService";
 import { isFirebaseConfigured } from "./firebase/app";
 
 const STORAGE_KEY_SESSIONS = "e4s_conference_sessions";
+const STORAGE_KEY_CONFIG = "e4s_conference_program_config";
 
 export const INITIAL_E4S_SESSIONS: ProgramSessionContract[] = [
   {
@@ -316,6 +319,45 @@ class ProgramService {
     sessions[idx].assignedPaperIds = sessions[idx].assignedPaperIds.filter((p) => p !== paperId);
     saveStoredSessions(sessions);
     return sessions[idx];
+  }
+
+  subscribeSessions(callback: (sessions: ProgramSessionContract[]) => void): () => void {
+    const list = getStoredSessions().sort((a, b) =>
+      a.day !== b.day ? a.day - b.day : a.startTime.localeCompare(b.startTime)
+    );
+    callback(list);
+    return () => {};
+  }
+
+  async getConfig(): Promise<ProgramPageConfig> {
+    if (typeof window === "undefined") return DEFAULT_PROGRAM_CONFIG;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+      if (raw) return { ...DEFAULT_PROGRAM_CONFIG, ...JSON.parse(raw) };
+    } catch {}
+    return DEFAULT_PROGRAM_CONFIG;
+  }
+
+  subscribeConfig(callback: (config: ProgramPageConfig) => void): () => void {
+    this.getConfig().then(callback);
+    return () => {};
+  }
+
+  async saveConfig(updates: Partial<ProgramPageConfig>): Promise<ProgramPageConfig> {
+    const current = await this.getConfig();
+    const merged: ProgramPageConfig = {
+      ...current,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    if (typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(merged));
+    }
+    return merged;
+  }
+
+  async deleteAllSessions(): Promise<void> {
+    saveStoredSessions([]);
   }
 
   async getHalls(): Promise<ConferenceHall[]> {
