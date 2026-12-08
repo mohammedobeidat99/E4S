@@ -43,6 +43,19 @@ import {
   saveSponsorsSectionConfig,
 } from "@/services/sponsorService";
 import {
+  ExhibitorProfile,
+  ExhibitorPackageId,
+  EXHIBITOR_PACKAGES,
+  ExhibitorsSectionConfig,
+  DEFAULT_EXHIBITORS_SECTION_CONFIG,
+  getExhibitorPackageConfig,
+  getAllExhibitors,
+  saveExhibitor,
+  deleteExhibitor,
+  getExhibitorsSectionConfig,
+  saveExhibitorsSectionConfig,
+} from "@/services/exhibitorService";
+import {
   getInvoices,
   createInvoice,
   markInvoicePaid,
@@ -52,15 +65,38 @@ export default function AdminSponsorsPage() {
   const { isRtl } = useI18n();
   const { user } = useAuth();
   const [sponsors, setSponsors] = useState<SponsorProfile[]>([]);
+  const [exhibitors, setExhibitors] = useState<ExhibitorProfile[]>([]);
   const [inquiries, setInquiries] = useState<SponsorInquiry[]>([]);
   const [booths, setBooths] = useState<ExhibitorBooth[]>([]);
   const [invoices, setInvoices] = useState<InvoiceContract[]>([]);
-  const [activeTab, setActiveTab] = useState<"sponsors" | "invoices" | "inquiries" | "booths">("sponsors");
+  const [activeTab, setActiveTab] = useState<"sponsors" | "exhibitors" | "invoices" | "inquiries" | "booths">("sponsors");
   const [searchQuery, setSearchQuery] = useState("");
   const [sectionConfig, setSectionConfig] = useState<SponsorsSectionConfig>(
     DEFAULT_SPONSORS_SECTION_CONFIG
   );
   const [isTogglingSection, setIsTogglingSection] = useState(false);
+
+  const [exhibitorSectionConfig, setExhibitorSectionConfig] =
+    useState<ExhibitorsSectionConfig>(DEFAULT_EXHIBITORS_SECTION_CONFIG);
+  const [isTogglingExhibitorSection, setIsTogglingExhibitorSection] = useState(false);
+
+  // Add / Edit Exhibitor Modal State
+  const [showExhibitorModal, setShowExhibitorModal] = useState(false);
+  const [editingExhibitorId, setEditingExhibitorId] = useState<string | null>(null);
+  const [isSavingExhibitor, setIsSavingExhibitor] = useState(false);
+  const [exhibitorForm, setExhibitorForm] = useState({
+    companyName: "",
+    packageId: "premier" as ExhibitorPackageId,
+    status: "confirmed" as ExhibitorProfile["status"],
+    isVisible: true,
+    boothNumber: "",
+    boothDimensions: "3m × 3m Premium Booth",
+    websiteUrl: "",
+    logoUrl: "",
+    descriptionEn: "",
+    contactEmail: "",
+    contactPhone: "",
+  });
 
   // Add / Edit Sponsor Modal State
   const [showSponsorModal, setShowSponsorModal] = useState(false);
@@ -92,18 +128,129 @@ export default function AdminSponsorsPage() {
   });
 
   const loadData = async () => {
-    const [sp, inq, bth, inv, cfg] = await Promise.all([
+    const [sp, exh, inq, bth, inv, cfg, exhCfg] = await Promise.all([
       getSponsors(),
+      getAllExhibitors(),
       getSponsorInquiries(),
       getExhibitorBooths(),
       getInvoices(),
       getSponsorsSectionConfig(),
+      getExhibitorsSectionConfig(),
     ]);
     setSponsors(sp);
+    setExhibitors(exh);
     setInquiries(inq);
     setBooths(bth);
     setInvoices(inv);
     setSectionConfig(cfg);
+    setExhibitorSectionConfig(exhCfg);
+  };
+
+  const handleToggleExhibitorSectionVisibility = async () => {
+    setIsTogglingExhibitorSection(true);
+    try {
+      const updated = await saveExhibitorsSectionConfig({
+        showSection: !exhibitorSectionConfig.showSection,
+      });
+      setExhibitorSectionConfig(updated);
+    } finally {
+      setIsTogglingExhibitorSection(false);
+    }
+  };
+
+  const handleOpenAddExhibitor = () => {
+    setEditingExhibitorId(null);
+    setExhibitorForm({
+      companyName: "",
+      packageId: "premier",
+      status: "confirmed",
+      isVisible: true,
+      boothNumber: "",
+      boothDimensions: "3m × 3m Premium Booth",
+      websiteUrl: "",
+      logoUrl: "",
+      descriptionEn: "",
+      contactEmail: "",
+      contactPhone: "",
+    });
+    setShowExhibitorModal(true);
+  };
+
+  const handleOpenEditExhibitor = (ex: ExhibitorProfile) => {
+    setEditingExhibitorId(ex.id);
+    setExhibitorForm({
+      companyName: ex.companyName || "",
+      packageId: ex.packageId || "standard",
+      status: ex.status || "confirmed",
+      isVisible: ex.isVisible !== false,
+      boothNumber: ex.boothNumber || "",
+      boothDimensions: ex.boothDimensions || getExhibitorPackageConfig(ex.packageId).boothSize,
+      websiteUrl: ex.websiteUrl || "",
+      logoUrl: ex.logoUrl || "",
+      descriptionEn: ex.descriptionEn || "",
+      contactEmail: ex.contactEmail || "",
+      contactPhone: ex.contactPhone || "",
+    });
+    setShowExhibitorModal(true);
+  };
+
+  const handleSaveExhibitorForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingExhibitor(true);
+    try {
+      const existing = editingExhibitorId
+        ? exhibitors.find((x) => x.id === editingExhibitorId)
+        : null;
+      const pkg = getExhibitorPackageConfig(exhibitorForm.packageId);
+      const nowIso = new Date().toISOString();
+      await saveExhibitor(
+        {
+          id: editingExhibitorId || `exh-${Date.now().toString(36)}`,
+          userId: existing?.userId || "admin",
+          companyName: exhibitorForm.companyName.trim(),
+          packageId: exhibitorForm.packageId,
+          addOnIds: existing?.addOnIds || [],
+          totalUsd: existing?.totalUsd ?? pkg.priceUsd,
+          status: exhibitorForm.status,
+          isVisible: exhibitorForm.isVisible,
+          boothNumber: exhibitorForm.boothNumber.trim(),
+          boothDimensions: exhibitorForm.boothDimensions.trim() || pkg.boothSize,
+          websiteUrl: exhibitorForm.websiteUrl.trim(),
+          logoUrl: exhibitorForm.logoUrl.trim(),
+          descriptionEn: exhibitorForm.descriptionEn.trim(),
+          contactEmail: exhibitorForm.contactEmail.trim(),
+          contactPhone: exhibitorForm.contactPhone.trim(),
+          allocatedBadges: existing?.allocatedBadges || [],
+          createdAt: existing?.createdAt || nowIso,
+          updatedAt: nowIso,
+        },
+        user?.id || "admin"
+      );
+      setShowExhibitorModal(false);
+      await loadData();
+    } catch (err: any) {
+      alert(err?.message || "Failed to save exhibitor");
+    } finally {
+      setIsSavingExhibitor(false);
+    }
+  };
+
+  const handleToggleExhibitorVisible = async (ex: ExhibitorProfile) => {
+    await saveExhibitor(
+      {
+        ...ex,
+        isVisible: ex.isVisible === false ? true : false,
+        updatedAt: new Date().toISOString(),
+      },
+      user?.id || "admin"
+    );
+    await loadData();
+  };
+
+  const handleDeleteExhibitor = async (ex: ExhibitorProfile) => {
+    if (!confirm(`Permanently delete exhibitor "${ex.companyName}"?`)) return;
+    await deleteExhibitor(ex.id, user?.id || "admin");
+    await loadData();
   };
 
   const handleToggleSectionVisibility = async () => {
@@ -282,7 +429,7 @@ export default function AdminSponsorsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleOpenAddSponsor}
@@ -290,6 +437,14 @@ export default function AdminSponsorsPage() {
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Sponsor</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenAddExhibitor}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-500 text-white hover:bg-blue-400 transition-all flex items-center gap-1.5 shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Exhibitor</span>
           </button>
           <button
             onClick={() => setShowInvoiceModal(true)}
@@ -341,7 +496,15 @@ export default function AdminSponsorsPage() {
             activeTab === "sponsors" ? "text-amber-500 border-b-2 border-amber-500" : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          {isRtl ? "الرعاة المؤكدون" : "Confirmed Sponsors"} ({sponsors.length})
+          Confirmed Sponsors ({sponsors.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("exhibitors")}
+          className={`pb-3 transition-colors ${
+            activeTab === "exhibitors" ? "text-amber-500 border-b-2 border-amber-500" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Confirmed Exhibitors ({exhibitors.length})
         </button>
         <button
           onClick={() => setActiveTab("invoices")}
@@ -536,6 +699,178 @@ export default function AdminSponsorsPage() {
                               onClick={() => handleDeleteSponsor(sp)}
                               className="p-1.5 rounded-lg border border-border bg-card hover:border-rose-500/40 text-muted-foreground hover:text-rose-500 transition-colors"
                               title="Delete Sponsor"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "exhibitors" && (
+        <div className="space-y-4">
+          {/* One-Click Public Section Visibility Control for /exhibit */}
+          <div
+            className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              exhibitorSectionConfig.showSection
+                ? "border-emerald-500/30 bg-emerald-500/5"
+                : "border-amber-500/40 bg-amber-500/10"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  exhibitorSectionConfig.showSection
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : "bg-amber-500/20 text-amber-500"
+                }`}
+              >
+                {exhibitorSectionConfig.showSection ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-foreground flex items-center gap-2">
+                  <span>&ldquo;E4S 2027 Confirmed Exhibitors&rdquo; Public Section</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      exhibitorSectionConfig.showSection
+                        ? "bg-emerald-500/20 text-emerald-500"
+                        : "bg-amber-500 text-ink-void"
+                    }`}
+                  >
+                    {exhibitorSectionConfig.showSection
+                      ? "VISIBLE ON /exhibit"
+                      : "HIDDEN ON /exhibit"}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Toggle this switch to show or completely hide the Confirmed Exhibitors showcase block on the public /exhibit page.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={isTogglingExhibitorSection}
+              onClick={handleToggleExhibitorSectionVisibility}
+              className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
+                exhibitorSectionConfig.showSection
+                  ? "bg-amber-500 hover:bg-amber-400 text-ink-void"
+                  : "bg-emerald-500 hover:bg-emerald-400 text-ink-void"
+              }`}
+            >
+              {exhibitorSectionConfig.showSection ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Hide Section on /exhibit</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Show Section on /exhibit</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
+            <table className="w-full text-start text-xs text-foreground">
+              <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
+                <tr>
+                  <th className="py-3 px-4 text-start">Company</th>
+                  <th className="py-3 px-4 text-start">Package</th>
+                  <th className="py-3 px-4 text-start">Booth</th>
+                  <th className="py-3 px-4 text-start">Contact</th>
+                  <th className="py-3 px-4 text-start">Status &amp; Visibility</th>
+                  <th className="py-3 px-4 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {exhibitors.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-muted-foreground">
+                      No exhibitors added yet. Click &ldquo;Add Exhibitor&rdquo; to add one.
+                    </td>
+                  </tr>
+                ) : (
+                  exhibitors.map((ex) => {
+                    const pkg = getExhibitorPackageConfig(ex.packageId);
+                    const visible = ex.isVisible !== false;
+                    return (
+                      <tr key={ex.id} className="hover:bg-muted/40 transition-colors">
+                        <td className="py-3 px-4 font-bold text-foreground">
+                          <div>{ex.companyName}</div>
+                          {ex.websiteUrl && (
+                            <div className="text-[10px] text-muted-foreground truncate max-w-[200px]">
+                              {ex.websiteUrl}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                            {pkg.title}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[11px] text-emerald-500">
+                          {ex.boothNumber || ex.boothDimensions || "—"}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div>{ex.contactEmail || "—"}</div>
+                          <div className="text-[10px] text-muted-foreground">{ex.contactPhone}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-500">
+                              {ex.status}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                visible
+                                  ? "bg-blue-500/10 text-blue-400"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {visible ? "Visible" : "Hidden"}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-end">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleExhibitorVisible(ex)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:border-amber-500 text-muted-foreground hover:text-amber-500 transition-colors"
+                              title={visible ? "Hide from /exhibit" : "Show on /exhibit"}
+                            >
+                              {visible ? (
+                                <EyeOff className="w-3.5 h-3.5" />
+                              ) : (
+                                <Eye className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditExhibitor(ex)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                              title="Edit Exhibitor"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExhibitor(ex)}
+                              className="p-1.5 rounded-lg border border-border bg-card hover:border-rose-500/40 text-muted-foreground hover:text-rose-500 transition-colors"
+                              title="Delete Exhibitor"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1018,6 +1353,227 @@ export default function AdminSponsorsPage() {
                     : editingSponsorId
                     ? "Save Changes"
                     : "Add Sponsor"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Exhibitor Modal */}
+      {showExhibitorModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-2xl space-y-5 text-xs">
+            <div className="flex items-start justify-between pb-3 border-b border-border">
+              <div>
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  Exhibitor Profile
+                </span>
+                <h3 className="text-lg font-bold font-display text-foreground mt-1">
+                  {editingExhibitorId ? "Edit Exhibitor" : "Add New Exhibitor"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExhibitorModal(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveExhibitorForm} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Company / Organization Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={exhibitorForm.companyName}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, companyName: e.target.value })
+                    }
+                    placeholder="e.g. SolarTech Innovations"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Exhibitor Package *
+                  </label>
+                  <select
+                    value={exhibitorForm.packageId}
+                    onChange={(e) => {
+                      const nextId = e.target.value as ExhibitorPackageId;
+                      const pkg = getExhibitorPackageConfig(nextId);
+                      setExhibitorForm({
+                        ...exhibitorForm,
+                        packageId: nextId,
+                        boothDimensions: pkg.boothSize,
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  >
+                    {EXHIBITOR_PACKAGES.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.title} ({pkg.priceDisplay})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Status</label>
+                  <select
+                    value={exhibitorForm.status}
+                    onChange={(e) =>
+                      setExhibitorForm({
+                        ...exhibitorForm,
+                        status: e.target.value as ExhibitorProfile["status"],
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  >
+                    <option value="confirmed">Confirmed (Eligible for /exhibit)</option>
+                    <option value="pending_payment">Pending Payment</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Booth Number (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={exhibitorForm.boothNumber}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, boothNumber: e.target.value })
+                    }
+                    placeholder="e.g. E-104"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground font-mono focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">
+                    Booth Dimensions
+                  </label>
+                  <input
+                    type="text"
+                    value={exhibitorForm.boothDimensions}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, boothDimensions: e.target.value })
+                    }
+                    placeholder="3m × 3m Premium Booth"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Website URL</label>
+                  <input
+                    type="url"
+                    value={exhibitorForm.websiteUrl}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, websiteUrl: e.target.value })
+                    }
+                    placeholder="https://company.com"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Logo URL (Optional)</label>
+                  <input
+                    type="url"
+                    value={exhibitorForm.logoUrl}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, logoUrl: e.target.value })
+                    }
+                    placeholder="https://company.com/logo.png"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Contact Email</label>
+                  <input
+                    type="email"
+                    value={exhibitorForm.contactEmail}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, contactEmail: e.target.value })
+                    }
+                    placeholder="contact@company.com"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-foreground block mb-1">Contact Phone</label>
+                  <input
+                    type="text"
+                    value={exhibitorForm.contactPhone}
+                    onChange={(e) =>
+                      setExhibitorForm({ ...exhibitorForm, contactPhone: e.target.value })
+                    }
+                    placeholder="+1 (336) 000-0000"
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold text-foreground block mb-1">
+                  Showcase Description (Displayed on /exhibit card)
+                </label>
+                <textarea
+                  rows={3}
+                  value={exhibitorForm.descriptionEn}
+                  onChange={(e) =>
+                    setExhibitorForm({ ...exhibitorForm, descriptionEn: e.target.value })
+                  }
+                  placeholder="Products, technologies, or opportunities showcased at E4S 2027..."
+                  className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/30 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={exhibitorForm.isVisible}
+                  onChange={(e) =>
+                    setExhibitorForm({ ...exhibitorForm, isVisible: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded accent-amber-500"
+                />
+                <span className="font-semibold text-foreground">
+                  Show this exhibitor publicly on the /exhibit page (requires Confirmed status)
+                </span>
+              </label>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowExhibitorModal(false)}
+                  className="px-4 py-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingExhibitor}
+                  className="px-5 py-2 rounded-xl font-bold bg-blue-500 hover:bg-blue-400 text-white shadow-sm disabled:opacity-50"
+                >
+                  {isSavingExhibitor
+                    ? "Saving..."
+                    : editingExhibitorId
+                    ? "Save Changes"
+                    : "Add Exhibitor"}
                 </button>
               </div>
             </form>

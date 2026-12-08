@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  ExternalLink,
   Globe,
   Layers,
   Plus,
@@ -24,6 +25,14 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { submitSponsorInquiry } from "@/services/sponsorService";
+import {
+  ExhibitorProfile,
+  ExhibitorsSectionConfig,
+  DEFAULT_EXHIBITORS_SECTION_CONFIG,
+  subscribeExhibitors,
+  subscribeExhibitorsSectionConfig,
+  getExhibitorPackageConfig,
+} from "@/services/exhibitorService";
 
 interface ExhibitorPackage {
   id: string;
@@ -199,6 +208,9 @@ const OPTIONAL_ADD_ONS: ExhibitorAddOn[] = [
 
 export default function ExhibitPage() {
   const { user } = useAuth();
+  const [exhibitors, setExhibitors] = useState<ExhibitorProfile[]>([]);
+  const [exhibitorSectionConfig, setExhibitorSectionConfig] =
+    useState<ExhibitorsSectionConfig>(DEFAULT_EXHIBITORS_SECTION_CONFIG);
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -216,6 +228,19 @@ export default function ExhibitPage() {
 
   const exhibitorActionHref = user ? "/portal/exhibitor" : "/register?role=exhibitor";
   const exhibitorActionLabel = user ? "Open Exhibitor Portal" : "Register as Exhibitor";
+
+  useEffect(() => {
+    const unsubExh = subscribeExhibitors(setExhibitors);
+    const unsubCfg = subscribeExhibitorsSectionConfig(setExhibitorSectionConfig);
+    return () => {
+      unsubExh();
+      unsubCfg();
+    };
+  }, []);
+
+  const visibleConfirmedExhibitors = exhibitors.filter(
+    (ex) => ex.status === "confirmed" && ex.isVisible !== false
+  );
 
   const selectedPackage =
     EXHIBITOR_PACKAGES.find((p) => p.id === selectedPackageId) || EXHIBITOR_PACKAGES[0];
@@ -354,6 +379,105 @@ export default function ExhibitPage() {
             </a>
           </div>
         </div>
+
+        {/* Confirmed Exhibitors Showcase — Controlled by Admin (Show/Hide Section + Individual Exhibitors) */}
+        {exhibitorSectionConfig.showSection && (
+          <div
+            id="confirmed-exhibitors"
+            className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-border">
+              <div>
+                <h2 className="text-xl font-bold font-display text-foreground flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-brand-lime" />
+                  <span>
+                    {exhibitorSectionConfig.sectionTitle || "E4S 2027 Confirmed Exhibitors"}
+                  </span>
+                </h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {exhibitorSectionConfig.sectionSubtitle ||
+                    "Innovative technology companies, research institutions, and clean-energy pioneers exhibiting at E4S 2027."}
+                </p>
+              </div>
+              <span className="text-xs text-brand-lime font-mono font-bold">
+                {visibleConfirmedExhibitors.length} Confirmed Exhibitors
+              </span>
+            </div>
+
+            {visibleConfirmedExhibitors.length === 0 ? (
+              <div className="py-10 text-center rounded-xl border border-dashed border-border bg-background/50">
+                <Store className="w-8 h-8 text-brand-lime/70 mx-auto mb-2.5" />
+                <p className="text-sm font-semibold text-foreground">
+                  Official E4S 2027 Exhibitors will be announced soon
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Reserve your exhibition booth below to be featured in our conference showcase.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {visibleConfirmedExhibitors.map((ex) => {
+                  const pkgCfg = getExhibitorPackageConfig(ex.packageId);
+                  return (
+                    <div
+                      key={ex.id}
+                      className="rounded-xl border border-border bg-background p-5 hover:border-brand-lime/40 transition-all flex flex-col justify-between group shadow-sm"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
+                            {pkgCfg.title}
+                          </span>
+                          {ex.boothNumber && (
+                            <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border">
+                              Booth {ex.boothNumber}
+                            </span>
+                          )}
+                        </div>
+                        {ex.logoUrl && (
+                          <div className="w-full h-24 rounded-lg bg-white p-3 border border-border flex items-center justify-center mb-4 overflow-hidden">
+                            <img
+                              src={ex.logoUrl}
+                              alt={ex.companyName}
+                              className="max-w-full max-h-full object-contain"
+                            />
+                          </div>
+                        )}
+                        <h3 className="text-base font-bold text-foreground group-hover:text-brand-lime transition-colors">
+                          {ex.companyName}
+                        </h3>
+                        {ex.descriptionEn && (
+                          <p className="text-xs text-muted-foreground mt-2 line-clamp-3 leading-relaxed">
+                            {ex.descriptionEn}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-5 pt-4 border-t border-border/80 flex items-center justify-between">
+                        {ex.websiteUrl ? (
+                          <a
+                            href={ex.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-brand-lime hover:underline flex items-center gap-1 font-semibold"
+                          >
+                            <span>Visit Website</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span />
+                        )}
+                        <span className="text-[11px] text-muted-foreground font-mono">
+                          {ex.boothDimensions || pkgCfg.boothSize}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* E4S 2027 Exhibitor Packages */}
         <section id="exhibitor-packages" className="space-y-8 scroll-mt-24">
