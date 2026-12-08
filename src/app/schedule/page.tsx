@@ -58,63 +58,129 @@ export default function SchedulePage() {
   const isLoading = isLoadingConfig || isLoadingSessions;
   const days = config.days && config.days.length > 0 ? config.days : DEFAULT_PROGRAM_CONFIG.days;
 
-  // Coming Soon Mode — hides entire schedule and displays clean announcement screen
+  // Coming Soon Mode — executive editorial announcement screen
   if (!isLoadingConfig && config.comingSoonMode) {
     return (
-      <div className="py-16 sm:py-24 bg-background min-h-[75vh] flex items-center text-foreground transition-colors duration-200">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="rounded-3xl border border-border bg-card/80 backdrop-blur-sm p-8 sm:p-14 text-center shadow-xl relative overflow-hidden">
-            <div className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+      <div className="relative py-16 sm:py-24 bg-background min-h-[78vh] flex items-center text-foreground transition-colors duration-200 overflow-hidden">
+        {/* Subtle ambient accent backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-24 start-1/2 -translate-x-1/2 w-[42rem] h-[22rem] rounded-full bg-brand-lime/10 blur-3xl opacity-60" />
+          <div className="absolute -bottom-32 end-1/4 w-[32rem] h-[18rem] rounded-full bg-brand-emerald/10 blur-3xl opacity-50" />
+        </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-lime/10 border border-brand-lime/25 text-brand-lime text-xs font-bold uppercase tracking-wider mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Coming Soon • E4S 2027</span>
-            </div>
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-2xl overflow-hidden">
+            {/* Top accent bar */}
+            <div className="h-1.5 w-full bg-brand-gradient" />
 
-            <div className="w-16 h-16 rounded-2xl bg-brand-lime/10 border border-brand-lime/25 flex items-center justify-center mx-auto mb-6 text-brand-lime">
-              <Calendar className="w-8 h-8" />
-            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left Column: Main Announcement & CTAs */}
+              <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-emerald/10 border border-brand-emerald/25 text-brand-emerald text-[11px] font-bold uppercase tracking-widest mb-6">
+                    <span className="w-2 h-2 rounded-full bg-brand-emerald animate-pulse" />
+                    <span>Coming Soon • E4S 2027</span>
+                  </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black font-display text-foreground tracking-tight text-balance">
-              {config.comingSoonTitle || "Conference Program Coming Soon"}
-            </h1>
+                  <h1 className="text-3xl sm:text-5xl font-black font-display text-foreground tracking-tight leading-[1.08] text-balance">
+                    {config.comingSoonTitle || "Conference Program Coming Soon"}
+                  </h1>
 
-            <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl mx-auto text-pretty">
-              {config.comingSoonSubtitle ||
-                "The official E4S International Conference 2027 technical program, keynote schedule, and session timetable are currently being finalized by our Scientific Committee. Please check back soon for the complete schedule."}
-            </p>
+                  <p className="mt-5 text-sm sm:text-base text-muted-foreground leading-relaxed text-pretty">
+                    {config.comingSoonSubtitle ||
+                      "The official E4S International Conference 2027 technical program, keynote schedule, and session timetable are currently being finalized by our Scientific Committee. Please check back soon for the complete schedule."}
+                  </p>
+                </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-muted/60 border border-border font-semibold text-foreground">
-                <Calendar className="w-3.5 h-3.5 text-brand-lime" />
-                June 15 – 16, 2027
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-muted/60 border border-border font-semibold text-foreground">
-                <MapPin className="w-3.5 h-3.5 text-brand-emerald" />
-                North Carolina A&amp;T State University, USA
-              </span>
-            </div>
+                <div className="mt-8 pt-6 border-t border-border/80 space-y-5">
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-muted/60 border border-border font-semibold text-foreground">
+                      <Calendar className="w-4 h-4 text-brand-lime shrink-0" />
+                      <span>June 15 – 16, 2027</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-muted/60 border border-border font-semibold text-foreground">
+                      <MapPin className="w-4 h-4 text-brand-emerald shrink-0" />
+                      <span>North Carolina A&amp;T State University, USA</span>
+                    </span>
+                  </div>
 
-            <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                href="/register"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void font-bold text-xs shadow-glow-sm transition-all"
-              >
-                <span>Register for E4S 2027</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/call-for-papers"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-border bg-background hover:border-brand-lime text-foreground font-semibold text-xs transition-all"
-              >
-                <span>Call for Papers</span>
-              </Link>
-              <Link
-                href="/speakers"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-border bg-background hover:border-brand-lime text-foreground font-semibold text-xs transition-all"
-              >
-                <span>Keynote Speakers</span>
-              </Link>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      href="/register"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void font-bold text-xs shadow-glow-sm transition-all"
+                    >
+                      <span>Register for E4S 2027</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/call-for-papers"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-border bg-background hover:border-brand-lime text-foreground font-semibold text-xs transition-all"
+                    >
+                      <span>Call for Papers</span>
+                    </Link>
+                    <Link
+                      href="/speakers"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-border bg-background hover:border-brand-lime text-foreground font-semibold text-xs transition-all"
+                    >
+                      <span>Keynote Speakers</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Program Structure Preview */}
+              <div className="lg:col-span-5 bg-muted/35 border-t lg:border-t-0 lg:border-s border-border p-8 sm:p-10 flex flex-col justify-between gap-6">
+                <div>
+                  <div className="flex items-center justify-between mb-5">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                      Program Overview
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-brand-emerald">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>2 Full Days</span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {days.map((d) => (
+                      <div
+                        key={d.day}
+                        className="rounded-2xl border border-border bg-card p-4 shadow-sm"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[11px] font-mono font-bold uppercase text-brand-lime">
+                            Day {d.day} • {d.displayDate || d.date}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-muted text-[10px] font-semibold text-muted-foreground">
+                            In Preparation
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-foreground">
+                          {d.label}
+                        </p>
+                        {d.subtitle && (
+                          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                            {d.subtitle}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-border/80 bg-card/70 p-4 text-xs">
+                  <div className="flex items-center gap-2 font-bold text-foreground mb-1">
+                    <Mic className="w-4 h-4 text-brand-lime shrink-0" />
+                    <span>What to Expect</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Plenary keynotes, 4 peer-reviewed technical tracks, Startup &amp; Student Innovation Challenges, and industry exhibition showcases.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
