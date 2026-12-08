@@ -66,7 +66,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {partners.map((p) => {
               const initials = p.name
                 .split(" ")
@@ -79,22 +79,22 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
               const cardInner = (
                 <>
                   {p.logoUrl ? (
-                    <div className="w-16 h-16 rounded-xl bg-white p-2 border border-border flex items-center justify-center overflow-hidden">
+                    <div className="w-full h-36 sm:h-40 rounded-xl bg-white p-4 border border-border flex items-center justify-center overflow-hidden">
                       <img
                         src={p.logoUrl}
                         alt={p.name}
-                        className="max-w-full max-h-full object-contain"
+                        className="max-w-full max-h-full w-auto h-auto object-contain"
                       />
                     </div>
                   ) : (
-                    <div className="size-16 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-lg border border-border">
+                    <div className="w-full h-36 sm:h-40 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-3xl border border-border">
                       {initials}
                     </div>
                   )}
-                  <h4 className="mt-3 text-xs font-bold text-foreground">
+                  <h4 className="mt-4 text-sm font-bold text-foreground">
                     {p.name}
                   </h4>
-                  <span className="mt-1 text-[10px] uppercase font-semibold text-brand-emerald">
+                  <span className="mt-1 text-[11px] uppercase tracking-wide font-semibold text-brand-emerald">
                     {p.category}
                   </span>
                 </>
@@ -107,7 +107,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
                     href={p.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm"
+                    className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
                   >
                     {cardInner}
                   </a>
@@ -117,7 +117,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
               return (
                 <div
                   key={p.id}
-                  className="rounded-xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm"
+                  className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
                 >
                   {cardInner}
                 </div>

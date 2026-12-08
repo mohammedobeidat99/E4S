@@ -10,6 +10,7 @@ import {
   Globe,
   Mail,
   Linkedin,
+  X,
 } from "lucide-react";
 import { settingsService } from "@/services/settingsService";
 import { ConferenceSettings } from "@/types/settings";
@@ -18,7 +19,13 @@ import {
   CommitteeMember,
 } from "@/services/committeeService";
 
-function MemberCard({ member }: { member: CommitteeMember }) {
+function MemberCard({
+  member,
+  onSelect,
+}: {
+  member: CommitteeMember;
+  onSelect: (m: CommitteeMember) => void;
+}) {
   const initials = member.name
     .split(" ")
     .filter(Boolean)
@@ -28,75 +35,99 @@ function MemberCard({ member }: { member: CommitteeMember }) {
     .toUpperCase();
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm hover:border-brand-lime/40 transition-all flex flex-col justify-between gap-4">
-      <div className="space-y-4">
-        <div className="flex items-start gap-3.5">
+    <div className="group rounded-xl border border-border bg-card overflow-hidden flex flex-col justify-between hover:border-brand-lime/40 transition-all duration-300 hover:-translate-y-1 shadow-sm">
+      <div>
+        {/* Large Keynote-Style Portrait Header */}
+        <div className="relative h-64 w-full bg-muted overflow-hidden">
           {member.photoUrl ? (
             <img
               src={member.photoUrl}
               alt={member.name}
-              className="w-14 h-14 rounded-xl object-cover border border-border shrink-0"
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
-            <div className="w-14 h-14 rounded-xl bg-brand-lime/10 border border-brand-lime/25 text-brand-lime font-black text-base flex items-center justify-center shrink-0">
+            <div className="w-full h-full bg-brand-lime/10 flex items-center justify-center text-brand-lime font-display font-black text-4xl">
               {initials}
             </div>
           )}
+          <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
 
-          <div className="min-w-0">
-            <span className="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/25 mb-1.5">
+          {member.roleTitle && (
+            <div className="absolute top-3 start-3 px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-gradient text-ink-void shadow-sm">
               {member.roleTitle}
-            </span>
-            <h3 className="text-base font-bold text-foreground leading-snug">
-              {member.name}
-            </h3>
-          </div>
-        </div>
-
-        <div className="space-y-1 text-xs text-muted-foreground">
-          <div className="flex items-start gap-1.5">
-            <Building2 className="w-3.5 h-3.5 text-brand-lime shrink-0 mt-0.5" />
-            <span>{member.affiliation}</span>
-          </div>
-          {member.country && (
-            <div className="flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-brand-lime shrink-0" />
-              <span>{member.country}</span>
             </div>
           )}
         </div>
 
-        {member.bio && (
-          <p className="text-xs text-muted-foreground leading-relaxed border-t border-border/60 pt-3">
-            {member.bio}
-          </p>
-        )}
-      </div>
+        {/* Member Details */}
+        <div className="p-5">
+          <h3 className="text-base font-bold text-foreground leading-snug">
+            {member.name}
+          </h3>
 
-      {(member.email || member.linkedinUrl) && (
-        <div className="pt-3 border-t border-border/60 flex items-center gap-3 text-xs">
-          {member.email && (
-            <a
-              href={`mailto:${member.email}`}
-              className="inline-flex items-center gap-1 text-muted-foreground hover:text-brand-lime transition-colors"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>Email</span>
-            </a>
+          {member.roleTitle && (
+            <p className="text-xs text-brand-emerald font-semibold mt-0.5">
+              {member.roleTitle}
+            </p>
           )}
-          {member.linkedinUrl && (
-            <a
-              href={member.linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-muted-foreground hover:text-brand-lime transition-colors"
-            >
-              <Linkedin className="w-3.5 h-3.5" />
-              <span>Profile</span>
-            </a>
+
+          <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+            <p className="flex items-start gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 mt-0.5" />
+              <span className="line-clamp-2">{member.affiliation}</span>
+            </p>
+            {member.country && (
+              <p className="flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0" />
+                <span className="truncate">{member.country}</span>
+              </p>
+            )}
+          </div>
+
+          {member.bio && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-xs text-foreground/85 leading-relaxed line-clamp-3">
+                {member.bio}
+              </p>
+            </div>
           )}
         </div>
-      )}
+      </div>
+
+      <div className="p-5 pt-0 space-y-3">
+        {(member.email || member.linkedinUrl) && (
+          <div className="flex items-center gap-3 text-xs">
+            {member.email && (
+              <a
+                href={`mailto:${member.email}`}
+                className="inline-flex items-center gap-1 text-muted-foreground hover:text-brand-lime transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email</span>
+              </a>
+            )}
+            {member.linkedinUrl && (
+              <a
+                href={member.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-muted-foreground hover:text-brand-lime transition-colors"
+              >
+                <Linkedin className="w-3.5 h-3.5" />
+                <span>LinkedIn</span>
+              </a>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => onSelect(member)}
+          className="w-full py-2 rounded-lg border border-border hover:border-brand-lime bg-muted/40 hover:bg-brand-lime/10 text-xs font-semibold text-foreground hover:text-brand-lime transition-all"
+        >
+          View Full Profile
+        </button>
+      </div>
     </div>
   );
 }
@@ -106,6 +137,7 @@ export default function AboutPage() {
   const [settings, setSettings] = useState<ConferenceSettings | null>(null);
   const [members, setMembers] = useState<CommitteeMember[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
+  const [activeMember, setActiveMember] = useState<CommitteeMember | null>(null);
 
   useEffect(() => {
     settingsService.getSettings().then(setSettings).catch(() => {});
@@ -115,6 +147,16 @@ export default function AboutPage() {
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && activeMember) {
+        setActiveMember(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeMember]);
 
   const confName = isRtl
     ? settings?.nameAr || "مؤتمر E4S الدولي 2027"
@@ -192,16 +234,20 @@ export default function AboutPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {conferenceChairs.map((member) => (
-                <MemberCard key={member.id} member={member} />
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  onSelect={setActiveMember}
+                />
               ))}
             </div>
           )}
         </section>
 
         {/* Section 2: Steering Committee */}
-        <section className="space-y-6">
+        <section id="committee" className="space-y-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="text-2xl font-bold font-display text-foreground flex items-center gap-2.5">
               <Users className="size-5 text-brand-lime" />
@@ -229,14 +275,118 @@ export default function AboutPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {steeringCommittee.map((member) => (
-                <MemberCard key={member.id} member={member} />
+                <MemberCard
+                  key={member.id}
+                  member={member}
+                  onSelect={setActiveMember}
+                />
               ))}
             </div>
           )}
         </section>
       </div>
+
+      {/* Member Detail Modal (matches Keynote Speaker Modal) */}
+      {activeMember && (
+        <div
+          onClick={() => setActiveMember(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            className="relative w-full max-w-2xl rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-2xl overflow-y-auto max-h-[90vh]"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveMember(null)}
+              className="absolute top-4 end-4 p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Close modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-6 border-b border-border">
+              <div className="w-28 h-28 rounded-2xl overflow-hidden shrink-0 border border-border bg-muted">
+                {activeMember.photoUrl ? (
+                  <img
+                    src={activeMember.photoUrl}
+                    alt={activeMember.name}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-brand-lime/10 flex items-center justify-center text-brand-lime font-display font-black text-2xl">
+                    {activeMember.name
+                      .split(" ")
+                      .filter(Boolean)
+                      .map((w) => w[0])
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              <div className="text-center sm:text-start flex-1">
+                <span className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-gradient text-ink-void mb-1.5">
+                  {activeMember.roleTitle}
+                </span>
+                <h3 className="text-xl font-black text-foreground">
+                  {activeMember.name}
+                </h3>
+                <p className="text-xs text-brand-emerald font-semibold mt-0.5">
+                  {activeMember.section === "conference_chairs"
+                    ? "Conference Chair"
+                    : "Steering Committee"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {activeMember.affiliation}
+                  {activeMember.country ? ` • ${activeMember.country}` : ""}
+                </p>
+
+                {(activeMember.linkedinUrl || activeMember.email) && (
+                  <div className="flex items-center justify-center sm:justify-start gap-4 mt-3">
+                    {activeMember.linkedinUrl && (
+                      <a
+                        href={activeMember.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-muted-foreground hover:text-brand-emerald flex items-center gap-1 transition-colors"
+                      >
+                        <Linkedin className="w-3.5 h-3.5" />
+                        <span>LinkedIn</span>
+                      </a>
+                    )}
+                    {activeMember.email && (
+                      <a
+                        href={`mailto:${activeMember.email}`}
+                        className="text-xs text-muted-foreground hover:text-brand-lime flex items-center gap-1 transition-colors"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>{activeMember.email}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {activeMember.bio && (
+              <div className="mt-6">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-brand-lime mb-2">
+                  Biography &amp; Leadership Profile
+                </h4>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                  {activeMember.bio}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

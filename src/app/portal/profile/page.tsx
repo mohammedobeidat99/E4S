@@ -34,6 +34,7 @@ export default function ProfilePage() {
   const { isRtl, t } = useI18n();
   const { user, role, refreshUser } = useAuth();
   const activeRole = (role || user?.role || "author") as string;
+  const isOrgRole = activeRole === "sponsor" || activeRole === "exhibitor";
 
   // Sponsor / Exhibitor Company Branding Profile state
   const [sponsorRecord, setSponsorRecord] = useState<SponsorProfile | null>(null);
@@ -214,12 +215,14 @@ export default function ProfilePage() {
     setSuccessBanner(null);
 
     try {
-      // Check if ID document fields changed
+      // Check if ID document fields changed (only for non-sponsor/non-exhibitor accounts)
       const docChanged =
-        docType !== user.idDocument.type ||
-        docNumber !== user.idDocument.documentNumber ||
-        docExpiry !== user.idDocument.expiryDate ||
-        newFile !== null;
+        !isOrgRole &&
+        Boolean(user.idDocument) &&
+        (docType !== user.idDocument.type ||
+          docNumber !== user.idDocument.documentNumber ||
+          docExpiry !== user.idDocument.expiryDate ||
+          newFile !== null);
 
       const updatedPayload: any = {
         fullName,
@@ -268,18 +271,18 @@ export default function ProfilePage() {
       <div className="pb-4 border-b border-border">
         <h1 className="text-2xl font-bold font-display text-foreground">
           {activeRole === "sponsor"
-            ? "Organization Profile & Credentials"
+            ? "Organization Profile"
             : activeRole === "exhibitor"
-            ? "Company Profile & Credentials"
+            ? "Company Profile"
             : isRtl
             ? "الملف الشخصي والتحقق من الهوية"
             : "Profile & Identity Credentials"}
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
           {activeRole === "sponsor"
-            ? "Manage your organization branding, conference directory profile, and account credentials"
+            ? "Manage your organization branding, conference directory profile, and contact details"
             : activeRole === "exhibitor"
-            ? "Manage your exhibitor showcase profile, company branding, and account credentials"
+            ? "Manage your exhibitor showcase profile, company branding, and contact details"
             : isRtl
             ? "إدارة بيانات الباحث والوثائق الثبوتية الرسمية"
             : "Manage your verified profile, affiliations, and government ID scans"}
@@ -406,7 +409,8 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ID Verification Section with Re-verification Warning */}
+      {/* ID Verification Section with Re-verification Warning (hidden for Sponsor & Exhibitor) */}
+      {!isOrgRole && (
       <div className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-4">
           <div>
@@ -562,6 +566,7 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Personal & Professional Info Form */}
       <form onSubmit={handleSave} className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
