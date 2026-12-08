@@ -178,49 +178,6 @@ export default function ExhibitorPortalPage() {
     }
   };
 
-  const handleAddBadge = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!exhibitor || !user || !newBadge.fullName.trim() || !newBadge.email.trim())
-      return;
-    setErrorNotice(null);
-    try {
-      const updated: ExhibitorProfile = {
-        ...exhibitor,
-        allocatedBadges: [...(exhibitor.allocatedBadges || []), newBadge],
-        updatedAt: new Date().toISOString(),
-      };
-      await saveExhibitor(updated, user.id);
-      setExhibitor(updated);
-      setNewBadge({ fullName: "", email: "", title: "" });
-      setShowAddBadgeModal(false);
-      setSavedNotice("Exhibitor staff pass added successfully.");
-    } catch (err: any) {
-      setErrorNotice(
-        err?.message || "Failed to add exhibitor staff pass. Please try again."
-      );
-    }
-  };
-
-  const handleRemoveBadge = async (index: number) => {
-    if (!exhibitor || !user) return;
-    setErrorNotice(null);
-    try {
-      const updatedBadges = [...(exhibitor.allocatedBadges || [])];
-      updatedBadges.splice(index, 1);
-      const updated: ExhibitorProfile = {
-        ...exhibitor,
-        allocatedBadges: updatedBadges,
-        updatedAt: new Date().toISOString(),
-      };
-      await saveExhibitor(updated, user.id);
-      setExhibitor(updated);
-    } catch (err: any) {
-      setErrorNotice(
-        err?.message || "Failed to remove exhibitor staff pass. Please try again."
-      );
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="p-12 text-center text-muted-foreground text-xs">
@@ -302,7 +259,10 @@ export default function ExhibitorPortalPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <a
+            href="/portal/badge"
+            className="rounded-2xl border border-border bg-card p-5 shadow-sm hover:border-brand-lime/50 transition-all block"
+          >
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
               <Users className="w-4 h-4 text-emerald-500" />
               <span>Exhibitor Passes</span>
@@ -310,10 +270,10 @@ export default function ExhibitorPortalPage() {
             <div className="text-xl font-black text-foreground mt-2">
               {exhibitor.allocatedBadges?.length || 0} / {maxBadges}
             </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              {Math.max(0, maxBadges - (exhibitor.allocatedBadges?.length || 0))} passes remaining
+            <div className="text-xs text-brand-lime mt-1 font-semibold">
+              Manage Exhibitor Passes &amp; Badges →
             </div>
-          </div>
+          </a>
 
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
@@ -514,60 +474,8 @@ export default function ExhibitorPortalPage() {
           </div>
         </div>
 
-        {/* Right: Booth Staff Passes & Invoices */}
+        {/* Right: Invoices */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Booth Staff Passes */}
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <Users className="w-4 h-4 text-emerald-500" />
-                <span>Booth Staff Passes</span>
-              </h2>
-              {exhibitor && (exhibitor.allocatedBadges?.length || 0) < maxBadges && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddBadgeModal(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-lime text-ink-void text-xs font-bold"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Staff</span>
-                </button>
-              )}
-            </div>
-
-            {!exhibitor ? (
-              <p className="text-muted-foreground">
-                Select and confirm an exhibitor package to unlock your booth staff pass allocation.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {(exhibitor.allocatedBadges || []).map((badge, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-xl border border-border bg-muted/30 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-bold text-foreground truncate">
-                        {badge.fullName}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground truncate">
-                        {badge.email} {badge.title ? `• ${badge.title}` : ""}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBadge(idx)}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-                      title="Remove pass"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Billing & Invoices */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-3 text-xs">
             <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border flex items-center gap-2">
@@ -613,89 +521,6 @@ export default function ExhibitorPortalPage() {
           </div>
         </div>
       </div>
-
-      {/* Add Staff Modal */}
-      {showAddBadgeModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="text-sm font-bold text-foreground">
-                Add Exhibitor Staff Pass
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddBadgeModal(false)}
-                className="p-1 rounded-lg hover:bg-muted text-muted-foreground"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddBadge} className="space-y-3">
-              <div>
-                <label className="block font-semibold text-foreground mb-1">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newBadge.fullName}
-                  onChange={(e) =>
-                    setNewBadge({ ...newBadge, fullName: e.target.value })
-                  }
-                  placeholder="Jane Doe"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-foreground mb-1">
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={newBadge.email}
-                  onChange={(e) =>
-                    setNewBadge({ ...newBadge, email: e.target.value })
-                  }
-                  placeholder="jane@company.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-foreground mb-1">
-                  Job Title / Role
-                </label>
-                <input
-                  type="text"
-                  value={newBadge.title}
-                  onChange={(e) =>
-                    setNewBadge({ ...newBadge, title: e.target.value })
-                  }
-                  placeholder="Product Specialist"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddBadgeModal(false)}
-                  className="px-4 py-2 rounded-xl border border-border text-muted-foreground hover:text-foreground font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-brand-lime text-ink-void font-bold hover:opacity-95"
-                >
-                  Add Pass
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

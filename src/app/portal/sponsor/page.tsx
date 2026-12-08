@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import {
   Award,
@@ -8,11 +9,9 @@ import {
   Users,
   CheckCircle2,
   FileText,
-  Plus,
-  Trash2,
   Sparkles,
   Check,
-  X,
+  ArrowRight,
 } from "lucide-react";
 import {
   SponsorProfile,
@@ -41,10 +40,6 @@ export default function SponsorPortalPage() {
   const [subscribingTier, setSubscribingTier] = useState<SponsorTier | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
-
-  // New badge delegate form
-  const [newBadge, setNewBadge] = useState({ fullName: "", email: "", title: "" });
-  const [showAddBadgeModal, setShowAddBadgeModal] = useState(false);
 
   const loadSponsorData = async () => {
     if (!user?.email) {
@@ -145,44 +140,6 @@ export default function SponsorPortalPage() {
     }
   };
 
-  const handleAddBadge = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sponsor || !user || !newBadge.fullName.trim() || !newBadge.email.trim()) return;
-    setErrorNotice(null);
-    try {
-      const updated: SponsorProfile = {
-        ...sponsor,
-        allocatedBadges: [...(sponsor.allocatedBadges || []), newBadge],
-        updatedAt: new Date().toISOString(),
-      };
-      await saveSponsor(updated, user.id);
-      setSponsor(updated);
-      setNewBadge({ fullName: "", email: "", title: "" });
-      setShowAddBadgeModal(false);
-      setSavedNotice("Delegation pass added successfully.");
-    } catch (err: any) {
-      setErrorNotice(err?.message || "Failed to add delegation pass. Please try again.");
-    }
-  };
-
-  const handleRemoveBadge = async (index: number) => {
-    if (!sponsor || !user) return;
-    setErrorNotice(null);
-    try {
-      const updatedBadges = [...(sponsor.allocatedBadges || [])];
-      updatedBadges.splice(index, 1);
-      const updated: SponsorProfile = {
-        ...sponsor,
-        allocatedBadges: updatedBadges,
-        updatedAt: new Date().toISOString(),
-      };
-      await saveSponsor(updated, user.id);
-      setSponsor(updated);
-    } catch (err: any) {
-      setErrorNotice(err?.message || "Failed to remove delegation pass. Please try again.");
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="p-12 text-center text-muted-foreground text-xs">
@@ -252,18 +209,24 @@ export default function SponsorPortalPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
-              <Users className="w-4 h-4 text-emerald-500" />
-              <span>Delegation Passes</span>
+          <Link
+            href="/portal/badge"
+            className="rounded-2xl border border-border bg-card p-5 shadow-sm hover:border-brand-lime/50 transition-all block group"
+          >
+            <div className="text-xs text-muted-foreground flex items-center justify-between font-semibold">
+              <span className="flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-emerald-500" />
+                <span>Delegation Passes</span>
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-brand-lime group-hover:translate-x-0.5 transition-transform" />
             </div>
             <div className="text-xl font-black text-foreground mt-2">
               {sponsor.allocatedBadges?.length || 0} / {maxBadges}
             </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              {Math.max(0, maxBadges - (sponsor.allocatedBadges?.length || 0))} passes remaining
+            <div className="text-xs text-brand-lime mt-1 font-semibold">
+              Manage Team Passes &amp; Badges →
             </div>
-          </div>
+          </Link>
 
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
@@ -363,55 +326,8 @@ export default function SponsorPortalPage() {
           </div>
         </div>
 
-        {/* Right: Team Delegation Passes & Invoices */}
+        {/* Right: Billing & Invoices */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Delegation Passes */}
-          <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-sm text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h2 className="text-sm font-bold text-foreground">Delegation Passes</h2>
-              {sponsor && (sponsor.allocatedBadges?.length || 0) < maxBadges && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddBadgeModal(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-lime text-ink-void font-bold"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Member</span>
-                </button>
-              )}
-            </div>
-
-            {!sponsor ? (
-              <p className="text-muted-foreground">
-                Select a sponsorship package to unlock your delegation pass allocation.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {(sponsor.allocatedBadges || []).map((b, i) => (
-                  <div
-                    key={i}
-                    className="p-3 rounded-xl border border-border bg-muted/40 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-bold text-foreground block truncate">{b.fullName}</span>
-                      <span className="text-[11px] text-muted-foreground block truncate">
-                        {b.title} • {b.email}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBadge(i)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
-                      title="Remove pass"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Billing & Invoices */}
           <div className="rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm text-xs">
             <h2 className="text-sm font-bold text-foreground pb-3 border-b border-border">
@@ -450,71 +366,6 @@ export default function SponsorPortalPage() {
           </div>
         </div>
       </div>
-
-      {/* Add Delegation Pass Modal */}
-      {showAddBadgeModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="text-sm font-bold text-foreground">Add Team Delegation Pass</h3>
-              <button
-                type="button"
-                onClick={() => setShowAddBadgeModal(false)}
-                className="p-1 text-muted-foreground hover:text-foreground"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAddBadge} className="space-y-3">
-              <div>
-                <label className="block font-semibold text-foreground mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={newBadge.fullName}
-                  onChange={(e) => setNewBadge({ ...newBadge, fullName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-foreground mb-1">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={newBadge.email}
-                  onChange={(e) => setNewBadge({ ...newBadge, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-foreground mb-1">Job Title</label>
-                <input
-                  type="text"
-                  value={newBadge.title}
-                  onChange={(e) => setNewBadge({ ...newBadge, title: e.target.value })}
-                  placeholder="e.g. VP of Engineering"
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddBadgeModal(false)}
-                  className="px-4 py-2 rounded-xl border border-border bg-card text-foreground font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-brand-lime text-ink-void font-bold"
-                >
-                  Add Pass
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
