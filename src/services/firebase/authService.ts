@@ -1112,46 +1112,46 @@ export class FirebaseAuthService implements IAuthService {
       };
     }
 
-    const { auth } = requireFirebaseServices();
-
-    // If already authenticated with this exact email, they're continuing their registration
-    if (auth.currentUser && auth.currentUser.email?.toLowerCase() === trimmed) {
-      return { success: true };
-    }
-
-    // If authenticated with a different email, sign out first
-    if (auth.currentUser) {
-      await firebaseSignOut(auth).catch(() => {});
-    }
-
+    // Validate availability WITHOUT creating the Firebase Auth user or signing in prematurely.
+    // The account is only created after the user completes all steps & accepts consent at Step 5.
     try {
-      const credential = await createUserWithEmailAndPassword(auth, trimmed, password);
-      // Immediately trigger email verification so user receives it early
-      await sendEmailVerification(credential.user).catch(() => {});
-      return { success: true };
-    } catch (err: any) {
-      if (err.code === "auth/email-already-in-use") {
+      const { auth, db } = requireFirebaseServices();
+
+      // 1) Check Firestore users collection for existing email
+      const existingSnap = await getDocs(
+        query(collection(db, "users"), where("email", "==", trimmed))
+      ).catch(() => null);
+      if (existingSnap && !existingSnap.empty) {
         return {
           success: false,
-          message: "This email address is already registered in the conference. Please log in or use another email.",
+          message:
+            "This email address is already registered in the conference. Please log in or use another email.",
         };
       }
-      if (err.code === "auth/invalid-email") {
+
+      // 2) Check Firebase Auth sign-in methods (if enabled)
+      const methods = await fetchSignInMethodsForEmail(auth, trimmed).catch(() => []);
+      if (methods && methods.length > 0) {
+        return {
+          success: false,
+          message:
+            "This email address is already registered in the conference. Please log in or use another email.",
+        };
+      }
+    } catch (err: any) {
+      if (err?.code === "auth/email-already-in-use") {
+        return {
+          success: false,
+          message:
+            "This email address is already registered in the conference. Please log in or use another email.",
+        };
+      }
+      if (err?.code === "auth/invalid-email") {
         return { success: false, message: "The email address format is invalid." };
       }
-      if (err.code === "auth/weak-password") {
-        return { success: false, message: "Password is weak. Please provide a password with at least 8 characters." };
-      }
-      const raw = err.message || "";
-      const cleaned = raw
-        .replace(/^Firebase:\s*/i, "")
-        .replace(/\s*\(auth\/[^)]+\)\.?/gi, "")
-        .trim();
-      return {
-        success: false,
-        message: cleaned || "Failed to verify account. Please check your data and try again.",
-      };
     }
+
+    return { success: true };
   }
 }
 
