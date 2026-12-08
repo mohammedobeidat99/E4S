@@ -238,14 +238,23 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       {/* Dedicated Portal Top Bar — Clean, focused, zero clutter */}
       <header className="h-16 border-b border-border bg-card/85 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
-          <Link href="/portal" className="flex items-center gap-2.5">
+          <Link
+            href={
+              activeRole === "sponsor"
+                ? "/portal/sponsor"
+                : activeRole === "exhibitor"
+                ? "/portal/exhibitor"
+                : "/portal"
+            }
+            className="flex items-center gap-2.5"
+          >
             <XmergMark className="w-8 h-8 shrink-0" />
             <div>
               <span className="font-display font-black text-foreground tracking-tight text-lg leading-none">
-                XMERG
+                E4S 2027
               </span>
               <span className="block text-[9px] font-bold text-brand-lime uppercase tracking-widest mt-0.5">
-                {isRtl ? navConfig.portalTitleAr : navConfig.portalTitleEn}
+                {navConfig.portalTitleEn}
               </span>
             </div>
           </Link>
@@ -409,12 +418,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 </div>
               </div>
 
-              {user?.verificationStatus !== "approved" && (
+              {user?.verificationStatus !== "approved" &&
+                activeRole !== "sponsor" &&
+                activeRole !== "exhibitor" && (
                 <Link
                   href="/portal/profile"
                   className="text-xs text-brand-lime hover:underline font-semibold"
                 >
-                  {isRtl ? "تعديل الوثيقة ←" : "Update ID Scan →"}
+                  Update ID Scan →
                 </Link>
               )}
             </div>
@@ -492,14 +503,17 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
                 <div className="pt-4 mt-4 border-t border-border px-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-2">
-                    {isRtl ? "أمانة المؤتمر" : "Conference Support"}
+                    Conference Support
                   </span>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    secretariat@xmerg.org
-                  </p>
+                  <a
+                    href="mailto:admin@e4s-usa.com"
+                    className="text-[11px] text-muted-foreground hover:text-brand-lime transition-colors leading-relaxed block"
+                  >
+                    admin@e4s-usa.com
+                  </a>
                   <div className="mt-2 text-[10px] text-brand-emerald font-semibold flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-emerald animate-pulse" />
-                    <span>Amman GMT+3 Desk Active</span>
+                    <span>Greensboro, NC (EST) • Desk Active</span>
                   </div>
                 </div>
               </div>

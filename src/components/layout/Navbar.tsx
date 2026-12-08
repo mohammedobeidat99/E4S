@@ -39,6 +39,78 @@ export function Navbar() {
     (user as any)?.roles?.includes("administrator") ||
     user?.email?.toLowerCase() === "admin@e4s-usa.com";
 
+  const activeUserRole = (user?.role || (user as any)?.primaryRole || "attendee").toLowerCase();
+
+  const roleMeta = (() => {
+    if (isAdmin) {
+      return {
+        badge: "ADMIN",
+        portalLabel: "Conference Portal",
+        portalHref: "/portal",
+        profileLabel: "Admin Profile",
+      };
+    }
+    switch (activeUserRole) {
+      case "sponsor":
+        return {
+          badge: "SPONSOR",
+          portalLabel: "Sponsor Portal",
+          portalHref: "/portal/sponsor",
+          profileLabel: "Organization Profile",
+        };
+      case "exhibitor":
+        return {
+          badge: "EXHIBITOR",
+          portalLabel: "Exhibitor Portal",
+          portalHref: "/portal/exhibitor",
+          profileLabel: "Company Profile",
+        };
+      case "reviewer":
+        return {
+          badge: "REVIEWER",
+          portalLabel: "Reviewer Portal",
+          portalHref: "/portal",
+          profileLabel: "Academic Profile",
+        };
+      case "speaker":
+      case "session_chair":
+        return {
+          badge: "SPEAKER",
+          portalLabel: "Speaker Portal",
+          portalHref: "/portal",
+          profileLabel: "Speaker Profile",
+        };
+      case "student_competitor":
+        return {
+          badge: "STUDENT",
+          portalLabel: "Student Innovation Portal",
+          portalHref: "/portal",
+          profileLabel: "Profile & Verification",
+        };
+      case "startup_participant":
+        return {
+          badge: "STARTUP",
+          portalLabel: "Startup Expo Portal",
+          portalHref: "/portal",
+          profileLabel: "Profile & Verification",
+        };
+      case "author":
+        return {
+          badge: "AUTHOR",
+          portalLabel: "Author & Participant Portal",
+          portalHref: "/portal",
+          profileLabel: "Profile & Verification",
+        };
+      default:
+        return {
+          badge: "ATTENDEE",
+          portalLabel: "Participant Portal",
+          portalHref: "/portal",
+          profileLabel: "Profile & Verification",
+        };
+    }
+  })();
+
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 15);
@@ -167,26 +239,14 @@ export function Navbar() {
                       className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${
                         isAdmin
                           ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                          : user.role === "author"
+                          : activeUserRole === "sponsor" || activeUserRole === "exhibitor"
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                          : activeUserRole === "author"
                           ? "bg-brand-lime/15 text-brand-lime border-brand-lime/30"
                           : "bg-muted text-foreground/80 border-border"
                       }`}
                     >
-                      {isAdmin
-                        ? isRtl
-                          ? "إدارة"
-                          : "ADMIN"
-                        : user.role === "author"
-                        ? isRtl
-                          ? "باحث"
-                          : "AUTHOR"
-                        : user.role === "reviewer"
-                        ? isRtl
-                          ? "محكّم"
-                          : "REVIEWER"
-                        : isRtl
-                        ? "مشارك"
-                        : "USER"}
+                      {roleMeta.badge}
                     </span>
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   </button>
@@ -233,14 +293,14 @@ export function Navbar() {
                       </div>
 
                       <div className="p-1 space-y-0.5">
-                        {/* Author / Participant Portal Section */}
+                        {/* Role-Specific Portal Link */}
                         <Link
-                          href="/portal"
+                          href={roleMeta.portalHref}
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-brand-lime/10 text-brand-lime font-bold hover:bg-brand-lime hover:text-ink-void transition-colors shadow-sm"
                         >
                           <FileText className="w-4 h-4 shrink-0" />
-                          <span>{isRtl ? "بوابة المشارك والباحث" : "Participant & Author Portal"}</span>
+                          <span>{roleMeta.portalLabel}</span>
                         </Link>
 
                         <Link
@@ -249,7 +309,7 @@ export function Navbar() {
                           className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <User className="w-3.5 h-3.5 shrink-0" />
-                          <span>{isRtl ? "الملف الشخصي والتحقق" : "Profile & Verification"}</span>
+                          <span>{roleMeta.profileLabel}</span>
                         </Link>
                       </div>
 
@@ -320,12 +380,12 @@ export function Navbar() {
                 {user ? (
                   <>
                     <Link
-                      href="/portal"
+                      href={roleMeta.portalHref}
                       onClick={() => setMobileMenuOpen(false)}
                       className="px-4 py-3 rounded-xl text-xs font-bold bg-brand-lime/10 text-brand-lime flex items-center gap-2 min-h-[44px]"
                     >
                       <FileText className="w-4 h-4" />
-                      <span>{isRtl ? "الدخول لبوابة الباحث" : "Go to Author Portal"}</span>
+                      <span>Go to {roleMeta.portalLabel}</span>
                     </Link>
 
                     <button
