@@ -63,6 +63,8 @@ function mapDocToPaper(id: string, data: Record<string, unknown>): Paper {
     abstract: typeof data.abstract === "string" ? data.abstract : "",
     keywords: Array.isArray(data.keywords) ? (data.keywords as string[]) : [],
     trackId: (data.trackId as TrackId) || "energy",
+    paperType: (data.paperType as Paper["paperType"]) || undefined,
+    pitchVideoUrl: typeof data.pitchVideoUrl === "string" ? data.pitchVideoUrl : undefined,
     topic: typeof data.topic === "string" ? data.topic : undefined,
     stage: (data.stage as SubmissionStage) || "stage_1_abstract",
     primaryAuthorId: typeof data.primaryAuthorId === "string" ? data.primaryAuthorId : "",
@@ -314,15 +316,39 @@ export class FirebasePaperService implements IPaperService {
       }
     }
 
+    // Enforce one active submission per author
+    const existingSnap = await getDocs(
+      query(collection(db, PAPERS_COLLECTION), where("primaryAuthorId", "==", authorId))
+    );
+    const hasSubmitted = existingSnap.docs.some((d) => {
+      const st = String(d.data()?.status || "");
+      return st !== "rejected" && st !== "abstract_rejected";
+    });
+    if (hasSubmitted) {
+      throw new Error(
+        "One submission is allowed per author. You already have an active submitted manuscript."
+      );
+    }
+
     const docRef = doc(collection(db, PAPERS_COLLECTION));
     const nowIso = new Date().toISOString();
 
+    const trackNumMap: Record<string, string> = {
+      energy: "T1",
+      engineering: "T2",
+      environment: "T3",
+      sustainability: "T4",
+    };
+    const trackCode = trackNumMap[data.trackId] || "T1";
+    const typeCode = data.paperType === "technical" ? "Tech" : "Rsch";
     const randomSuffix = Math.floor(100 + Math.random() * 900);
-    const paperCode = `E4S-2027-${randomSuffix}`;
+    const paperCode = `E4S-2027-${trackCode}-${typeCode}-${randomSuffix}`;
 
     const newPaperPayload: Record<string, unknown> = {
       id: docRef.id,
       paperCode,
+      paperType: data.paperType || "research",
+      ...(data.pitchVideoUrl ? { pitchVideoUrl: data.pitchVideoUrl } : {}),
       title: data.title,
       abstract: data.abstract,
       trackId: data.trackId,

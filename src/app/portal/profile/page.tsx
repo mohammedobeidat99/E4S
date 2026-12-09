@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { authService, firebaseAuthService } from "@/services/authService";
+import { storageService } from "@/services/storageService";
 import { getSponsors, saveSponsor } from "@/services/sponsorService";
 import { SponsorProfile } from "@/contracts/sponsors";
 import {
@@ -28,6 +29,9 @@ import {
   Calendar,
   Trash2,
   X,
+  Image as ImageIcon,
+  Video,
+  Link2,
 } from "lucide-react";
 
 export default function ProfilePage() {
@@ -35,6 +39,9 @@ export default function ProfilePage() {
   const { user, role, refreshUser } = useAuth();
   const activeRole = (role || user?.role || "author") as string;
   const isOrgRole = activeRole === "sponsor" || activeRole === "exhibitor";
+  const isChallengeRole =
+    activeRole === "student_competitor" || activeRole === "startup_participant";
+  const hideIdVerification = isOrgRole || isChallengeRole;
 
   // Sponsor / Exhibitor Company Branding Profile state
   const [sponsorRecord, setSponsorRecord] = useState<SponsorProfile | null>(null);
@@ -43,10 +50,20 @@ export default function ProfilePage() {
   const [orgPhone, setOrgPhone] = useState("");
   const [orgWebsite, setOrgWebsite] = useState("");
   const [orgLogoUrl, setOrgLogoUrl] = useState("");
+  const [orgBannerUrl, setOrgBannerUrl] = useState("");
+  const [orgPromoVideoUrl, setOrgPromoVideoUrl] = useState("");
+  const [orgLinkedinUrl, setOrgLinkedinUrl] = useState("");
+  const [orgTwitterUrl, setOrgTwitterUrl] = useState("");
   const [orgBio, setOrgBio] = useState("");
+  const [uploadingAsset, setUploadingAsset] = useState<"logo" | "banner" | "video" | "challenge_video" | null>(null);
   const [isSavingOrgProfile, setIsSavingOrgProfile] = useState(false);
   const [orgNotice, setOrgNotice] = useState<string | null>(null);
   const [orgError, setOrgError] = useState<string | null>(null);
+
+  // Student / Startup Pitch Video state
+  const [challengeVideoUrl, setChallengeVideoUrl] = useState("");
+  const [isSavingChallengeVideo, setIsSavingChallengeVideo] = useState(false);
+  const [challengeVideoNotice, setChallengeVideoNotice] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [fullNameArabic, setFullNameArabic] = useState("");
@@ -85,6 +102,7 @@ export default function ProfilePage() {
       setAcademicDegree(user.academicDegree || "Ph.D.");
       setOrcid(user.orcid || "");
       setLinkedin(user.linkedin || "");
+      setChallengeVideoUrl((user as any).pitchVideoUrl || "");
 
       if (user.idDocument) {
         setDocType(user.idDocument.type);
@@ -114,6 +132,10 @@ export default function ProfilePage() {
           setOrgPhone(found?.contactPhone || user.phoneNumber || "");
           setOrgWebsite(found?.websiteUrl || "");
           setOrgLogoUrl(found?.logoUrl || "");
+          setOrgBannerUrl(found?.bannerUrl || "");
+          setOrgPromoVideoUrl(found?.promoVideoUrl || "");
+          setOrgLinkedinUrl(found?.linkedinUrl || "");
+          setOrgTwitterUrl(found?.twitterUrl || "");
           setOrgBio(found?.descriptionEn || "");
         })
         .catch(() => {});
@@ -130,11 +152,60 @@ export default function ProfilePage() {
           setOrgPhone(found?.contactPhone || user.phoneNumber || "");
           setOrgWebsite(found?.websiteUrl || "");
           setOrgLogoUrl(found?.logoUrl || "");
+          setOrgBannerUrl(found?.bannerUrl || "");
+          setOrgPromoVideoUrl(found?.promoVideoUrl || "");
+          setOrgLinkedinUrl(found?.linkedinUrl || "");
+          setOrgTwitterUrl(found?.twitterUrl || "");
           setOrgBio(found?.descriptionEn || "");
         })
         .catch(() => {});
     }
   }, [user?.id, user?.email, activeRole]);
+
+  const handleUploadBrandingFile = async (
+    kind: "logo" | "banner" | "video" | "challenge_video",
+    file: File
+  ) => {
+    setUploadingAsset(kind);
+    setOrgError(null);
+    try {
+      const isVideo = kind === "video" || kind === "challenge_video";
+      const folder = isVideo ? "promo_videos" : kind === "banner" ? "org_banners" : "org_logos";
+      const res = await storageService.uploadFile(file, folder, {
+        maxSizeMb: isVideo ? 50 : 10,
+        allowedTypes: isVideo
+          ? ["video/mp4", "video/webm", "video/quicktime", "video/ogg"]
+          : ["image/jpeg", "image/png", "image/webp", "image/svg+xml", "image/jpg"],
+      });
+      if (kind === "logo") setOrgLogoUrl(res.fileUrl);
+      else if (kind === "banner") setOrgBannerUrl(res.fileUrl);
+      else if (kind === "video") setOrgPromoVideoUrl(res.fileUrl);
+      else if (kind === "challenge_video") setChallengeVideoUrl(res.fileUrl);
+    } catch (err: any) {
+      setOrgError(err?.message || "Upload failed. Please check file format and size.");
+    } finally {
+      setUploadingAsset(null);
+    }
+  };
+
+  const handleSaveChallengeVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setIsSavingChallengeVideo(true);
+    setChallengeVideoNotice(null);
+    try {
+      await authService.updateCurrentUserProfile({
+        pitchVideoUrl: challengeVideoUrl.trim(),
+      } as any);
+      await refreshUser();
+      setChallengeVideoNotice("Project / Pitch video saved successfully!");
+      setTimeout(() => setChallengeVideoNotice(null), 4000);
+    } catch (err: any) {
+      alert(err?.message || "Failed to save video.");
+    } finally {
+      setIsSavingChallengeVideo(false);
+    }
+  };
 
   const handleSaveOrgProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +221,10 @@ export default function ProfilePage() {
           companyName: orgName.trim() || user.institution || user.fullName,
           tier: sponsorRecord?.tier || "gold",
           logoUrl: orgLogoUrl.trim(),
+          bannerUrl: orgBannerUrl.trim(),
+          promoVideoUrl: orgPromoVideoUrl.trim(),
+          linkedinUrl: orgLinkedinUrl.trim(),
+          twitterUrl: orgTwitterUrl.trim(),
           websiteUrl: orgWebsite.trim(),
           descriptionEn: orgBio.trim(),
           contactEmail: user.email,
@@ -179,6 +254,10 @@ export default function ProfilePage() {
           addOnIds: exhibitorRecord?.addOnIds || [],
           totalUsd: exhibitorRecord?.totalUsd ?? 0,
           logoUrl: orgLogoUrl.trim(),
+          bannerUrl: orgBannerUrl.trim(),
+          promoVideoUrl: orgPromoVideoUrl.trim(),
+          linkedinUrl: orgLinkedinUrl.trim(),
+          twitterUrl: orgTwitterUrl.trim(),
           websiteUrl: orgWebsite.trim(),
           descriptionEn: orgBio.trim(),
           contactEmail: user.email,
@@ -215,9 +294,9 @@ export default function ProfilePage() {
     setSuccessBanner(null);
 
     try {
-      // Check if ID document fields changed (only for non-sponsor/non-exhibitor accounts)
+      // Check if ID document fields changed (only when ID verification section is shown)
       const docChanged =
-        !isOrgRole &&
+        !hideIdVerification &&
         Boolean(user.idDocument) &&
         (docType !== user.idDocument.type ||
           docNumber !== user.idDocument.documentNumber ||
@@ -342,7 +421,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div>
               <label className="block font-semibold text-foreground mb-1">Website URL</label>
               <input
@@ -350,18 +429,6 @@ export default function ProfilePage() {
                 value={orgWebsite}
                 onChange={(e) => setOrgWebsite(e.target.value)}
                 placeholder="https://company.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-foreground mb-1">
-                {activeRole === "sponsor" ? "Official Logo URL" : "Company Logo URL"}
-              </label>
-              <input
-                type="url"
-                value={orgLogoUrl}
-                onChange={(e) => setOrgLogoUrl(e.target.value)}
-                placeholder="https://company.com/logo.svg"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
               />
             </div>
@@ -386,10 +453,157 @@ export default function ProfilePage() {
             />
           </div>
 
+          {/* Branding Media Uploads */}
+          <div className="pt-4 border-t border-border space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-brand-lime flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>Branding</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Upload Logo */}
+              <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
+                <label className="block font-semibold text-foreground">Upload Logo</label>
+                {orgLogoUrl && (
+                  <div className="h-20 rounded-lg bg-white p-2 border border-border flex items-center justify-center overflow-hidden">
+                    <img
+                      src={orgLogoUrl}
+                      alt="Organization Logo"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                )}
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card hover:border-brand-lime text-foreground font-semibold cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-brand-lime" />
+                  <span>
+                    {uploadingAsset === "logo"
+                      ? "Uploading logo..."
+                      : orgLogoUrl
+                      ? "Replace Logo"
+                      : "Upload Logo File"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    className="hidden"
+                    disabled={uploadingAsset !== null}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadBrandingFile("logo", f);
+                    }}
+                  />
+                </label>
+              </div>
+
+              {/* Upload Banner or Background Photo */}
+              <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
+                <label className="block font-semibold text-foreground">
+                  Upload Banner or Background Photo
+                </label>
+                {orgBannerUrl && (
+                  <div className="h-20 rounded-lg border border-border overflow-hidden bg-muted">
+                    <img
+                      src={orgBannerUrl}
+                      alt="Organization Banner"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-card hover:border-brand-lime text-foreground font-semibold cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-brand-lime" />
+                  <span>
+                    {uploadingAsset === "banner"
+                      ? "Uploading banner..."
+                      : orgBannerUrl
+                      ? "Replace Banner Photo"
+                      : "Upload Banner Photo"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    disabled={uploadingAsset !== null}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadBrandingFile("banner", f);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Promotional Video Upload or Link */}
+            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="font-semibold text-foreground flex items-center gap-1.5">
+                  <Video className="w-3.5 h-3.5 text-brand-lime" />
+                  <span>Upload a Promotional Video or Paste a Link</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card hover:border-brand-lime text-foreground font-semibold cursor-pointer transition-colors self-start sm:self-auto">
+                  <Upload className="w-3.5 h-3.5 text-brand-lime" />
+                  <span>
+                    {uploadingAsset === "video" ? "Uploading video..." : "Upload Video File (MP4/WebM)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    className="hidden"
+                    disabled={uploadingAsset !== null}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadBrandingFile("video", f);
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="url"
+                value={orgPromoVideoUrl}
+                onChange={(e) => setOrgPromoVideoUrl(e.target.value)}
+                placeholder="https://youtube.com/watch?v=... or uploaded video link"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+              />
+            </div>
+          </div>
+
+          {/* Optional Social Links */}
+          <div className="pt-4 border-t border-border space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-brand-lime flex items-center gap-1.5">
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Links (Optional)</span>
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-foreground mb-1">
+                  LinkedIn Company Page
+                </label>
+                <input
+                  type="url"
+                  value={orgLinkedinUrl}
+                  onChange={(e) => setOrgLinkedinUrl(e.target.value)}
+                  placeholder="https://linkedin.com/company/your-company"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-foreground mb-1">
+                  X (Twitter)
+                </label>
+                <input
+                  type="url"
+                  value={orgTwitterUrl}
+                  onChange={(e) => setOrgTwitterUrl(e.target.value)}
+                  placeholder="https://x.com/yourhandle"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
-              disabled={isSavingOrgProfile}
+              disabled={isSavingOrgProfile || uploadingAsset !== null}
               className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all disabled:opacity-50"
             >
               {isSavingOrgProfile
@@ -402,6 +616,73 @@ export default function ProfilePage() {
         </form>
       )}
 
+      {/* Project / Pitch Video Upload (for Student Competitor & Startup Participant) */}
+      {isChallengeRole && (
+        <form
+          onSubmit={handleSaveChallengeVideo}
+          className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4 shadow-sm text-xs"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Video className="w-4 h-4 text-brand-lime" />
+              <span>
+                {activeRole === "startup_participant"
+                  ? "Startup Pitch & Demo Video"
+                  : "Student Competition Project Video"}
+              </span>
+            </h2>
+            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-background hover:border-brand-lime text-foreground font-semibold cursor-pointer transition-colors self-start sm:self-auto">
+              <Upload className="w-3.5 h-3.5 text-brand-lime" />
+              <span>
+                {uploadingAsset === "challenge_video"
+                  ? "Uploading video..."
+                  : "Upload Video File (MP4/WebM)"}
+              </span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                className="hidden"
+                disabled={uploadingAsset !== null}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleUploadBrandingFile("challenge_video", f);
+                }}
+              />
+            </label>
+          </div>
+
+          {challengeVideoNotice && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{challengeVideoNotice}</span>
+            </div>
+          )}
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">
+              Video Link (or Uploaded Video URL)
+            </label>
+            <input
+              type="url"
+              value={challengeVideoUrl}
+              onChange={(e) => setChallengeVideoUrl(e.target.value)}
+              placeholder="Upload a video above or paste a YouTube / Vimeo / Drive link..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:border-brand-lime"
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingChallengeVideo || uploadingAsset !== null}
+              className="px-5 py-2.5 rounded-xl bg-brand-lime hover:opacity-95 text-ink-void font-bold shadow-sm transition-all disabled:opacity-50"
+            >
+              {isSavingChallengeVideo ? "Saving..." : "Save Video"}
+            </button>
+          </div>
+        </form>
+      )}
+
       {successBanner && (
         <div className="p-4 rounded-xl bg-brand-emerald/10 border border-brand-emerald/30 text-brand-emerald text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -409,8 +690,8 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ID Verification Section with Re-verification Warning (hidden for Sponsor & Exhibitor) */}
-      {!isOrgRole && (
+      {/* ID Verification Section with Re-verification Warning (hidden for Sponsor, Exhibitor, Student, Startup) */}
+      {!hideIdVerification && (
       <div className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-4">
           <div>
@@ -568,11 +849,15 @@ export default function ProfilePage() {
       </div>
       )}
 
-      {/* Personal & Professional Info Form */}
+      {/* Personal & Professional Info Form (Contact Info for Sponsor & Exhibitor) */}
       <form onSubmit={handleSave} className="rounded-2xl border border-border bg-ink-surface p-6 sm:p-8 space-y-6">
         <h3 className="text-base font-bold font-display text-foreground pb-3 border-b border-border flex items-center gap-2">
           <User className="w-5 h-5 text-brand-emerald" />
-          <span>{isRtl ? "البيانات الشخصية والأكاديمية" : "Personal & Academic Information"}</span>
+          <span>
+            {isOrgRole
+              ? "Contact Info"
+              : "Personal & Academic Information"}
+          </span>
         </h3>
 
         <div className="grid grid-cols-1 gap-4">
@@ -593,7 +878,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "رقم الهاتف" : "Phone Number"}
+              Phone Number
             </label>
             <input
               type="tel"
@@ -605,7 +890,7 @@ export default function ProfilePage() {
 
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "المسمى الوظيفي" : "Position"}
+              Position
             </label>
             <input
               type="text"
@@ -615,71 +900,89 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "الدرجة العلمية" : "Academic Degree"}
-            </label>
-            <input
-              type="text"
-              value={academicDegree}
-              onChange={(e) => setAcademicDegree(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-            />
-          </div>
+          {isOrgRole ? (
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={user?.email || ""}
+                readOnly
+                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted/40 text-muted-foreground text-xs font-mono cursor-not-allowed"
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                Academic Degree
+              </label>
+              <input
+                type="text"
+                value={academicDegree}
+                onChange={(e) => setAcademicDegree(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "المؤسسة / الجامعة" : "Institution / University *"}
-            </label>
-            <input
-              type="text"
-              required
-              value={institution}
-              onChange={(e) => setInstitution(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-            />
-          </div>
+        {!isOrgRole && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                  Institution / University *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              {isRtl ? "الكلية / القسم" : "Department"}
-            </label>
-            <input
-              type="text"
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-            />
-          </div>
-        </div>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                  Department
+                </label>
+                <input
+                  type="text"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                />
+              </div>
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              ORCID ID
-            </label>
-            <input
-              type="text"
-              value={orcid}
-              onChange={(e) => setOrcid(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-mono"
-            />
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                  ORCID ID
+                </label>
+                <input
+                  type="text"
+                  value={orcid}
+                  onChange={(e) => setOrcid(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none font-mono"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              LinkedIn
-            </label>
-            <input
-              type="url"
-              value={linkedin}
-              onChange={(e) => setLinkedin(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
-            />
-          </div>
-        </div>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                  LinkedIn
+                </label>
+                <input
+                  type="url"
+                  value={linkedin}
+                  onChange={(e) => setLinkedin(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-ink-raised text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="pt-4 flex justify-end">
           <button

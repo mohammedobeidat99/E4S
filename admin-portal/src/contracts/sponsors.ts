@@ -193,6 +193,10 @@ export interface SponsorProfile {
   companyNameAr?: string;
   tier: SponsorTier;
   logoUrl?: string;
+  bannerUrl?: string;
+  promoVideoUrl?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
   vectorLogoUrl?: string; // SVG or EPS
   websiteUrl?: string;
   descriptionEn?: string;

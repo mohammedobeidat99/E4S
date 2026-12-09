@@ -1,6 +1,7 @@
 export type E4STrackId = "energy" | "engineering" | "environment" | "sustainability";
 export type LegacyTrackId = "aias" | "ndnc" | "ecps" | "cesc";
 export type TrackId = E4STrackId | LegacyTrackId;
+export type PaperType = "research" | "technical";
 
 export type PaperStatus =
   // Stage 1: Abstract
@@ -90,6 +91,8 @@ export interface Paper {
   abstract: string;
   keywords: string[];
   trackId: TrackId;
+  paperType?: PaperType;
+  pitchVideoUrl?: string;
   topic?: string;
   stage?: SubmissionStage;
   primaryAuthorId: string;
@@ -138,6 +141,8 @@ export interface NewPaperSubmissionData {
   abstract: string;
   keywords: string[];
   trackId: TrackId;
+  paperType?: PaperType;
+  pitchVideoUrl?: string;
   topic?: string;
   coAuthors: Array<{
     name: string;
@@ -157,6 +162,8 @@ export interface NewAbstractSubmissionData {
   abstract: string;
   keywords: string[];
   trackId: TrackId;
+  paperType?: PaperType;
+  pitchVideoUrl?: string;
   topic?: string;
   coAuthors: Array<{
     name: string;

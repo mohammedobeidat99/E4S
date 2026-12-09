@@ -42,6 +42,10 @@ export interface ExhibitorProfile {
   addOnIds: string[];
   totalUsd: number;
   logoUrl?: string;
+  bannerUrl?: string;
+  promoVideoUrl?: string;
+  linkedinUrl?: string;
+  twitterUrl?: string;
   websiteUrl?: string;
   descriptionEn?: string;
   contactEmail: string;

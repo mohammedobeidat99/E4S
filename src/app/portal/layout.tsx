@@ -161,13 +161,13 @@ function getRoleNavConfig(role: string): RoleNavConfig {
     case "author":
     default:
       return {
-        portalTitleEn: "RESEARCHER & AUTHOR PORTAL",
-        portalTitleAr: "بوابة الباحثين والمؤلفين",
-        roleBadgeEn: "Author / Researcher",
-        roleBadgeAr: "باحث ومؤلف أوراق علمية",
+        portalTitleEn: "AUTHOR PORTAL",
+        portalTitleAr: "بوابة المؤلفين",
+        roleBadgeEn: "Author",
+        roleBadgeAr: "مؤلف",
         links: [
           { href: "/portal", labelEn: "Overview & Status", labelAr: "نظرة عامة والتحقق", icon: LayoutDashboard },
-          { href: "/portal/submissions", labelEn: "My Research Papers", labelAr: "أوراقي البحثية", icon: FileText },
+          { href: "/portal/submissions", labelEn: "My Papers", labelAr: "أوراقي المقدمة", icon: FileText },
           { href: "/portal/submissions/new", labelEn: "New Submission", labelAr: "تقديم ورقة جديدة", icon: PlusCircle, requiresApproved: true },
           { href: "/schedule", labelEn: "Conference Program", labelAr: "برنامج وجلسات المؤتمر", icon: Calendar },
           { href: "/portal/badge", labelEn: "Pass & Certificate", labelAr: "البطاقة والشهادة", icon: Award },
@@ -420,7 +420,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
               {user?.verificationStatus !== "approved" &&
                 activeRole !== "sponsor" &&
-                activeRole !== "exhibitor" && (
+                activeRole !== "exhibitor" &&
+                activeRole !== "student_competitor" &&
+                activeRole !== "startup_participant" && (
                 <Link
                   href="/portal/profile"
                   className="text-xs text-brand-lime hover:underline font-semibold"

@@ -29,6 +29,11 @@ export default function MySubmissionsPage() {
   const activeRole = (role || user?.role || "author") as string;
   const isReviewer = activeRole === "reviewer";
   const isInnovation = activeRole === "student_competitor" || activeRole === "startup_participant";
+  const hasSubmittedPaper =
+    !isReviewer &&
+    papers.some(
+      (p) => p.status !== "rejected" && p.status !== "abstract_rejected"
+    );
 
   useEffect(() => {
     async function load() {
@@ -54,20 +59,30 @@ export default function MySubmissionsPage() {
         <div>
           <h1 className="text-2xl font-bold font-display text-foreground">
             {isReviewer
-              ? (isRtl ? "الأبحاث المسندة للتحكيم المزدوج" : "Assigned Manuscripts for Peer Review")
+              ? "Assigned Manuscripts for Peer Review"
               : isInnovation
-              ? (isRtl ? "مشاريعي ونماذج الابتكار المقدمة" : "My Innovation & Pitch Submissions")
-              : (isRtl ? "أوراقي البحثية المقدمة" : "My Research Manuscripts")}
+              ? "My Innovation & Pitch Submissions"
+              : "My Manuscripts"}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {isReviewer
-              ? (isRtl ? "تحكيم مزدوج لضمان الحيادية والسرية الأكاديمية" : "Double-blind review workspace with author identifiers blinded")
-              : (isRtl ? "متابعة مسار التحكيم، وقرارات اللجان، وملاحظات المراجعين" : "Track peer-review milestones, reviewer remarks, and version history")}
+              ? "Double-blind review workspace with author identifiers blinded"
+              : "Track peer-review milestones, reviewer remarks, and version history"}
           </p>
         </div>
 
         {!isReviewer && (
-          user?.verificationStatus === "approved" ? (
+          hasSubmittedPaper ? (
+            <button
+              type="button"
+              disabled
+              title="One submission is allowed per author while a submission is active."
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-muted/60 text-muted-foreground border border-border cursor-not-allowed opacity-75"
+            >
+              <Lock className="w-4 h-4 text-muted-foreground" />
+              <span>Submission Limit Reached (1 Allowed)</span>
+            </button>
+          ) : user?.verificationStatus === "approved" ? (
             <Link
               href="/portal/submissions/new"
               prefetch={false}
@@ -75,9 +90,7 @@ export default function MySubmissionsPage() {
             >
               <PlusCircle className="w-4 h-4" />
               <span>
-                {isInnovation
-                  ? (isRtl ? "تقديم مشروع / عرض جديد" : "New Pitch Submission")
-                  : (isRtl ? "تقديم ورقة جديدة" : "New Submission")}
+                {isInnovation ? "New Pitch Submission" : "New Submission"}
               </span>
             </Link>
           ) : (
@@ -86,7 +99,7 @@ export default function MySubmissionsPage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-muted/60 text-muted-foreground border border-border hover:bg-muted transition-colors text-center"
             >
               <Lock className="w-4 h-4 text-amber-500" />
-              <span>{isRtl ? "تقديم الأوراق مقفل (يتطلب الاعتماد)" : "Submission Locked (Requires Approval)"}</span>
+              <span>Submission Locked (Requires Approval)</span>
             </Link>
           )
         )}
@@ -102,8 +115,8 @@ export default function MySubmissionsPage() {
           </h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
             {isReviewer
-              ? (isRtl ? "سيتم إشعارك فور قيام لجنة التحرير بتعيين أوراق في مسار تخصصك." : "You will receive an alert once new papers are assigned to your track queue.")
-              : (isRtl ? "ابدأ بتقديم ورقتك البحثية للمشاركة في إحدى مسارات المؤتمر الأربعة." : "Submit your research to participate in one of the four technical tracks.")}
+              ? "You will receive an alert once new papers are assigned to your track queue."
+              : "Submit your paper to participate in one of the four technical tracks."}
           </p>
           {!isReviewer && (
             user?.verificationStatus === "approved" ? (
@@ -136,6 +149,11 @@ export default function MySubmissionsPage() {
                   <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-brand-lime/10 text-brand-lime border border-brand-lime/20">
                     {paper.paperCode}
                   </span>
+                  {paper.paperType && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                      {paper.paperType === "technical" ? "Scientific / Technical (Tech)" : "Research (Rsch)"}
+                    </span>
+                  )}
                   <span className="text-xs font-bold uppercase text-muted-foreground">
                     Track: {paper.trackId.toUpperCase()}
                   </span>

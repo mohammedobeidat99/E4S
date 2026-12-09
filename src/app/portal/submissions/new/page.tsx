@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { paperService } from "@/services/paperService";
-import { TrackId } from "@/types/paper";
+import { storageService } from "@/services/storageService";
+import { TrackId, PaperType, Paper } from "@/types/paper";
 import { CONFERENCE_TRACKS } from "@/config/site";
 import {
   FileText,
@@ -23,12 +24,28 @@ import {
   Lock,
   Clock,
   BookOpen,
+  Video,
+  Upload,
 } from "lucide-react";
+
+const TRACK_NUM_MAP: Record<string, string> = {
+  energy: "T1",
+  engineering: "T2",
+  environment: "T3",
+  sustainability: "T4",
+};
 
 export default function NewAbstractSubmissionPage() {
   const { isRtl, t } = useI18n();
-  const { user, isLoading } = useAuth();
+  const { user, role, isLoading } = useAuth();
   const router = useRouter();
+  const activeRole = (role || user?.role || "author") as string;
+  const isInnovationRole =
+    activeRole === "student_competitor" || activeRole === "startup_participant";
+
+  // Existing submission check (One submission allowed)
+  const [checkingExisting, setCheckingExisting] = useState(true);
+  const [existingSubmission, setExistingSubmission] = useState<Paper | null>(null);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -40,6 +57,9 @@ export default function NewAbstractSubmissionPage() {
     "Smart Grid",
   ]);
   const [trackId, setTrackId] = useState<TrackId>("energy");
+  const [paperType, setPaperType] = useState<PaperType>("research");
+  const [pitchVideoUrl, setPitchVideoUrl] = useState("");
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [topic, setTopic] = useState<string>("Renewable Energy Technologies");
   const [coAuthors, setCoAuthors] = useState<
     Array<{ name: string; email: string; affiliation: string; country: string; isCorresponding: boolean }>
@@ -56,6 +76,49 @@ export default function NewAbstractSubmissionPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedPaper, setSubmittedPaper] = useState<{ id: string; code: string } | null>(null);
+
+  // Check if author already has an active submitted manuscript (One-submission limit)
+  useEffect(() => {
+    let active = true;
+    async function checkExisting() {
+      if (!user) {
+        if (active) setCheckingExisting(false);
+        return;
+      }
+      try {
+        const res = await paperService.listPapers({ authorId: user.id });
+        const activeSub =
+          res.papers.find(
+            (p) => p.status !== "rejected" && p.status !== "abstract_rejected"
+          ) || null;
+        if (active) setExistingSubmission(activeSub);
+      } catch {
+        // fail open to server check
+      } finally {
+        if (active) setCheckingExisting(false);
+      }
+    }
+    checkExisting();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const handleUploadPitchVideo = async (file: File) => {
+    setIsUploadingVideo(true);
+    setErrorMsg(null);
+    try {
+      const res = await storageService.uploadFile(file, "pitch_videos", {
+        maxSizeMb: 50,
+        allowedTypes: ["video/mp4", "video/webm", "video/quicktime", "video/ogg"],
+      });
+      setPitchVideoUrl(res.fileUrl);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to upload video file.");
+    } finally {
+      setIsUploadingVideo(false);
+    }
+  };
 
   // Live word counter
   const wordCount = abstract.trim() ? abstract.trim().split(/\s+/).filter(Boolean).length : 0;
@@ -193,6 +256,8 @@ export default function NewAbstractSubmissionPage() {
         abstract,
         keywords,
         trackId,
+        paperType,
+        ...(pitchVideoUrl.trim() ? { pitchVideoUrl: pitchVideoUrl.trim() } : {}),
         topic,
         coAuthors,
         declarations,
@@ -323,6 +388,54 @@ export default function NewAbstractSubmissionPage() {
               className="w-full sm:w-auto px-6 py-3 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-semibold transition-colors text-center min-h-[44px] flex items-center justify-center shadow-sm"
             >
               {isRtl ? "العودة للرئيسية" : "Back to Portal"}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3b. One-Submission Limit Gate (Disable new submissions if status is submitted)
+  if (!checkingExisting && existingSubmission && !submittedPaper) {
+    return (
+      <div className="max-w-2xl mx-auto py-12 px-4 sm:px-6">
+        <div className="bg-card border border-amber-500/30 rounded-2xl p-8 sm:p-10 text-center shadow-lg">
+          <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/30 rounded-full flex items-center justify-center mx-auto mb-5 text-amber-500">
+            <Lock className="w-8 h-8" />
+          </div>
+          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20 mb-3">
+            One Submission Limit
+          </span>
+          <h2 className="text-2xl font-bold font-display text-foreground mb-2">
+            Submission Already Recorded
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed mb-6">
+            Only one submission is allowed per author. Your manuscript is currently in{" "}
+            <strong className="text-foreground uppercase">
+              {existingSubmission.status.replace(/_/g, " ")}
+            </strong>{" "}
+            status.
+          </p>
+
+          <div className="p-4 rounded-xl border border-border bg-muted/30 max-w-md mx-auto mb-6 text-start text-xs space-y-1">
+            <div className="font-mono font-bold text-brand-lime">
+              {existingSubmission.paperCode}
+            </div>
+            <div className="font-bold text-foreground">{existingSubmission.title}</div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              href={`/portal/submissions/${existingSubmission.id}`}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-lime text-ink-void font-bold text-xs shadow-sm hover:opacity-95 transition-all"
+            >
+              View My Submission →
+            </Link>
+            <Link
+              href="/portal/submissions"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl border border-border bg-background hover:bg-muted text-foreground font-semibold text-xs transition-all"
+            >
+              Back to My Manuscripts
             </Link>
           </div>
         </div>
@@ -485,10 +598,73 @@ export default function NewAbstractSubmissionPage() {
             })}
           </div>
 
+          {/* Paper Type Selector (Research Paper vs Scientific / Technical Paper) */}
+          <div className="mb-6 pt-5 border-t border-border">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Paper Type *
+              </label>
+              <span className="text-[11px] font-mono text-muted-foreground">
+                Reference Code Format:{" "}
+                <strong className="text-brand-lime">
+                  E4S-2027-{TRACK_NUM_MAP[trackId] || "T1"}-{paperType === "technical" ? "Tech" : "Rsch"}-XXX
+                </strong>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                  paperType === "research"
+                    ? "border-brand-lime bg-brand-lime/10 ring-1 ring-brand-lime/30"
+                    : "border-border bg-muted/20 hover:border-brand-lime/40"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={paperType === "research"}
+                  onChange={() => setPaperType("research")}
+                  className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime"
+                />
+                <div>
+                  <span className="text-xs font-bold text-foreground block">
+                    Research Paper (Rsch)
+                  </span>
+                  <span className="text-[11px] text-muted-foreground block mt-0.5">
+                    Original scientific investigation, methodology, and empirical findings
+                  </span>
+                </div>
+              </label>
+
+              <label
+                className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                  paperType === "technical"
+                    ? "border-brand-lime bg-brand-lime/10 ring-1 ring-brand-lime/30"
+                    : "border-border bg-muted/20 hover:border-brand-lime/40"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={paperType === "technical"}
+                  onChange={() => setPaperType("technical")}
+                  className="mt-0.5 rounded border-border text-brand-lime focus:ring-brand-lime"
+                />
+                <div>
+                  <span className="text-xs font-bold text-foreground block">
+                    Scientific / Technical Paper (Tech)
+                  </span>
+                  <span className="text-[11px] text-muted-foreground block mt-0.5">
+                    Applied engineering, industrial case study, or technical innovation paper
+                  </span>
+                </div>
+              </label>
+            </div>
+          </div>
+
           {/* Specific Topic Dropdown */}
           <div>
             <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              {isRtl ? "الموضوع المتخصص في المسار" : "Specialized Topic in Track"}
+              Specialized Topic in Track
             </label>
             <select
               value={topic}
@@ -503,6 +679,49 @@ export default function NewAbstractSubmissionPage() {
             </select>
           </div>
         </div>
+
+        {/* Optional Pitch / Project Video Upload (Student Competitor & Startup Participant) */}
+        {isInnovationRole && (
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold font-display text-foreground flex items-center gap-2">
+                  <Video className="w-5 h-5 text-brand-lime" />
+                  <span>
+                    {activeRole === "startup_participant"
+                      ? "Startup Pitch Video (Optional)"
+                      : "Student Competition Project Video (Optional)"}
+                  </span>
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Upload a short pitch/demo video file (MP4/WebM) or paste a video link.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-background hover:border-brand-lime text-xs font-semibold text-foreground cursor-pointer transition-colors shrink-0 self-start sm:self-auto">
+                <Upload className="w-3.5 h-3.5 text-brand-lime" />
+                <span>{isUploadingVideo ? "Uploading..." : "Upload Video File"}</span>
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  className="hidden"
+                  disabled={isUploadingVideo}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleUploadPitchVideo(f);
+                  }}
+                />
+              </label>
+            </div>
+
+            <input
+              type="url"
+              value={pitchVideoUrl}
+              onChange={(e) => setPitchVideoUrl(e.target.value)}
+              placeholder="Upload a video above or paste YouTube / Vimeo / Drive link..."
+              className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground text-xs focus:outline-none focus:border-brand-lime"
+            />
+          </div>
+        )}
 
         {/* Step 2: Title & Abstract */}
         <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm">
