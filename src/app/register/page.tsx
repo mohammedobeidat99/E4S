@@ -395,36 +395,31 @@ function RegisterWizardContent() {
       }
     } else if (step === 2) {
       if (!formData.fullName.trim()) {
-        setErrorMsg(isRtl ? "يرجى كتابة الاسم الكامل كما في وثيقة إثبات الهوية" : "Full legal name as in ID/Passport is required");
+        setErrorMsg("Full legal name as in ID/Passport is required");
         return false;
       }
-      if (!formData.phoneNumber.trim()) {
-        setErrorMsg(isRtl ? "يرجى إدخال رقم الهاتف للتواصل" : "Phone number is required");
+      if (!formData.institution.trim()) {
+        setErrorMsg("Primary institution or affiliation is required");
         return false;
       }
-    } else if (step === 3) {
       if (isRoleActive("sponsor")) {
         if (!formData.sponsorDetails?.organizationName.trim()) {
-          setErrorMsg(isRtl ? "يرجى إدخال اسم الجهة أو المؤسسة الراعية" : "Organization name is required for sponsors");
+          setErrorMsg("Organization name is required for sponsors");
           return false;
         }
       }
       if (isRoleActive("exhibitor")) {
         if (!formData.exhibitorDetails?.companyName.trim()) {
-          setErrorMsg(isRtl ? "يرجى إدخال اسم الشركة العارضة" : "Company name is required for exhibitors");
+          setErrorMsg("Company name is required for exhibitors");
           return false;
         }
       }
-      if (!formData.institution.trim()) {
-        setErrorMsg(isRtl ? "يرجى إدخال اسم المؤسسة أو جهة العمل الرئيسية" : "Primary institution or affiliation is required");
-        return false;
-      }
-    } else if (step === 4) {
-      // Step 4 (ID Document) is optional during registration
+    } else if (step === 3) {
+      // Step 3 (ID Document) is optional during registration
       return true;
-    } else if (step === 5) {
+    } else if (step === 4) {
       if (!formData.termsAccepted || !formData.privacyAccepted || !formData.dataProcessingConsent) {
-        setErrorMsg(isRtl ? "يجب الموافقة على الشروط وسياسة البيانات وقواعد المؤتمر للمتابعة" : "You must accept conference terms and data consent to register");
+        setErrorMsg("You must accept conference terms and data consent to register");
         return false;
       }
     }
@@ -458,7 +453,7 @@ function RegisterWizardContent() {
       }
     } else {
       if (validateCurrentStep()) {
-        setStep((prev) => Math.min(prev + 1, 5));
+        setStep((prev) => Math.min(prev + 1, 4));
         window.scrollTo({ top: 100, behavior: "smooth" });
       }
     }
@@ -485,10 +480,9 @@ function RegisterWizardContent() {
 
   const stepLabels = [
     { num: 1, labelEn: "Account & Roles", labelAr: "الحساب والأدوار" },
-    { num: 2, labelEn: "Personal Info", labelAr: "البيانات الشخصية" },
-    { num: 3, labelEn: "Credentials", labelAr: "البيانات المهنية والتخصص" },
-    { num: 4, labelEn: "ID Document (Optional)", labelAr: "توثيق الهوية (اختياري)" },
-    { num: 5, labelEn: "Review & Submit", labelAr: "المراجعة والتأكيد" },
+    { num: 2, labelEn: "Personal & Professional", labelAr: "البيانات الشخصية والمهنية" },
+    { num: 3, labelEn: "ID Document (Optional)", labelAr: "توثيق الهوية (اختياري)" },
+    { num: 4, labelEn: "Review & Submit", labelAr: "المراجعة والتأكيد" },
   ];
 
   const ArrowNext = isRtl ? ArrowLeft : ArrowRight;
@@ -621,15 +615,15 @@ function RegisterWizardContent() {
           {/* Mobile Compact Step Header */}
           <div className="sm:hidden flex items-center justify-between mb-2 px-1">
             <span className="text-xs font-bold text-brand-lime font-mono">
-              {isRtl ? `الخطوة ${step} من 5` : `Step ${step} of 5`}
+              Step {step} of 4
             </span>
             <span className="text-xs font-bold text-foreground truncate max-w-[200px]">
-              {isRtl ? stepLabels[step - 1].labelAr : stepLabels[step - 1].labelEn}
+              {stepLabels[step - 1]?.labelEn}
             </span>
           </div>
 
-          {/* Desktop 5-step grid */}
-          <div className="hidden sm:grid grid-cols-5 gap-2">
+          {/* Desktop 4-step grid */}
+          <div className="hidden sm:grid grid-cols-4 gap-2">
             {stepLabels.map((s) => {
               const isPast = step > s.num;
               const isCurrent = step === s.num;
@@ -659,7 +653,7 @@ function RegisterWizardContent() {
           <div className="w-full bg-muted/60 h-2 rounded-full mt-2 sm:mt-3 overflow-hidden">
             <div
               className="h-full bg-brand-gradient transition-all duration-300"
-              style={{ width: `${(step / 5) * 100}%` }}
+              style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </div>
@@ -887,12 +881,12 @@ function RegisterWizardContent() {
             </div>
           )}
 
-          {/* STEP 2: Legal Personal Information */}
+          {/* STEP 2: Personal & Professional Details (Merged) */}
           {step === 2 && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center gap-2">
                 <User className="size-5 text-brand-lime" />
-                <span>{isRtl ? "الخطوة 2: البيانات الشخصية الرسمية" : "Step 2: Legal Personal Details"}</span>
+                <span>Step 2: Personal &amp; Professional Details</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -912,63 +906,18 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "الجنس *" : "Gender *"}
-                  </label>
-                  <select
-                    value={formData.gender}
-                    onChange={(e) => updateField("gender", e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  >
-                    <option value="male">{isRtl ? "ذكر" : "Male"}</option>
-                    <option value="female">{isRtl ? "أنثى" : "Female"}</option>
-                    <option value="prefer_not_to_say">{isRtl ? "أفضل عدم التحديد" : "Prefer not to say"}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    Date of Birth (Optional)
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.dateOfBirth}
-                    onChange={(e) => updateField("dateOfBirth", e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    Phone Number (with country code) *
+                    Phone Number (with country code) (Optional)
                   </label>
                   <div className="relative">
                     <Phone className="size-4 text-muted-foreground absolute start-3 top-3" />
                     <input
                       type="tel"
-                      required
                       value={formData.phoneNumber}
                       onChange={(e) => updateField("phoneNumber", e.target.value)}
                       placeholder="+1 336 285 7000"
                       className="w-full ps-10 pe-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    Nationality *
-                  </label>
-                  <select
-                    value={formData.nationality}
-                    onChange={(e) => updateField("nationality", e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  >
-                    {COUNTRIES_LIST.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
                 </div>
 
                 <div>
@@ -990,33 +939,7 @@ function RegisterWizardContent() {
 
                 <div>
                   <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    City (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.city}
-                    onChange={(e) => updateField("city", e.target.value)}
-                    placeholder="e.g. Greensboro"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border/80 bg-muted/40 text-foreground text-xs focus:border-brand-lime focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: Professional & Role-Specific Credentials */}
-          {step === 3 && (
-            <div className="space-y-6">
-              <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center gap-2">
-                <Building className="size-5 text-brand-lime" />
-                <span>{isRtl ? "الخطوة 3: البيانات المهنية والتخصصات" : "Step 3: Professional & Role Details"}</span>
-              </h2>
-
-              {/* Base Organization Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                    {isRtl ? "المؤسسة / الجامعة / الشركة الأساسية *" : "Primary Institution / Affiliation *"}
+                    Primary Institution / Affiliation *
                   </label>
                   <input
                     type="text"
@@ -1175,13 +1098,13 @@ function RegisterWizardContent() {
             </div>
           )}
 
-          {/* STEP 4: Identity & Credential Documents */}
-          {step === 4 && (
+          {/* STEP 3: Identity & Credential Documents */}
+          {step === 3 && (
             <div className="space-y-6">
               <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="size-5 text-brand-lime" />
-                  <span>{isRtl ? "الخطوة 4: توثيق الهوية والاعتماد الرسمي (اختياري)" : "Step 4: Identity & Accreditation Verification (Optional)"}</span>
+                  <span>Step 3: Identity &amp; Accreditation Verification (Optional)</span>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-brand-lime/10 text-brand-lime border border-brand-lime/25">
                   Optional
@@ -1285,12 +1208,12 @@ function RegisterWizardContent() {
             </div>
           )}
 
-          {/* STEP 5: Review, Consent & Submission */}
-          {step === 5 && (
+          {/* STEP 4: Review, Consent & Submission */}
+          {step === 4 && (
             <div className="space-y-6">
               <h2 className="text-lg font-bold font-display text-foreground pb-3 border-b border-border/70 flex items-center gap-2">
                 <CheckCircle2 className="size-5 text-brand-lime" />
-                <span>{isRtl ? "الخطوة 5: مراجعة البيانات والإقرارات الرسمية" : "Step 5: Review, Consent & Submit"}</span>
+                <span>Step 4: Review, Consent &amp; Submit</span>
               </h2>
 
               {/* Summary Card */}
@@ -1477,7 +1400,7 @@ function RegisterWizardContent() {
               <div className="hidden sm:block" />
             )}
 
-            {step < 5 ? (
+            {step < 4 ? (
               <button
                 type="button"
                 disabled={isCheckingStep1}
