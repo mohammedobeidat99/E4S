@@ -289,7 +289,7 @@ export function ConferenceChatbot() {
   };
 
   return (
-    <div className="fixed bottom-16 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-16 right-4 sm:bottom-16 sm:right-6 z-50 flex flex-col items-end">
       {/* Chat Window */}
       {isOpen && (
         <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[370px] max-h-[540px] rounded-2xl border border-border bg-card shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">

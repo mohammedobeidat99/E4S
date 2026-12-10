@@ -10,11 +10,19 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 
+export type PartnerLogoFit = "contain" | "cover" | "fill";
+export type PartnerLogoPadding = "none" | "sm" | "md" | "lg";
+export type PartnerLogoBg = "white" | "dark" | "transparent";
+
 export interface PartnerProfile {
   id: string;
   name: string;
   category: string;
   logoUrl?: string;
+  logoFit?: PartnerLogoFit;
+  logoScale?: number;
+  logoPadding?: PartnerLogoPadding;
+  logoBg?: PartnerLogoBg;
   websiteUrl?: string;
   description?: string;
   order: number;

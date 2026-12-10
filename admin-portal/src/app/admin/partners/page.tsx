@@ -5,6 +5,9 @@ import {
   partnerService,
   PartnerProfile,
   CreatePartnerInput,
+  PartnerLogoFit,
+  PartnerLogoPadding,
+  PartnerLogoBg,
 } from "@/services/partnerService";
 import {
   Building2,
@@ -35,6 +38,10 @@ const DEFAULT_FORM: CreatePartnerInput = {
   name: "",
   category: "Academic Partner",
   logoUrl: "",
+  logoFit: "contain",
+  logoScale: 100,
+  logoPadding: "sm",
+  logoBg: "white",
   websiteUrl: "",
   description: "",
   order: 1,
@@ -105,6 +112,10 @@ export default function AdminPartnersPage() {
       name: partner.name,
       category: partner.category,
       logoUrl: partner.logoUrl || "",
+      logoFit: partner.logoFit || "contain",
+      logoScale: partner.logoScale ?? 100,
+      logoPadding: partner.logoPadding || "sm",
+      logoBg: partner.logoBg || "white",
       websiteUrl: partner.websiteUrl || "",
       description: partner.description || "",
       order: partner.order || 1,
@@ -459,6 +470,160 @@ export default function AdminPartnersPage() {
                       </button>
                     </div>
                     {photoError && <p className="text-[11px] text-rose-500">{photoError}</p>}
+                  </div>
+                </div>
+
+                {/* Logo Display & Sizing Controls */}
+                <div className="pt-3 border-t border-border space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* Fit Mode */}
+                    <div>
+                      <label className="block font-semibold text-foreground mb-1 text-[11px]">
+                        Image Fit Mode
+                      </label>
+                      <select
+                        value={formData.logoFit || "contain"}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            logoFit: e.target.value as PartnerLogoFit,
+                          })
+                        }
+                        className="w-full px-2.5 py-2 rounded-lg border border-border bg-card text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                      >
+                        <option value="contain">Fit (Contain)</option>
+                        <option value="cover">Wide Fill (Cover)</option>
+                        <option value="fill">Stretch (Fill)</option>
+                      </select>
+                    </div>
+
+                    {/* Padding */}
+                    <div>
+                      <label className="block font-semibold text-foreground mb-1 text-[11px]">
+                        Logo Padding
+                      </label>
+                      <select
+                        value={formData.logoPadding || "sm"}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            logoPadding: e.target.value as PartnerLogoPadding,
+                          })
+                        }
+                        className="w-full px-2.5 py-2 rounded-lg border border-border bg-card text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                      >
+                        <option value="none">Flush (0px)</option>
+                        <option value="sm">Small (12px)</option>
+                        <option value="md">Medium (24px)</option>
+                        <option value="lg">Large (36px)</option>
+                      </select>
+                    </div>
+
+                    {/* Background */}
+                    <div>
+                      <label className="block font-semibold text-foreground mb-1 text-[11px]">
+                        Logo Background
+                      </label>
+                      <select
+                        value={formData.logoBg || "white"}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            logoBg: e.target.value as PartnerLogoBg,
+                          })
+                        }
+                        className="w-full px-2.5 py-2 rounded-lg border border-border bg-card text-foreground text-xs focus:border-brand-lime focus:outline-none"
+                      >
+                        <option value="white">White</option>
+                        <option value="dark">Dark Navy</option>
+                        <option value="transparent">Card Default</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Zoom / Scale Slider */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-foreground text-[11px]">
+                        Logo Size / Zoom: <span className="text-brand-lime font-mono">{formData.logoScale ?? 100}%</span>
+                      </label>
+                      {(formData.logoScale ?? 100) !== 100 && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, logoScale: 100 })}
+                          className="text-[10px] text-muted-foreground hover:text-brand-lime underline"
+                        >
+                          Reset 100%
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="range"
+                      min={50}
+                      max={200}
+                      step={5}
+                      value={formData.logoScale ?? 100}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          logoScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-brand-lime cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Live Card Preview */}
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                      Live Home Card Preview
+                    </span>
+                    <div className="max-w-xs mx-auto rounded-2xl border border-border bg-card overflow-hidden flex flex-col shadow-sm">
+                      <div
+                        className={`w-full h-40 border-b border-border flex items-center justify-center overflow-hidden ${
+                          formData.logoBg === "dark"
+                            ? "bg-[#0B1324]"
+                            : formData.logoBg === "transparent"
+                            ? "bg-muted/30"
+                            : "bg-white"
+                        } ${
+                          formData.logoPadding === "none"
+                            ? "p-0"
+                            : formData.logoPadding === "md"
+                            ? "p-6"
+                            : formData.logoPadding === "lg"
+                            ? "p-9"
+                            : "p-3"
+                        }`}
+                      >
+                        {formData.logoUrl ? (
+                          <img
+                            src={formData.logoUrl}
+                            alt="Live preview"
+                            style={{
+                              transform: `scale(${(formData.logoScale ?? 100) / 100})`,
+                            }}
+                            className={`w-full h-full object-center ${
+                              formData.logoFit === "cover"
+                                ? "object-cover"
+                                : formData.logoFit === "fill"
+                                ? "object-fill"
+                                : "object-contain"
+                            }`}
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">No logo uploaded</span>
+                        )}
+                      </div>
+                      <div className="px-4 py-3 text-center">
+                        <div className="text-xs font-bold text-foreground truncate">
+                          {formData.name || "Partner Name"}
+                        </div>
+                        <div className="text-[10px] uppercase tracking-wide font-semibold text-brand-emerald mt-0.5">
+                          {formData.category || "Academic Partner"}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

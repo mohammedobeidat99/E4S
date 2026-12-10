@@ -76,27 +76,64 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
                 .join("")
                 .toUpperCase();
 
+              const fitClass =
+                p.logoFit === "cover"
+                  ? "object-cover"
+                  : p.logoFit === "fill"
+                  ? "object-fill"
+                  : "object-contain";
+
+              const paddingClass =
+                p.logoPadding === "none"
+                  ? "p-0"
+                  : p.logoPadding === "md"
+                  ? "p-6"
+                  : p.logoPadding === "lg"
+                  ? "p-9"
+                  : "p-3";
+
+              const bgClass =
+                p.logoBg === "dark"
+                  ? "bg-[#0B1324]"
+                  : p.logoBg === "transparent"
+                  ? "bg-muted/30"
+                  : "bg-white";
+
+              const scale = (p.logoScale ?? 100) / 100;
+
               const cardInner = (
                 <>
+                  {/* Edge-to-edge Top Logo Area separated from Title by bottom border */}
                   {p.logoUrl ? (
-                    <div className="w-full h-48 sm:h-52 rounded-xl bg-white p-3 border border-border flex items-center justify-center overflow-hidden">
+                    <div
+                      className={`w-full h-48 sm:h-52 ${bgClass} ${paddingClass} border-b border-border flex items-center justify-center overflow-hidden`}
+                    >
                       <img
                         src={p.logoUrl}
                         alt={p.name}
-                        className="w-full h-full object-contain object-center"
+                        style={
+                          scale !== 1
+                            ? { transform: `scale(${scale})` }
+                            : undefined
+                        }
+                        className={`w-full h-full ${fitClass} object-center transition-transform duration-200`}
                       />
                     </div>
                   ) : (
-                    <div className="w-full h-48 sm:h-52 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-4xl border border-border">
+                    <div className="w-full h-48 sm:h-52 bg-muted border-b border-border flex items-center justify-center text-foreground font-display font-black text-4xl">
                       {initials}
                     </div>
                   )}
-                  <h4 className="mt-4 text-base font-bold text-foreground">
-                    {p.name}
-                  </h4>
-                  <span className="mt-1 text-xs uppercase tracking-wide font-semibold text-brand-emerald">
-                    {p.category}
-                  </span>
+
+                  {/* Separated Title & Category Footer */}
+                  <div className="px-5 py-4 flex flex-col items-center justify-center text-center flex-1">
+                    <h4 className="text-base font-bold text-foreground">
+                      {p.name}
+                    </h4>
+                    <span className="mt-1 text-xs uppercase tracking-wide font-semibold text-brand-emerald">
+                      {p.category}
+                    </span>
+                  </div>
                 </>
               );
 
@@ -107,7 +144,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
                     href={p.websiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
+                    className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
                   >
                     {cardInner}
                   </a>
@@ -117,7 +154,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
               return (
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
+                  className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col hover:border-brand-lime transition-all duration-200 shadow-sm hover:-translate-y-0.5"
                 >
                   {cardInner}
                 </div>
