@@ -306,10 +306,10 @@ export default function NewAbstractSubmissionPage() {
     );
   }
 
-  // 3. Strict Verification Accreditation Gate
-  if (user.verificationStatus !== "approved") {
-    const isRejected = user.verificationStatus === "rejected";
-    const isCorrection = user.verificationStatus === "needs_correction";
+  // 3. Suspended Account Gate (No admin pre-approval required)
+  if (user.verificationStatus === "rejected") {
+    const isRejected = true;
+    const isCorrection = false;
     const statusNote = user.statusNotes || (user.idDocument as any)?.rejectionReason;
 
     return (

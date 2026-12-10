@@ -165,10 +165,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { href: "/admin/reviewers", labelEn: "Reviewers Pool", labelAr: "هيئة المحكمين والتعيينات", icon: Users },
         {
           href: "/admin/users",
-          labelEn: "Users & ID Verification",
-          labelAr: "المستخدمون وتدقيق الهويات",
+          labelEn: "Users & Accounts",
+          labelAr: "المستخدمون والحسابات",
           icon: UserCheck,
-          count: pendingVerificationsCount > 0 ? String(pendingVerificationsCount) : undefined,
         },
       ],
     },

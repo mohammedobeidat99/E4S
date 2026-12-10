@@ -190,15 +190,6 @@ const ROLE_OPTIONS: RoleOption[] = [
     tag: "Pitch Challenge",
   },
   {
-    role: "reviewer",
-    titleEn: "Peer Reviewer",
-    titleAr: "محكّم علمي وخبير",
-    descEn: "Join the scientific evaluation board for double-blind paper reviews.",
-    descAr: "الانضمام إلى هيئة التحكيم العلمية لمراجعة الأوراق البحثية.",
-    icon: Search,
-    tag: "Scientific Board",
-  },
-  {
     role: "sponsor",
     titleEn: "Corporate Sponsor",
     titleAr: "شريك وراعٍ رسمي",
@@ -567,8 +558,8 @@ function RegisterWizardContent() {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">{isRtl ? "حالة تدقيق الهوية:" : "ID Accreditation:"}</span>
-              <span className="text-amber-400 font-bold font-mono">pending_verification</span>
+              <span className="text-muted-foreground">Account Status:</span>
+              <span className="text-emerald-400 font-bold">Active</span>
             </div>
           </div>
 

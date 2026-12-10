@@ -466,16 +466,12 @@ export default function AdminUsersPage() {
 
                 <span
                   className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                    u.verificationStatus === "approved"
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : u.verificationStatus === "needs_correction"
-                      ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                      : u.verificationStatus === "rejected"
+                    u.verificationStatus === "rejected"
                       ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                      : "bg-amber-500/10 text-amber-400 border-amber-500/20 animate-pulse"
+                      : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                   }`}
                 >
-                  {u.verificationStatus.replace(/_/g, " ")}
+                  {u.verificationStatus === "rejected" ? "SUSPENDED" : "ACTIVE"}
                 </span>
               </div>
 
@@ -620,16 +616,12 @@ export default function AdminUsersPage() {
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          u.verificationStatus === "approved"
-                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                            : u.verificationStatus === "needs_correction"
-                            ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                            : u.verificationStatus === "rejected"
+                          u.verificationStatus === "rejected"
                             ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                            : "bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse"
+                            : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                         }`}
                       >
-                        {u.verificationStatus.replace(/_/g, " ")}
+                        {u.verificationStatus === "rejected" ? "SUSPENDED" : "ACTIVE"}
                       </span>
                     </td>
 

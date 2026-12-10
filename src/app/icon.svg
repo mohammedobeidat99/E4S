@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="e4s-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1324" />
+      <stop offset="100%" stop-color="#0A2540" />
+    </linearGradient>
+    <linearGradient id="e4s-four" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#14532D" />
+      <stop offset="55%" stop-color="#15803D" />
+      <stop offset="100%" stop-color="#84CC16" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#e4s-bg)" />
+  <rect x="2" y="2" width="124" height="124" rx="26" stroke="#84CC16" stroke-opacity="0.35" stroke-width="3" />
+  <g transform="translate(5, 32)">
+    <!-- White 'E' -->
+    <path d="M6 16H32V23H13.5V32.5H25V39H13.5V49H32V56H6V16Z" fill="#F8FAFC" />
+    <!-- Rising Lime Green Arrow -->
+    <path d="M15.5 47.5L31.5 18.5L26.5 16L38.5 7.5L37.5 22L34.5 20.2L20.5 47.5H15.5Z" fill="#84CC16" />
+    <!-- Gradient Green '4' -->
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M58.5 14H66V40H72.5V47H66V56H58.5V47H42V40.5L58.5 14ZM58.5 25L49.8 40H58.5V25Z" fill="url(#e4s-four)" />
+    <!-- White 'S' -->
+    <path d="M100.5 22.5C97.5 19.2 84.5 18.8 81 23.5C78 27.6 81.2 32.2 90 35C99 37.8 103.5 41.8 101 47.6C98.2 53.6 82.8 53.5 77.5 48.2" fill="none" stroke="#F8FAFC" stroke-width="7.5" stroke-linecap="round" />
+    <!-- Dual-Tone Green Leaf -->
+    <path d="M95.5 17.5C94.6 9.5 101.8 3.4 111.5 4C106 9.1 100.6 13.4 95.5 17.5Z" fill="#15803D" />
+    <path d="M95.5 17.5C104.2 18.8 111.4 12.6 111.5 4C106 9.1 100.6 13.4 95.5 17.5Z" fill="#84CC16" />
+    <path d="M95.5 17.5L109 6" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2" stroke-linecap="round" />
+  </g>
+</svg>

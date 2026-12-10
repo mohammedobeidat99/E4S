@@ -802,9 +802,9 @@ export class FirebaseAuthService implements IAuthService {
       roles,
       primaryRole,
       role: toLegacyRole(roles, false),
-      verificationStatus: "pending_verification" as VerificationStatus,
+      verificationStatus: "approved" as VerificationStatus,
       statusNotes:
-        "Your identity document is currently undergoing administrative review by the verification committee.",
+        "Account active with full conference portal permissions.",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
@@ -822,9 +822,9 @@ export class FirebaseAuthService implements IAuthService {
           titleEn: "Welcome to E4S Conference 2027",
           titleAr: "أهلاً بك في مؤتمر E4S الدولي 2027",
           messageEn:
-            "Your registration has been received. Your identity verification is currently under review by the accreditation committee.",
+            "Your registration has been completed and your conference portal account is now active.",
           messageAr:
-            "تم استلام تسجيلك بنجاح. طلب التحقق من الهوية قيد المراجعة حالياً من قبل لجنة الاعتماد.",
+            "تم إكمال تسجيلك بنجاح وأصبح حسابك في بوابة المؤتمر نشطاً الآن.",
           type: "info",
           actionLink: "/portal",
         })
@@ -834,8 +834,8 @@ export class FirebaseAuthService implements IAuthService {
           userId: "admin",
           titleEn: `New Registration: ${formData.fullName}`,
           titleAr: `تسجيل جديد: ${formData.fullName}`,
-          messageEn: `${formData.fullName} (${formData.email}) registered as ${formData.participationType} and is awaiting ID verification.`,
-          messageAr: `سجّل ${formData.fullName} (${formData.email}) بصفة ${formData.participationType} وبانتظار توثيق الهوية.`,
+          messageEn: `${formData.fullName} (${formData.email}) registered as ${formData.participationType}.`,
+          messageAr: `سجّل ${formData.fullName} (${formData.email}) بصفة ${formData.participationType}.`,
           type: "info",
           actionLink: "/admin/users",
         })

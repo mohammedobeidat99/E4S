@@ -92,8 +92,8 @@ export default function PortalOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Email Verification Step Banner (Hidden once email is verified OR account is approved by Directorate) */}
-      {user && !user.isEmailVerified && user.verificationStatus !== "approved" && (
+      {/* Email Verification Step Banner */}
+      {user && !user.isEmailVerified && (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3.5">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
@@ -141,8 +141,8 @@ export default function PortalOverviewPage() {
         </div>
       )}
 
-      {/* Verification Status Banner */}
-      {user?.verificationStatus === "approved" ? (
+      {/* Account Status Banner */}
+      {user?.verificationStatus !== "rejected" ? (
         <div className="rounded-2xl border border-brand-emerald/30 bg-brand-emerald/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="p-2.5 rounded-xl bg-brand-emerald/10 text-brand-emerald shrink-0">
@@ -151,17 +151,19 @@ export default function PortalOverviewPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-emerald/20 text-brand-emerald">
-                  {isRtl ? "تم الاعتماد والتوثيق" : "IDENTITY AUTHENTICATED"}
+                  PORTAL ACTIVE
                 </span>
-                <span className="text-xs text-muted-foreground font-mono">
-                  {user.idDocument.documentNumber}
-                </span>
+                {user?.idDocument?.documentNumber && (
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {user.idDocument.documentNumber}
+                  </span>
+                )}
               </div>
               <h3 className="text-base font-bold text-foreground mt-1">
-                {isRtl ? "أهلاً بك! تم توثيق هويتك بنجاح" : "Identity Verified & Permissions Active"}
+                Account Active &amp; Permissions Ready
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-                {user.statusNotes || (isRtl ? "حسابك معتمد رسمياً من أمانة المؤتمر ويمكنك استخدام كافة خدمات دورك الأكاديمي والتنظيمي." : "Your profile has been officially authenticated by the Secretariat with active role permissions.")}
+                Your E4S 2027 conference account is active with full access to your role workspace and submissions.
               </p>
             </div>
           </div>
@@ -226,34 +228,7 @@ export default function PortalOverviewPage() {
             </Link>
           )}
         </div>
-      ) : user?.verificationStatus === "needs_correction" ? (
-        <div className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 shrink-0">
-              <AlertCircle className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/20 text-blue-400">
-                {isRtl ? "مطلوب تصحيح الوثيقة" : "ACTION REQUIRED: RE-UPLOAD ID SCAN"}
-              </span>
-              <h3 className="text-base font-bold text-foreground mt-1">
-                {isRtl ? "ملاحظة من لجنة الاعتماد والتحقق" : "Editorial Accreditation Note"}
-              </h3>
-              <p className="text-xs text-foreground/90 mt-1 max-w-xl font-medium">
-                {user?.statusNotes || (isRtl ? "يرجى إعادة رفع صورة واضحة لبطاقة الهوية أو جواز السفر." : "Please re-upload a sharp, legible scan of your identity card.")}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/portal/profile"
-            className="px-5 py-2.5 rounded-lg text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white transition-all shrink-0 text-center flex items-center justify-center gap-1.5"
-          >
-            <Upload className="w-4 h-4" />
-            <span>{isRtl ? "إعادة رفع الوثيقة الآن" : "Re-Upload Document"}</span>
-          </Link>
-        </div>
-      ) : user?.verificationStatus === "rejected" ? (
+      ) : (
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-500 shrink-0">
@@ -262,52 +237,25 @@ export default function PortalOverviewPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-500/20 text-rose-400">
-                  {isRtl ? "تم رفض الاعتماد" : "VERIFICATION REJECTED"}
-                </span>
-                <span className="text-xs text-muted-foreground font-mono">
-                  {user.idDocument.documentNumber}
+                  ACCOUNT SUSPENDED
                 </span>
               </div>
               <h3 className="text-base font-bold text-foreground mt-1">
-                {isRtl ? "تم رفض اعتماد الهوية من قِبل إدارة المؤتمر" : "Identity Verification Declined by Secretariat"}
+                Account Access Restricted by Secretariat
               </h3>
               <p className="text-xs text-rose-400/90 mt-1 max-w-xl font-medium">
-                <span className="font-bold">{isRtl ? "سبب الرفض: " : "Reason: "}</span>
-                {user.statusNotes || (isRtl ? "المستندات المقدمة غير مطابقة للشروط أو غير صالحة." : "Submitted credentials did not meet conference criteria.")}
+                <span className="font-bold">Reason: </span>
+                {user?.statusNotes || "Please contact admin@e4s-usa.com for assistance."}
               </p>
             </div>
           </div>
 
           <Link
-            href="/portal/profile"
+            href="/contact"
             className="px-5 py-2.5 rounded-lg text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white transition-all shrink-0 text-center flex items-center justify-center gap-1.5"
           >
-            <Upload className="w-4 h-4" />
-            <span>{isRtl ? "تحديث ورفع وثائق جديدة" : "Update & Resubmit ID"}</span>
+            <span>Contact Secretariat</span>
           </Link>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 shrink-0">
-              <Clock className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-400">
-                {isRtl ? "قيد التدقيق الإداري" : "PENDING VERIFICATION DESK"}
-              </span>
-              <h3 className="text-base font-bold text-foreground mt-1">
-                {isRtl ? "وثيقة هويتك قيد المراجعة الإدارية" : "Identity Document Queued for Authentication"}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-                {user?.statusNotes || (isRtl ? "تقوم لجنة الاعتماد حالياً بمطابقة وثيقة الهوية. سيتم تفعيل كافة الصلاحيات فور الاعتماد." : "Our accreditation desk is reviewing your submitted credentials. Permissions unlock automatically upon approval.")}
-              </p>
-            </div>
-          </div>
-
-          <div className="text-xs text-muted-foreground shrink-0 font-medium">
-            {isRtl ? "الوقت المتوقع: 12-24 ساعة" : "Typical turnaround: 12-24 hours"}
-          </div>
         </div>
       )}
 

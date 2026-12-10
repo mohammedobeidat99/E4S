@@ -66,7 +66,7 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
             {partners.map((p) => {
               const initials = p.name
                 .split(" ")
@@ -79,22 +79,22 @@ export function SponsorsSection({ block }: SponsorsSectionProps) {
               const cardInner = (
                 <>
                   {p.logoUrl ? (
-                    <div className="w-full h-36 sm:h-40 rounded-xl bg-white p-4 border border-border flex items-center justify-center overflow-hidden">
+                    <div className="w-full h-48 sm:h-52 rounded-xl bg-white p-3 border border-border flex items-center justify-center overflow-hidden">
                       <img
                         src={p.logoUrl}
                         alt={p.name}
-                        className="max-w-full max-h-full w-auto h-auto object-contain"
+                        className="w-full h-full object-contain object-center"
                       />
                     </div>
                   ) : (
-                    <div className="w-full h-36 sm:h-40 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-3xl border border-border">
+                    <div className="w-full h-48 sm:h-52 rounded-xl bg-muted flex items-center justify-center text-foreground font-display font-black text-4xl border border-border">
                       {initials}
                     </div>
                   )}
-                  <h4 className="mt-4 text-sm font-bold text-foreground">
+                  <h4 className="mt-4 text-base font-bold text-foreground">
                     {p.name}
                   </h4>
-                  <span className="mt-1 text-[11px] uppercase tracking-wide font-semibold text-brand-emerald">
+                  <span className="mt-1 text-xs uppercase tracking-wide font-semibold text-brand-emerald">
                     {p.category}
                   </span>
                 </>

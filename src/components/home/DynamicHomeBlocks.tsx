@@ -7,9 +7,11 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { TracksSection } from "@/components/home/TracksSection";
 import { SpecialProgramsSection } from "@/components/home/SpecialProgramsSection";
 import { SpeakersPreview } from "@/components/home/SpeakersPreview";
+import { PublicationPartnersSection } from "@/components/home/PublicationPartnersSection";
 import { KeyDatesTimeline } from "@/components/home/KeyDatesTimeline";
 import { SponsorsSection } from "@/components/home/SponsorsSection";
 import { FaqSection } from "@/components/home/FaqSection";
+import { ConferenceChatbot } from "@/components/home/ConferenceChatbot";
 
 const BLOCK_COMPONENTS: Record<HomeBlockId, React.ComponentType<{ block?: HomeBlock }>> = {
   hero: HeroSection,
@@ -68,8 +70,14 @@ export function DynamicHomeBlocks() {
       {activeBlocks.map((block) => {
         const Component = BLOCK_COMPONENTS[block.id];
         if (!Component) return null;
-        return <Component key={block.id} block={block} />;
+        return (
+          <React.Fragment key={block.id}>
+            <Component block={block} />
+            {block.id === "speakers" && <PublicationPartnersSection />}
+          </React.Fragment>
+        );
       })}
+      <ConferenceChatbot />
     </div>
   );
 }
