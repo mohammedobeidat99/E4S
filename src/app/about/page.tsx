@@ -202,29 +202,29 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* Section 0: Founder and Executive Sponsor */}
+        {/* Section 0: Founders */}
         <section className="space-y-6">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="text-2xl font-bold font-display text-foreground flex items-center gap-2.5">
               <Award className="size-5 text-brand-lime" />
-              <span>Founder and Executive Sponsor</span>
+              <span>Founders</span>
             </h2>
             {foundersAndSponsors.length > 0 && (
               <span className="text-xs font-mono font-bold text-brand-lime">
-                {foundersAndSponsors.length} Member{foundersAndSponsors.length > 1 ? "s" : ""}
+                {foundersAndSponsors.length} Founder{foundersAndSponsors.length > 1 ? "s" : ""}
               </span>
             )}
           </div>
 
           {loadingMembers ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
-              Loading Founder and Executive Sponsor...
+              Loading Founders...
             </div>
           ) : foundersAndSponsors.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center">
               <Award className="w-7 h-7 text-brand-lime/70 mx-auto mb-2" />
               <p className="text-sm font-semibold text-foreground">
-                Founder and Executive Sponsor will be announced soon
+                Founders will be announced soon
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Leadership profiles for E4S 2027 will appear here once published by the Secretariat.
@@ -377,7 +377,7 @@ export default function AboutPage() {
                 </h3>
                 <p className="text-xs text-brand-emerald font-semibold mt-0.5">
                   {activeMember.section === "founder_executive_sponsor"
-                    ? "Founder and Executive Sponsor"
+                    ? "Founders"
                     : activeMember.section === "conference_chairs"
                     ? "Conference Chair"
                     : "Steering Committee"}

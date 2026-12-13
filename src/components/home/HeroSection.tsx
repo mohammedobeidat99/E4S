@@ -194,15 +194,23 @@ export function HeroSection({ block }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* 4 Call to Action Buttons */}
+        {/* Call to Action Buttons */}
         <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
           <Link
-            href={ctaPrimaryUrl}
+            href="/schedule"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold border border-border/80 bg-card/60 backdrop-blur-sm hover:bg-card hover:border-brand-lime/40 text-foreground shadow-sm transition-all min-h-[44px]"
+          >
+            <Calendar className="size-4 text-brand-lime" />
+            <span>Program</span>
+          </Link>
+
+          <a
+            href="#special-programs"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-bold bg-brand-gradient hover:bg-brand-gradient-hover text-ink-void shadow-glow-sm hover:shadow-glow-md transition-all min-h-[44px]"
           >
             <FileText className="size-4" />
-            <span>{ctaPrimaryText}</span>
-          </Link>
+            <span>Special Programs</span>
+          </a>
 
           <Link
             href="/register"
@@ -230,23 +238,38 @@ export function HeroSection({ block }: HeroSectionProps) {
         </div>
 
         {/* Official Key Stats Bar */}
-        <div className="mt-12 w-full max-w-3xl grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/80 shadow-sm text-center">
-          <div className="p-2 border-r border-border/60 last:border-0">
-            <div className="text-2xl sm:text-3xl font-extrabold text-brand-lime">200+</div>
-            <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "مشارك وباحث" : "Participants"}</div>
+        <div className="mt-12 w-full max-w-3xl text-start">
+          <div className="mb-3 px-1">
+            <h2 className="text-base sm:text-lg font-bold font-display text-foreground">
+              E4S 2027 at a Glance
+            </h2>
+            <p className="text-xs sm:text-sm italic text-muted-foreground mt-0.5">
+              Our anticipated participation, international reach, and research contributions.
+            </p>
           </div>
-          <div className="p-2 sm:border-r border-border/60 last:border-0">
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground">15+</div>
-            <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "دولة مشاركة" : "Countries"}</div>
+
+          <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/80 shadow-sm text-center">
+            <div className="p-2 border-r border-border/60 last:border-0">
+              <div className="text-2xl sm:text-3xl font-extrabold text-brand-lime">200+</div>
+              <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "مشارك وباحث" : "Participants"}</div>
+            </div>
+            <div className="p-2 sm:border-r border-border/60 last:border-0">
+              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">15+</div>
+              <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "دولة مشاركة" : "Countries"}</div>
+            </div>
+            <div className="p-2 border-r border-border/60 last:border-0">
+              <div className="text-2xl sm:text-3xl font-extrabold text-brand-lime">100+</div>
+              <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "ورقة بحثية محكمة" : "Research Papers"}</div>
+            </div>
+            <div className="p-2">
+              <div className="text-2xl sm:text-3xl font-extrabold text-foreground">Hybrid</div>
+              <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "حضوري وافتراضي" : "Format"}</div>
+            </div>
           </div>
-          <div className="p-2 border-r border-border/60 last:border-0">
-            <div className="text-2xl sm:text-3xl font-extrabold text-brand-lime">100+</div>
-            <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "ورقة بحثية محكمة" : "Research Papers"}</div>
-          </div>
-          <div className="p-2">
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground">Hybrid</div>
-            <div className="text-xs text-muted-foreground mt-1 font-medium">{isRtl ? "حضوري وافتراضي" : "Format"}</div>
-          </div>
+
+          <p className="mt-2.5 px-1 text-[11px] sm:text-xs text-muted-foreground">
+            Figures represent conference planning targets and are subject to change.
+          </p>
         </div>
 
         {/* Dynamic Countdown Box */}

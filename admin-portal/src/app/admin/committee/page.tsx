@@ -185,7 +185,7 @@ export default function AdminCommitteePage() {
             Committee &amp; Conference Chairs
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Manage Founder &amp; Executive Sponsor, Conference Chairs, and Steering Committee members displayed live on the public About page
+            Manage Founders, Conference Chairs, and Steering Committee members displayed live on the public About page
           </p>
         </div>
 
@@ -196,7 +196,7 @@ export default function AdminCommitteePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Founder &amp; Exec. Sponsor</span>
+            <span>Add Founder</span>
           </button>
           <button
             type="button"
@@ -254,7 +254,7 @@ export default function AdminCommitteePage() {
 
         <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-semibold text-muted-foreground uppercase">Founder &amp; Exec. Sponsor</p>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase">Founders</p>
             <p className="text-2xl font-black text-purple-500 mt-1">{foundersCount}</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
@@ -288,7 +288,7 @@ export default function AdminCommitteePage() {
         <div className="flex flex-wrap items-center gap-2">
           {[
             { id: "all", label: `All (${members.length})` },
-            { id: "founder_executive_sponsor", label: `Founder & Executive Sponsor (${foundersCount})` },
+            { id: "founder_executive_sponsor", label: `Founders (${foundersCount})` },
             { id: "conference_chairs", label: `Conference Chairs (${chairsCount})` },
             { id: "steering_committee", label: `Steering Committee (${steeringCount})` },
           ].map((tab) => (
@@ -369,7 +369,7 @@ export default function AdminCommitteePage() {
                         }`}
                       >
                         {m.section === "founder_executive_sponsor"
-                          ? "Founder & Executive Sponsor"
+                          ? "Founders"
                           : m.section === "conference_chairs"
                           ? "Conference Chair"
                           : "Steering Committee"}
@@ -488,7 +488,7 @@ export default function AdminCommitteePage() {
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground focus:border-brand-lime focus:outline-none"
                   >
-                    <option value="founder_executive_sponsor">Founder and Executive Sponsor</option>
+                    <option value="founder_executive_sponsor">Founders</option>
                     <option value="conference_chairs">Conference Chairs</option>
                     <option value="steering_committee">Steering Committee</option>
                   </select>

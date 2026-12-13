@@ -33,6 +33,11 @@ export const metadata: Metadata = {
     "Green Infrastructure",
   ],
   authors: [{ name: "E4S Scientific Secretariat & Organizing Committee" }],
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
   openGraph: {
     title: "E4S International Conference 2027 — Ideas • Innovation • Impact",
     description:

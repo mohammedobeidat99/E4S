@@ -119,7 +119,10 @@ export function SpecialProgramsSection({ block }: SpecialProgramsSectionProps) {
   ];
 
   return (
-    <section className="py-20 bg-background border-t border-border/80 transition-colors duration-200">
+    <section
+      id="special-programs"
+      className="scroll-mt-20 py-20 bg-background border-t border-border/80 transition-colors duration-200"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-border/70 gap-6">

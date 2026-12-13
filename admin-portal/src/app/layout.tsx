@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   title: "E4S 2027 — Conference Directorate Admin Console",
   description:
     "Restricted administrative console for E4S International Conference 2027 organizers, reviewers, and editorial secretariat.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
   robots: {
     index: false,
     follow: false,
