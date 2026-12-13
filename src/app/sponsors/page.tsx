@@ -121,7 +121,6 @@ export default function SponsorsPage() {
     "platinum",
     "gold",
     "silver",
-    "academic_partner",
     "institutional",
   ];
 

@@ -99,16 +99,19 @@ export function HeroSection({ block }: HeroSectionProps) {
     : (settings?.taglineEn || defaultTaglineEn);
 
   const defaultSubtitleEn =
-    "An international multidisciplinary conference advancing research, innovation, and collaboration in energy, engineering, environmental stewardship, and sustainable development. Hosted by North Carolina A&T State University.";
+    "The E4S International Conference 2027 (Energy, Engineering, and Environment for Sustainability) is an international conference dedicated to advancing research, fostering innovation, and strengthening global collaboration in energy, engineering, environmental stewardship, and sustainable development. Hosted by North Carolina A&T State University.";
   const defaultSubtitleAr =
     "المنتدى العلمي الدولي متعدد التخصصات لتعزيز أبحاث الطاقة، والابتكار الهندسي، والحفاظ على البيئة، والتنمية المستدامة برعاية جامعة ولاية كارولاينا الشمالية الزراعية والتقنية.";
   const rawSubtitleText = isRtl
     ? block?.subtitleAr || defaultSubtitleAr
     : block?.subtitleEn || defaultSubtitleEn;
 
-  // Prevent duplicate tagline if block subtitle is identical to the tagline
+  // Prevent duplicate tagline or stale legacy default subtitle from overriding the official conference description
   const subtitleText =
-    rawSubtitleText === taglineText || rawSubtitleText === "Ideas • Innovation • Impact" || rawSubtitleText === "أفكار • ابتكار • أثر"
+    rawSubtitleText === taglineText ||
+    rawSubtitleText === "Ideas • Innovation • Impact" ||
+    rawSubtitleText === "أفكار • ابتكار • أثر" ||
+    rawSubtitleText.startsWith("An international multidisciplinary conference advancing research")
       ? (isRtl ? defaultSubtitleAr : defaultSubtitleEn)
       : rawSubtitleText;
 

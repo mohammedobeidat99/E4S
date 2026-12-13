@@ -28,7 +28,6 @@ const TIER_ORDER: SponsorTier[] = [
   "platinum",
   "gold",
   "silver",
-  "academic_partner",
   "institutional",
 ];
 

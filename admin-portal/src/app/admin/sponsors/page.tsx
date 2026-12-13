@@ -1191,12 +1191,11 @@ export default function AdminSponsorsPage() {
                     }}
                     className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground focus:outline-none focus:border-amber-500"
                   >
-                    <option value="diamond">Diamond Strategic Partner ($25,000)</option>
-                    <option value="platinum">Platinum Sponsor ($15,000)</option>
-                    <option value="gold">Gold Sponsor ($7,500)</option>
-                    <option value="silver">Silver Sponsor ($3,500)</option>
-                    <option value="academic_partner">Academic Partner</option>
-                    <option value="institutional">Institutional Sponsor ($1,500)</option>
+                    <option value="diamond">Diamond Strategic Partner ($50,000)</option>
+                    <option value="platinum">Platinum Sponsor ($30,000)</option>
+                    <option value="gold">Gold Sponsor ($15,000)</option>
+                    <option value="silver">Silver Sponsor ($7,000)</option>
+                    <option value="institutional">Institutional Sponsor ($3,000)</option>
                   </select>
                 </div>
               </div>
